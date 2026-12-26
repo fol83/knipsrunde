@@ -9,7 +9,8 @@ import { boxView, printNow } from './fotobox.js';
 import { adminsView, inviteView } from './admins.js';
 import { downloads } from './download.js';
 import { dateField, when } from './termin.js';
-import { homeNav, shell } from './rahmen.js';
+import { homeNav, setBrand, shell } from './rahmen.js';
+import { deviceView, wizard } from './einrichtung.js';
 import { canInstall, dismiss, dismissed, install } from './install.js';
 
 const A = '/api/admin', app = $('#app');
@@ -24,23 +25,23 @@ const guardLogin = (fn) => async (...a) => { try { return await fn(...a); } catc
 
 /* ---------- Anmeldung ---------- */
 async function login() {
-  if (location.hash.startsWith('#/einladung/')) return route();
+  if (/^#\/(einladung|geraet)\//.test(location.hash)) return route();
   ME = null; const me = await api('GET', `${A}/me`);
   if (me.in) return route();
-  if (me.setup && me.viaHa) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Öffne die Knipsrunde in Home Assistant`), h('div', { class: 'stack glass' }, h('p', {}, T`Dort steht sie in der Seitenleiste, und du bist als Admin gleich angemeldet.`), h('p', { class: 'small soft' }, T`Willst du dich auch hier anmelden, lege dort unter „Anmeldung“ ein Passwort fest.`)))); return; }
-  if (me.setup && !me.local) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Erst zu Hause einrichten`), h('p', {}, T`Es ist noch kein Passwort festgelegt. Öffne diese Seite einmal direkt aus dem Heimnetz über die IP-Adresse des Servers und lege es fest.`))); return; }
+  if (me.setup && me.viaHa && !me.passkey) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Öffne die Knipsrunde in Home Assistant`), h('div', { class: 'stack glass' }, h('p', {}, T`Dort steht sie in der Seitenleiste, und du bist als Admin gleich angemeldet.`), h('p', { class: 'small soft' }, T`Willst du dich auch hier anmelden, lege dort unter „Anmeldung“ ein Passwort fest.`)))); return; }
+  if (me.setup && !me.local && !me.passkey) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Erst zu Hause einrichten`), h('p', {}, T`Es ist noch kein Passwort festgelegt. Öffne diese Seite einmal direkt aus dem Heimnetz über die IP-Adresse des Servers und lege es fest.`))); return; }
   const err = h('p', { role: 'alert', hidden: true }), fail = (m) => { err.textContent = m; err.hidden = false; };
-  const send = (fn) => async (e) => { e?.preventDefault?.(); err.hidden = true; try { await fn(); route(); } catch (x) { fail(x.message); } };
-  if (me.setup) {
+  const send = (fn, to) => async (e) => { e?.preventDefault?.(); err.hidden = true; try { await fn(); if (to) location.hash = to; else route(); } catch (x) { fail(x.message); } };
+  if (me.setup && !me.passkey) {
     const mail = h('input', { type: 'email', autocomplete: 'username', maxlength: 200 }), pw = newPassword();
-    fill(app, h('form', { class: 'welcome', onsubmit: send(async () => api('POST', `${A}/setup`, { email: mail.value, password: pw.get() })) }, h('div', { class: 'stack' }, h('h1', {}, T`Willkommen`), h('p', {}, T`Lege ein Passwort für die Verwaltung fest. Gäste brauchen keins.`)),
+    fill(app, h('form', { class: 'welcome', onsubmit: send(async () => api('POST', `${A}/setup`, { email: mail.value, password: pw.get() }), '#/einrichtung/name') }, h('div', { class: 'stack' }, h('h1', {}, T`Willkommen`), h('p', {}, T`Lege zuerst ein Passwort für die Verwaltung fest. Danach führt dich ein Assistent durch die Einrichtung.`)),
       h('div', { class: 'stack glass' }, h('label', { class: 'f' }, T`E-Mail als Login (freiwillig)`, mail), pw.el, err, btn(T`Passwort festlegen`, null, { type: 'submit', cls: 'main wide' }))));
     return;
   }
   const key = me.passkey && canPasskey(), mail = me.email ? h('input', { type: 'email', required: !me.blank, autocomplete: 'username', name: 'email' }) : null, pw = pwField('current-password');
-  fill(app, h('form', { class: 'welcome', onsubmit: send(async () => api('POST', `${A}/login`, { email: mail?.value, password: pw.input.value })) }, h('div', { class: 'stack' }, h('h1', {}, T`Knipsrunde`), h('p', {}, T`Anmelden, um Veranstaltungen zu planen.`)),
+  fill(app, h('form', { class: 'welcome', onsubmit: send(async () => api('POST', `${A}/login`, { email: mail?.value, password: pw.input.value })) }, h('div', { class: 'stack' }, h('h1', {}, me.title || T`Knipsrunde`), h('p', {}, T`Anmelden, um Veranstaltungen zu planen.`)),
     h('div', { class: 'stack glass' }, key && btn(T`Mit Passkey anmelden`, send(passkeyLogin), { ic: 'key', cls: 'main wide' }),
-      me.only ? [err, h('p', { class: 'small soft' }, key ? T`Über diese Adresse geht die Anmeldung nur mit Passkey.` : T`Über diese Adresse geht die Anmeldung nur mit Passkey, und dieser Browser unterstützt keine.`)]
+      me.only || me.setup ? [err, h('p', { class: 'small soft' }, key ? T`Über diese Adresse geht die Anmeldung nur mit Passkey.` : T`Über diese Adresse geht die Anmeldung nur mit Passkey, und dieser Browser unterstützt keine.`)]
         : [mail ? h('label', { class: 'f' }, T`E-Mail-Adresse`, me.blank && h('small', {}, T`Hauptverwaltung: leer lassen.`), mail) : h('input', { type: 'text', value: 'admin', autocomplete: 'username', hidden: true }), h('label', { class: 'f' }, T`Passwort`, pw.el), err, btn(T`Anmelden`, null, { type: 'submit', cls: `wide ${key ? 'host' : 'main'}` })])));
 }
 
@@ -48,9 +49,12 @@ async function login() {
 const route = guardLogin(async () => {
   const [, kind, id, t] = location.hash.split('/');
   if (kind === 'einladung') return inviteView(app, id, async () => { ME = null; const l = await api('GET', `${A}/events`).catch(() => []); location.hash = l.length === 1 ? `#/e/${l[0].id}/start` : '#/'; });
-  if (!ME) { ME = await api('GET', `${A}/me`); if (!ME.in) return login(); }
+  if (kind === 'geraet') { ME = null; return deviceView(app, id, t === 'weiter'); }
+  if (!ME) { ME = await api('GET', `${A}/me`); setBrand(ME.title); if (!ME.in) return login(); if (ME.start && !kind) { location.hash = '#/einrichtung/name'; return; } }
+  if (kind === 'einrichtung') { if (!ME.boss) { location.hash = '#/'; return; } if (liveFor) { liveFor = null; location.reload(); return; } return wizard(app, id, ME); }
   if (kind === 'server' && !ME.boss) { location.hash = '#/'; return; }
   if (kind === 'konto' || kind === 'server') { if (liveFor) { liveFor = null; location.reload(); return; } document.documentElement.style.removeProperty('--box'); return accountView(app, kind, ME, attempt(async () => { await api('POST', `${A}/logout`); location.hash = '#/'; location.reload(); })); }
+  if (kind === 'neu') { history.replaceState(null, '', '#/'); await overview(); if (ME.boss) create(); return; }
   if (kind !== 'e') return overview();
   const old = $('.adm main') && D && D.event.id === Number(id) && liveFor === id;
   tab = TABS[t] && (t !== 'admins' || ME.boss) ? t : 'start';
@@ -88,10 +92,10 @@ async function overview() {
   fill(main, todo, canInstall() && !dismissed() && h('div', { class: 'appcard' }, h('img', { src: '/icons/gelb-192.png', alt: '' }), h('div', { class: 'grow' }, h('b', {}, T`Verwaltung als App`), h('p', { class: 'small soft' }, T`Mit einem Tipp wieder hier.`)), btn(T`So geht’s`, attempt(install), { cls: 'small' }), iconBtn('close', T`Ausblenden`, (e) => { dismiss(); e.currentTarget.closest('.appcard').remove(); })),
     !ME.boss && list.length > 0 && h('p', { class: 'soft' }, T`Diese Veranstaltungen verwaltest du mit.`), group(T`Läuft gerade`, ['laeuft']), group(T`Geplant`, ['geplant']), group(T`Vorbei`, ['vorbei']),
     !list.length && !ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Keine Veranstaltung`), h('p', { class: 'soft' }, T`Dir ist gerade keine Veranstaltung zugeordnet.`)),
-    !list.length && ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, create, { ic: 'plus', cls: 'main' })),
+    !list.length && ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, create, { ic: 'plus', cls: 'main' }), h('a', { class: 'btn', href: '#/einrichtung' }, T`Einrichtungs-Assistent`)),
     canInstall() && dismissed() && h('div', {}, btn(T`Verwaltung auf den Home-Bildschirm`, attempt(install), { cls: 'small' })));
   if (ME.boss) api('GET', `${A}/server`).then((s) => {
-    const open = [!s.address && !s.soon && [T`Von unterwegs erreichbar machen`, T`Zurzeit geht es nur in deinem WLAN.`, '#/server', 'globe'], s.address && !s.passkey && !ME.ha && [T`Passkey anlegen`, T`Anmelden mit Gesicht oder Fingerabdruck statt Passwort.`, '#/konto', 'key'], s.free < s.min * 2 && [T`Speicher wird knapp`, T`Noch ${gb(s.free)} GB frei. Unter ${gb(s.min)} GB nimmt die App keine Bilder mehr an.`, '#/server', 'server']].filter(Boolean);
+    const open = [s.setup && s.setup !== 'fertig' && [T`Einrichtung fortsetzen`, T`Der Assistent macht dort weiter, wo du aufgehört hast.`, `#/einrichtung/${s.setup}`, 'gear'], !s.address && !s.soon && [T`Von unterwegs erreichbar machen`, T`Zurzeit geht es nur in deinem WLAN.`, '#/server', 'globe'], s.address && !s.passkey && !ME.ha && [T`Passkey anlegen`, T`Anmelden mit Gesicht oder Fingerabdruck statt Passwort.`, '#/konto', 'key'], s.free < s.min * 2 && [T`Speicher wird knapp`, T`Noch ${gb(s.free)} GB frei. Unter ${gb(s.min)} GB nimmt die App keine Bilder mehr an.`, '#/server', 'server']].filter(Boolean);
     if (!open.length || !todo.isConnected) return;
     todo.hidden = false; todo.className = 'panel steps2'; fill(todo, h('h2', {}, T`Noch zu erledigen`), open.map(([n, p, to, ic]) => stepRow(false, n, p, to, ic)));
   }).catch(() => {});
@@ -210,7 +214,7 @@ const VIEWS = {
     const e = D.event, ok = D.media.filter((m) => m.st === 'ready');
     return [h('div', { class: 'cols' }, h('div', { class: 'qr' }, h('img', { src: D.qr, alt: T`QR-Code zur Veranstaltung` }), h('code', {}, `${e.code.slice(0, 4)} ${e.code.slice(4)}`), h('p', { class: 'link small' }, D.join),
       h('div', { class: 'row', style: 'justify-content:center' }, btn(T`Link teilen`, () => shareLink(e.name, D.join), { ic: 'share', style: 'background:#1c1c1e;color:#fff;border-color:#1c1c1e' }), btn(T`Einladung gestalten`, () => { location.hash = `#/e/${e.id}/karte`; }, { style: 'background:none;border-color:#1b1f3b' }))),
-    h('div', { class: 'stack' }, h('div', { class: 'panel' }, h('h2', {}, T`Codewort`), e.codeword ? [h('p', { class: 'big', style: 'font-size:1.6rem' }, e.codeword), h('p', { class: 'small soft' }, T`Gäste geben es einmal ein, bevor sie mitmachen. Es steckt nicht im Link, also teil es ihnen dazu mit. Wer schon dabei ist, bleibt dabei.`)] : h('p', { class: 'soft' }, T`Zurzeit genügt der Link oder QR-Code.`), h('div', {}, btn(e.codeword ? T`Codewort ändern` : T`Codewort festlegen`, wordSheet, { ic: 'key', cls: 'small' }))), D.lanOnly && h('div', { class: 'note stack', style: 'gap:6px' }, h('b', {}, T`Dieser Link geht nur in deinem WLAN`), h('p', { class: 'small' }, T`Vor Ort reicht das, wenn die Gäste im WLAN sind. Damit sie auch später und mobil an die Bilder kommen, braucht die App eine öffentliche Adresse.`), ME.boss && btn(T`Hier einrichten`, () => { location.hash = '#/konto'; }, { ic: 'globe', cls: 'small' })),
+    h('div', { class: 'stack' }, h('div', { class: 'panel' }, h('h2', {}, T`Codewort`), e.codeword ? [h('p', { class: 'big', style: 'font-size:1.6rem' }, e.codeword), h('p', { class: 'small soft' }, T`Gäste geben es einmal ein, bevor sie mitmachen. Es steckt nicht im Link, also teil es ihnen dazu mit. Wer schon dabei ist, bleibt dabei.`)] : h('p', { class: 'soft' }, T`Zurzeit genügt der Link oder QR-Code.`), h('div', {}, btn(e.codeword ? T`Codewort ändern` : T`Codewort festlegen`, wordSheet, { ic: 'key', cls: 'small' }))), D.lanOnly && h('div', { class: 'note stack', style: 'gap:6px' }, h('b', {}, T`Dieser Link geht nur in deinem WLAN`), h('p', { class: 'small' }, T`Vor Ort reicht das, wenn die Gäste im WLAN sind. Damit sie auch später und mobil an die Bilder kommen, braucht die App eine öffentliche Adresse.`), ME.boss && btn(T`Hier einrichten`, () => { location.hash = '#/einrichtung/erreichbar'; }, { ic: 'globe', cls: 'small' })),
       h('div', { class: 'panel' }, h('p', {}, h('b', {}, plural(D.ranking.length, T`Gast`, T`Gäste`)), T`, ${plural(ok.filter((m) => m.type === 'photo').length, T`Foto`, T`Fotos`)} und ${plural(ok.filter((m) => m.type === 'video').length, T`Video`, T`Videos`)}`), h('p', { class: 'soft' }, e.open ? T`Gäste können gerade hochladen.` : T`Hochladen ist gerade geschlossen.`),
         D.media.length > 0 && btn(T`Bilder herunterladen`, download, { ic: 'download' }), h('p', { class: 'small soft link' }, T`Auf dem Server: data/archiv/${e.folder}`)),
       h('a', { class: 'btn', href: `/e/${e.code}`, target: '_blank' }, T`So sehen es die Gäste`)))];

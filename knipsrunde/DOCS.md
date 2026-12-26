@@ -4,7 +4,8 @@
 
 1. App installieren, **In Seitenleiste anzeigen** einschalten und starten. Der erste Start dauert etwas.
 2. In der Seitenleiste **Knipsrunde** öffnen. Du bist als Admin von Home Assistant gleich angemeldet, ein Passwort brauchst du nicht.
-3. Eine Veranstaltung planen. Danach siehst du den QR-Code für deine Gäste.
+3. Ein Assistent führt dich durch die Einrichtung: Name, Zugang von unterwegs, Voreinstellungen und Rechtliches. Jeder Schritt lässt sich überspringen.
+4. Eine Veranstaltung planen. Danach siehst du den QR-Code für deine Gäste.
 
 ## Wer darf was?
 

@@ -2,6 +2,10 @@
 import { T } from './i18n.js';
 import { $, fill, h, icon } from './common.js';
 
+/** Name dieser Knipsrunde, falls der Betreiber einen vergeben hat */
+let brand = '';
+export const setBrand = (n) => { brand = n || ''; };
+
 /**
  * groups: [{ key, name, ic, subs: [[key, name, zahl]] }], go(key) liefert die Adresse.
  * Unterpunkte stehen am Rechner in der Seitenleiste und auf dem Handy als Reiter unter dem Titel.
@@ -10,7 +14,7 @@ export function shell(app, { groups, cur, go, title, sub, back, role, action, la
   const num = (n) => n > 0 && h('span', { class: 'num pend', 'aria-label': T`${n} warten auf Freigabe` }, n);
   const sum = (g) => (g.subs || []).reduce((a, [, , n]) => a + (n || 0), 0), inside = (g) => g.key === cur || (g.subs || []).some(([k]) => k === cur);
   const link = (k, body, cls, on = k === cur) => h('a', { href: go(k), class: cls, 'aria-current': on ? 'page' : null }, body);
-  const side = h('nav', { class: 'side', 'aria-label': T`Bereiche` }, h('a', { class: 'brand', href: '#/' }, icon('camera'), h('b', {}, 'Knipsrunde')), role && h('p', { class: 'rolechip' }, role), back && h('a', { class: 'all', href: '#/' }, icon('back'), T`Alle Veranstaltungen`),
+  const side = h('nav', { class: 'side', 'aria-label': T`Bereiche` }, h('a', { class: 'brand', href: '#/' }, icon('camera'), h('b', {}, brand || 'Knipsrunde')), role && h('p', { class: 'rolechip' }, role), back && h('a', { class: 'all', href: '#/' }, icon('back'), T`Alle Veranstaltungen`),
     groups.map((g) => (g.subs ? h('div', { class: 'group' }, h('p', { class: 'cap' }, icon(g.ic), g.name), g.subs.map(([k, n, c]) => link(k, [n, num(c)], 'sub'))) : link(g.key, [icon(g.ic), g.name], 'top'))));
   const dock = h('nav', { class: 'adock', 'aria-label': T`Bereiche` }, groups.map((g) => link(g.subs ? last[g.key] || g.subs[0][0] : g.key, [icon(g.ic), h('span', {}, g.name), num(sum(g))], '', inside(g))));
   const here = groups.find(inside), subs = here?.subs?.length > 1 && h('div', { class: 'seg subs' }, here.subs.map(([k, n, c]) => link(k, [n, num(c)], '')));

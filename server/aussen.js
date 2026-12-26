@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import tls from 'node:tls';
+import { rootsPem, whoAnswers } from './wurzeln.js';
 import { DATA, FIXED_URL, LOCKED_URL, setPublicUrl } from './config.js';
 
 export const PROOF = crypto.randomBytes(9).toString('base64url');
@@ -62,7 +62,7 @@ export async function probe(url) {
 /** Schlanke Images bringen keine Liste vertrauenswürdiger Zertifikatsstellen mit. Tailscale braucht sie für Let's Encrypt, also bekommt es die von Node. */
 function roots() {
   if (process.env.SSL_CERT_FILE) return process.env.SSL_CERT_FILE;
-  const f = path.join(path.dirname(sock), 'ca.pem'); fs.writeFileSync(f, `${tls.rootCertificates.join('\n')}\n`); return f;
+  const f = path.join(path.dirname(sock), 'ca.pem'); fs.writeFileSync(f, rootsPem()); return f;
 }
 function startDaemon() {
   fs.mkdirSync(STATE, { recursive: true, mode: 0o700 }); fs.chmodSync(STATE, 0o700);
@@ -79,7 +79,7 @@ function openDoor() {
   door.listen(OUT_PORT, '127.0.0.1');
 }
 /** Steht der neue Name schon im Internet? Erst danach wird er normal abgefragt, sonst merkt sich der Router „gibt es nicht“. */
-async function listed(host) {
+export async function listed(host) {
   const r = new Resolver({ timeout: 4000, tries: 1 }); r.setServers((process.env.DNS_PRUEFUNG || '1.1.1.1,8.8.8.8').split(','));
   try { return (await r.resolve4(host)).length > 0; } catch (e) { return !['ENOTFOUND', 'ENODATA'].includes(e.code); }
 }
@@ -92,6 +92,7 @@ async function certificate(name) {
     if (r.ok) { cert = name; certTries = 0; s.reason = ''; console.log('Zertifikat ist da.'); return; }
     cert = null; certNext = Date.now() + [2, 5, 15, 60][Math.min(certTries++, 3)] * 60e3;
     s.reason = r.err.replace(/^Command failed:.*\n/, '').trim().split('\n').pop().slice(0, 300); console.error('Zertifikat:', r.err.trim());
+    if (/x509|certificate/.test(s.reason)) whoAnswers('acme-v02.api.letsencrypt.org').then((w) => { console.error('Gegenstelle:', w); s.reason += ` | ${w.error || `${w.chain}, ${w.address}${w.trusted ? '' : ', nicht vertrauenswürdig'}`}`; });
   });
   return false;
 }

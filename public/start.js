@@ -8,3 +8,5 @@ $('#f').addEventListener('submit', async (e) => {
   try { await api('GET', `/api/e/${code || '-'}`); location.href = `/e/${code}`; } catch (x) { $('#err').textContent = x.message; $('#err').hidden = false; }
 });
 document.querySelector('#f .glass').append(legal());
+// Hat der Betreiber seiner Knipsrunde einen Namen gegeben, steht er hier
+api('GET', '/api/ueber').then((a) => { if (a.name) document.title = $('#f h1').textContent = a.name; }).catch(() => {});

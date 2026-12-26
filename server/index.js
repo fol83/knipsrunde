@@ -23,6 +23,7 @@ import { probePrinter, trouble } from './ipp.js';
 import { takenAt } from './taken.js';
 import { backfillGeo, dayOf, dayPlaces, findTown, km, locate, notes, place, setGeo, tile } from './reise.js';
 import { ABOUT, CREDIT, MAPS } from './info.js';
+import { checkTls } from './wurzeln.js';
 import { RP, challenge, register, verify } from './passkey.js';
 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public');
@@ -179,7 +180,7 @@ function passkeyOk(req) {
 app.get('/api/admin/me', (req, res) => {
   if (isAdmin(req) && !req.ha) setCookie(req, res, 'kr_admin', cookies(req).kr_admin, 60); // bei jedem Besuch verlängern
   res.json({
-  in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req), ha: req.ha ? { name: req.ha.name } : null, viaHa: ha.setupByHa() && !req.ha,
+  in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req), ha: req.ha ? { name: req.ha.name } : null, viaHa: ha.setupByHa() && !req.ha, title: kv('name') || '', start: Boolean(req.ha) && !kv('einrichtung') && !get('SELECT 1 x FROM events LIMIT 1'),
   email: Boolean(kv('email')) || anyAdmin(), blank: !kv('email'), passkey: atHome(req) && anyPasskey(), only: Boolean(kv('only_passkey')) && !isLocal(req) && !anyAdmin(),
   });
 });
@@ -240,6 +241,7 @@ app.put('/api/admin/konto/password', fresh, (req, res) => {
   const pw = hashPw(goodPw(req.body?.password));
   if (isBoss(req)) setKv('admin', pw); else run('UPDATE admins SET pw = ? WHERE id = ?', pw, adminId(req));
   run('DELETE FROM sessions WHERE admin = ? AND hash != ?', adminId(req), session(req).hash);
+  tickets.clear();
   recheck();
   res.json({ ok: true });
 });
@@ -253,7 +255,7 @@ app.get('/api/admin/server', admin, boss, async (_req, res) => {
   const d = await fsp.statfs(DATA), a = aussen.state();
   res.set('Cache-Control', 'no-store').json({
     version: ABOUT.version, free: d.bavail * d.bsize, total: d.blocks * d.bsize, min: MIN_FREE, used: get('SELECT COALESCE(SUM(size), 0) n FROM media').n, events: get('SELECT COUNT(*) n FROM events').n,
-    address: PUBLIC_URL || null, soon: !PUBLIC_URL && aussen.active() ? a.url : '', outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')),
+    address: PUBLIC_URL || null, soon: !PUBLIC_URL && aussen.active() ? a.url : '', outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')), setup: kv('einrichtung') || '',
   });
 });
 app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
@@ -282,6 +284,63 @@ app.put('/api/admin/konto/adresse', boss, fresh, async (req, res) => {
   }
   saveOwnUrl(u.origin); done();
 });
+/* ---------- Einrichtung Schritt für Schritt ---------- */
+const STEPS = ['name', 'erreichbar', 'passkey', 'vorgaben', 'recht', 'fertig'], USES = ['privat', 'verein', 'firma'];
+const wishes = () => ({ filter: 'normal', moderation: false, months: 0, ...JSON.parse(kv('vorgaben') || '{}') });
+/** Wer die Verbindung von außen herstellt, für die Datenschutzhinweise */
+async function route() {
+  if (!PUBLIC_URL) return 'keine';
+  if (/\.ts\.net$/.test(new URL(PUBLIC_URL).hostname)) return 'tailscale';
+  const r = await fetch(`${PUBLIC_URL}/api/health`, { redirect: 'manual', signal: AbortSignal.timeout(6000) }).catch(() => null);
+  return r?.headers.get('cf-ray') ? 'cloudflare' : 'direkt';
+}
+app.get('/api/admin/konto/einrichtung', boss, async (req, res) => res.set('Cache-Control', 'no-store').json({
+  step: kv('einrichtung') || '', name: kv('name') || '', wishes: wishes(), owner: JSON.parse(kv('betreiber') || '{}'), route: req.query.weg ? await route() : null, maps: Boolean(MAPS), events: get('SELECT COUNT(*) n FROM events').n, law: Boolean(kv('impressum') || kv('datenschutz')), printer: Boolean(printerConfig()), address: PUBLIC_URL || null,
+}));
+app.put('/api/admin/konto/einrichtung', boss, (req, res) => {
+  const b = req.body || {};
+  if ('name' in b) setKv('name', str(b.name, 40) || null);
+  if (STEPS.includes(b.step)) setKv('einrichtung', b.step);
+  if (b.wishes) setKv('vorgaben', JSON.stringify({ filter: LEVELS.includes(b.wishes.filter) ? b.wishes.filter : 'normal', moderation: b.wishes.moderation === true, months: [3, 6, 12, 24].includes(Number(b.wishes.months)) ? Number(b.wishes.months) : 0 }));
+  if (b.owner && typeof b.owner === 'object') setKv('betreiber', JSON.stringify({ use: USES.includes(b.owner.use) ? b.owner.use : 'privat', ...Object.fromEntries(['org', 'name', 'street', 'town', 'mail', 'phone', 'register', 'vat', 'dpo', 'place', 'authority'].map((k) => [k, str(b.owner[k], 200)])) }));
+  res.json({ ok: true });
+});
+/** Prüft die öffentliche Adresse in drei Schritten: Name bekannt, Verschlüsselung gültig, richtige App */
+app.post('/api/admin/konto/pruefen', boss, async (req, res) => {
+  limit('pruefen', 20, 5 * 60e3);
+  if (!PUBLIC_URL) throw new Err(409, 'Es ist noch keine Adresse eingerichtet.');
+  const u = new URL(PUBLIC_URL), [known, tls, app] = await Promise.all([aussen.listed(u.hostname), u.protocol === 'https:' ? checkTls(u.hostname, Number(u.port) || 443) : { ok: false, why: 'http' }, aussen.probe(PUBLIC_URL)]);
+  res.json({ address: PUBLIC_URL, known, tls, app });
+});
+// Einmal gültige Zettel im Speicher: ein Gerät anmelden (zehn Minuten) oder den Handy-Test bestätigen (eine halbe Stunde)
+const tickets = new Map();
+const ticket = (kind, min, more = {}) => { const now = Date.now(); for (const [k, x] of tickets) if (x.until < now) tickets.delete(k); if (tickets.size > 200) tickets.clear(); const t = token(); tickets.set(sha(t), { kind, until: now + min * 60e3, ...more }); return t; };
+const ticketOf = (kind, t) => { const x = tickets.get(sha(String(t))); return x?.kind === kind && x.until > Date.now() ? x : null; };
+app.post('/api/admin/konto/geraet', fresh, async (req, res) => {
+  if (!RP || !PUBLIC_URL) throw new Err(400, 'Passkeys gehen nur über die öffentliche https-Adresse.');
+  limit(`geraet:${session(req).id}`, 30, 10 * 60e3);
+  const link = `${PUBLIC_URL}/admin#/geraet/${ticket('geraet', 10, { who: adminId(req) })}`;
+  res.json({ link, qr: await qr(link), until: Date.now() + 10 * 60e3 });
+});
+app.post('/api/admin/geraet/:token', (req, res) => {
+  limit(`geraet-an:${ipOf(req)}`, 30, 10 * 60e3);
+  const x = ticketOf('geraet', req.params.token);
+  if (!x || !atHome(req) || (x.who && !get('SELECT 1 x FROM admins WHERE id = ?', x.who))) throw new Err(404, 'Dieser Link gilt nicht mehr. Lass dir in der Verwaltung einen neuen anzeigen.');
+  tickets.delete(sha(req.params.token));
+  login(req, res, x.who);
+});
+app.post('/api/admin/konto/handytest', boss, async (req, res) => {
+  if (!PUBLIC_URL) throw new Err(409, 'Es ist noch keine Adresse eingerichtet.');
+  limit('handytest', 30, 10 * 60e3);
+  const t = ticket('handy', 30), link = `${PUBLIC_URL}/handytest#${t}`;
+  res.json({ token: t, link, qr: await qr(link) });
+});
+app.get('/api/admin/konto/handytest/:token', boss, (req, res) => { const x = ticketOf('handy', req.params.token); res.set('Cache-Control', 'no-store').json({ valid: Boolean(x), seen: x?.seen || null, agent: x?.agent || '' }); });
+app.post('/api/handytest/:token', (req, res) => {
+  limit(`handytest:${ipOf(req)}`, 30, 10 * 60e3);
+  const x = ticketOf('handy', req.params.token); if (!x || req.get('host') !== new URL(PUBLIC_URL || 'http://-').host) throw new Err(404, 'Dieser Test ist abgelaufen. Lass dir einen neuen Code anzeigen.');
+  x.seen ??= Date.now(); x.agent = device(req.get('user-agent')); res.json({ ok: true });
+});
 app.put('/api/admin/konto/only', boss, fresh, (req, res) => {
   if (req.body?.on && !passkeys(0)) throw new Err(400, 'Lege zuerst einen Passkey an.');
   setKv('only_passkey', req.body?.on ? '1' : null);
@@ -292,7 +351,7 @@ app.post('/api/admin/konto/passkeys/start', fresh, (req, res) => {
   if (passkeys(adminId(req)) >= 20) throw new Err(400, 'Mehr als 20 Passkeys gehen nicht. Lösche zuerst einen alten.');
   if (!kv('uid')) setKv('uid', crypto.randomBytes(16).toString('base64url'));
   const a = me(req), mail = a ? a.email : kv('email');
-  res.json({ challenge: challenge('neu'), rp: { id: RP.id, name: 'Knipsrunde' }, user: { id: a ? a.uid : kv('uid'), name: mail || 'Verwaltung', displayName: a?.name || mail || 'Knipsrunde Verwaltung' }, exclude: all('SELECT id FROM passkeys WHERE admin = ?', adminId(req)).map((p) => p.id) });
+  res.json({ challenge: challenge('neu'), rp: { id: RP.id, name: 'Knipsrunde' }, user: { id: a ? a.uid : kv('uid'), name: mail || kv('name') || 'Verwaltung', displayName: a?.name || kv('name') || mail || 'Knipsrunde Verwaltung' }, exclude: all('SELECT id FROM passkeys WHERE admin = ?', adminId(req)).map((p) => p.id) });
 });
 app.post('/api/admin/konto/passkeys', fresh, (req, res) => {
   const p = atHome(req) ? register(req.body) : null;
@@ -905,6 +964,8 @@ function readEvent(b, old) {
     v.purge_at = Number(b.purge_at) || null;
     if (v.purge_at && v.purge_at < Math.max(Date.now(), v.ends ?? old.ends) + 7 * DAY) throw new Err(400, 'Automatisch löschen geht frühestens sieben Tage nach heute und nach dem Ende der Veranstaltung.');
   }
+  // Verschiebt sich der Termin nach hinten, wandert die Löschfrist mit
+  if (old?.purge_at && v.ends > old.ends && v.purge_at === undefined) v.purge_at = old.purge_at + v.ends - old.ends;
   for (const k of ['moderation', 'download', 'film_public', 'blurry', 'stack']) if (k in b) v[k] = b[k] ? 1 : 0;
   if (b.settings && typeof b.settings === 'object') {
     const s = old ? settingsOf(old) : { ...SLIDES };
@@ -923,7 +984,9 @@ app.get('/api/admin/events', (req, res) => res.json(all(`SELECT e.*, (SELECT COU
   (SELECT id FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 0 ORDER BY fav DESC, (SELECT COUNT(*) FROM hearts WHERE media_id = m.id) DESC, taken DESC LIMIT 1) cover, (SELECT COUNT(*) FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 0 AND m.hidden = 0) wait
   FROM events e ORDER BY starts DESC`).filter((e) => mayEvent(req, e.id)).map((e) => ({ ...adminEvent(e), guests: e.guests, media: e.media, cover: e.cover, admins: isBoss(req) ? all('SELECT a.name FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', e.id).map((a) => a.name) : [] }))));
 app.post('/api/admin/events', boss, (req, res) => {
-  const v = readEvent(req.body || {});
+  const v = readEvent(req.body || {}), w = wishes();
+  v.filter ??= w.filter; v.moderation ??= Number(w.moderation);
+  if (w.months) { const d = new Date(v.ends); d.setMonth(d.getMonth() + w.months); v.purge_at = d.setHours(23, 59, 59, 0); }
   const r = run('INSERT INTO events (code, tv, name, starts, ends, created) VALUES (?, ?, ?, ?, ?, ?)', code(8), token(), v.name, v.starts, v.ends, Date.now());
   const id = Number(r.lastInsertRowid);
   patch('events', id, v, COLS);
@@ -1332,10 +1395,11 @@ app.get('/sprache.js', (req, res) => {
   const l = wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
   res.set({ 'Cache-Control': 'private, no-store', Vary: 'Accept-Language' }).type('text/javascript').send(DICT.get(l));
 });
-app.get('/api/ueber', (_req, res) => res.json({ ...ABOUT, impressum: Boolean(kv('impressum')), datenschutz: Boolean(kv('datenschutz')) }));
+app.get('/api/ueber', (_req, res) => res.json({ ...ABOUT, name: kv('name') || '', impressum: Boolean(kv('impressum')), datenschutz: Boolean(kv('datenschutz')) }));
 app.get('/api/rechtliches', (_req, res) => res.set('Cache-Control', 'no-store').json({ impressum: kv('impressum') || '', datenschutz: kv('datenschutz') || '' }));
 app.get(['/impressum', '/datenschutz'], page('rechtliches.html'));
 app.get('/ueber', page('ueber.html'));
+app.get('/handytest', page('handytest.html'));
 app.get('/', page('index.html'));
 app.get('/e/:code', (req, res, next) => {
   const c = req.params.code.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = String(req.query.g || '');

@@ -16,7 +16,7 @@ Für NAS, Mini-PC und Raspberry Pi mit 64-Bit-System (amd64 und arm64).
 
 1. Einen Ordner anlegen und die [`docker-compose.yml`](docker-compose.yml) hineinlegen.
 2. `PUID` und `PGID` an deinen Benutzer anpassen und `docker compose up -d` ausführen, oder in der Docker-App deines NAS ein Projekt damit anlegen.
-3. `http://<IP-des-Servers>:8430/admin` im Heimnetz öffnen und ein Passwort festlegen. Das geht nur im Heimnetz. Mach es, **bevor** du die App von außen erreichbar machst.
+3. `http://<IP-des-Servers>:8430/admin` im Heimnetz öffnen und ein Passwort festlegen. Das geht nur im Heimnetz. Mach es, **bevor** du die App von außen erreichbar machst. Danach führt dich ein Assistent durch den Rest: Name, Zugang von unterwegs, Passkeys, Voreinstellungen und Rechtliches.
 
 Windows und Mac: mit Docker Desktop und derselben Datei. Der Rechner muss während der Feier eingeschaltet bleiben.
 
@@ -197,7 +197,7 @@ Dieselbe Person kann mehrere Veranstaltungen verwalten. Passwort vergessen: der 
 
 Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlich. Die App schickt keine Nutzungsdaten an den Entwickler. Nach außen geht nur, was du einrichtest (zum Beispiel der Zugang über Tailscale), und bei Reisen der Abruf von Kartenbildern (`KARTEN_URL: "aus"` schaltet ihn ab).
 
-**Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Server“ kannst du sie hinterlegen, Vorlagen sind dabei. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
+**Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Server“ entstehen sie aus ein paar Fragen, du kannst sie vor dem Veröffentlichen ändern. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
 
 Alles, was die Seiten brauchen, liefert dein eigener Server aus, auch die Schriften. Die App lädt nichts von Google oder anderen Diensten nach und setzt nur technisch notwendige Cookies.
 
@@ -216,7 +216,7 @@ Die Knipsrunde ist ein unabhängiges Freizeitprojekt. Genannte Marken wie Apple,
 
 Knipsrunde is a self-hosted photo sharing app for parties and trips. Guests scan a QR code, enter their name and take pictures, no app store or account needed. Everything ends up in one shared gallery on your own server, live on your TV if you like. It includes a travel diary, photo challenges, a photo booth with printing and a nudity filter that runs locally.
 
-- **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password.
+- **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password. A setup assistant guides you through the rest.
 - **Home Assistant:** add `https://github.com/fol83/knipsrunde` as an app repository and install “Knipsrunde”.
 - **Access from anywhere:** turn on “Reachable from anywhere” on the “Server” page. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
 - The guest interface is available in 8 languages, the admin interface in German and English.

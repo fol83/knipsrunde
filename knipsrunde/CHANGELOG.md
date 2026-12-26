@@ -1,3 +1,12 @@
+# 2.5.0
+
+- Neu: Einrichtungs-Assistent in sechs kurzen Schritten: Name, Zugang von unterwegs, Passkeys, Voreinstellungen, Rechtliches, Zusammenfassung. Jeder Schritt lässt sich überspringen und später nachholen
+- Neu: Impressum und Datenschutzhinweise entstehen aus ein paar Fragen. Vor dem Veröffentlichen kannst du sie ändern
+- Neu: Passkey für Handy und PC per QR-Code, mit Hinweisen zu Passwort-Managern
+- Neu: Die App prüft auf Knopfdruck, ob deine Adresse bekannt, verschlüsselt und richtig verbunden ist. Dazu ein Test mit dem Handy im Mobilfunknetz
+- Neu: Filter, Freigabe und Löschfrist als Voreinstellung für neue Veranstaltungen. Verschiebst du den Termin nach hinten, wandert die Löschfrist mit
+- Behoben: Tailscale bekam kein Zertifikat, weil zwei neue Stammzertifikate von Let’s Encrypt fehlten
+
 # 2.4.2
 
 - Behoben: Über Tailscale kam nie ein Zertifikat zustande, die Adresse blieb bei „wird eingerichtet“ stehen
