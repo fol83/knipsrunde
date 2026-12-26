@@ -1,5 +1,5 @@
 name: Knipsrunde
-version: "2.3.0"
+version: "2.4.0"
 slug: knipsrunde
 description: Gemeinsame Foto-Galerie für Feiern und Reisen, ohne Cloud
 url: https://github.com/fol83/knipsrunde
@@ -11,7 +11,11 @@ startup: application
 boot: auto
 ports:
   8080/tcp: 8430
-webui: http://[HOST]:[PORT:8080]/admin
+ingress: true
+ingress_port: 8098
+panel_title: Knipsrunde
+panel_icon: mdi:camera-party-mode
+panel_admin: true
 watchdog: http://[HOST]:[PORT:8080]/api/health
 map:
   - type: share

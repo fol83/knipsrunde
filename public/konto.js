@@ -1,6 +1,7 @@
 // Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
+import { homeNav, shell } from './rahmen.js';
 import { T } from './i18n.js';
-import { api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, sheet, toast } from './common.js';
+import { api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
 import { IMPRINT, PRIVACY } from './vorlagen-recht.js';
 
 const A = '/api/admin', K = `${A}/konto`;
@@ -55,13 +56,13 @@ export async function sure(fn, hasKey = true) {
   return fn();
 }
 
-export async function accountView(app, logout) {
+export async function accountView(app, part, ME, logout) {
   let c;
   const again = async () => { c = await api('GET', K); draw(); };
   const act = (fn, done) => attempt(async () => { await sure(fn, c.can && c.passkeys.length > 0); if (done) toast(done); await again(); });
-  const main = h('main', {});
-  fill(app, h('header', { class: 'bar' }, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('a', { class: 'ibtn', href: '#/', 'aria-label': T`Alle Veranstaltungen` }, icon('back')), h('h1', { class: 'grow', style: 'font-size:1.25rem' }, T`Konto und Sicherheit`))), main);
-  document.title = T`Konto und Sicherheit`;
+  const server = part === 'server', name = server ? T`Server` : ME.boss ? T`Anmeldung` : T`Mein Konto`;
+  const main = shell(app, { groups: homeNav(ME.boss), cur: part, go: (k) => `#/${k}`, title: name, role: ME.boss ? T`Hauptverwaltung` : T`Admin` });
+  document.title = name;
 
   async function addKey() {
     const r = await sure(async () => {
@@ -96,7 +97,7 @@ export async function accountView(app, logout) {
   function showOut(a) {
     const title = h('h2', {}, T`Von unterwegs erreichbar`), ext = (href, text) => h('a', { class: 'btn main', href, target: '_blank', rel: 'noopener' }, text), wait = (t) => h('div', { class: 'row' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('p', { class: 'grow' }, t));
     if (a.fixed) return fill(out, title, h('p', {}, T`Eingerichtet über eine eigene Adresse:`), h('p', { class: 'link' }, c.address || ''));
-    if (!a.available) return out.remove();
+    if (!a.available) return fill(out, title, h('p', {}, T`Dafür braucht die App eine https-Adresse. Mit dem fertigen Docker-Image oder in Home Assistant richtest du sie hier mit einem Knopf ein.`), h('p', { class: 'small soft' }, T`Mit eigener Domain oder eigenem Tunnel: die Adresse als PUBLIC_URL eintragen und neu starten.`));
     const off = btn(T`Ausschalten`, flip({ on: false }), { cls: 'small' }), step = (n, t) => h('p', {}, h('b', {}, T`Schritt ${n} von 2: `), t);
     fill(out, title, a.step === 'aus' ? [
       h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen und die Bilder später ansehen können. Du brauchst nur ein kostenloses Konto bei Tailscale, keine eigene Domain und keine Änderung am Router.`),
@@ -112,11 +113,10 @@ export async function accountView(app, logout) {
       : a.step === 'fehler' ? [h('p', { class: 'note' }, T`Tailscale startet nicht. Schalte es aus und wieder ein. Hilft das nicht, starte die App neu.`), off]
       : [wait(T`Einen Moment, die Verbindung wird vorbereitet.`), off]);
   }
-  api('GET', '/api/admin/me').then((m) => (m.boss ? outside() : out.remove())).catch(() => out.remove());
+  if (server) setTimeout(() => outside().catch(() => out.remove()));
 
   /* Impressum und Datenschutz */
   const law = h('form', { class: 'panel' });
-  api('GET', '/api/admin/me').then((m) => { if (!m.boss) law.remove(); }).catch(() => {});
   api('GET', '/api/rechtliches').then((r) => {
     const imp = h('textarea', { rows: 6, maxlength: 20000 }, r.impressum), dat = h('textarea', { rows: 8, maxlength: 20000 }, r.datenschutz);
     law.addEventListener('submit', attempt(async (e) => { e.preventDefault(); if (/\[[^\]]+\]/.test(imp.value + dat.value)) throw new Error(T`Bitte fülle zuerst alle Angaben in eckigen Klammern aus.`); await api('PUT', `${K}/rechtliches`, { impressum: imp.value, datenschutz: dat.value }); toast(T`Gespeichert`); }));
@@ -130,17 +130,26 @@ export async function accountView(app, logout) {
       h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(() => api('PUT', `${K}/email`, { email: mail.value }), T`Gespeichert`)(); } }, h('h2', {}, T`E-Mail als Login`), h('p', { class: 'small soft' }, c.email ? c.boss ? T`Beim Anmelden brauchst du E-Mail und Passwort.` : T`Damit meldest du dich an.` : T`Zurzeit genügt das Passwort. Mit E-Mail muss ein Fremder beides kennen.`),
         h('label', { class: 'f' }, T`E-Mail-Adresse`, h('small', {}, T`Dient nur zum Anmelden. Die Knipsrunde verschickt keine E-Mails.`), mail), btn(T`Speichern`, null, { type: 'submit' })),
       c.fixed ? h('div', { class: 'panel' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
-        : h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, T`Passwort ändern`), h('input', { type: 'text', value: c.email || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(T`Passwort ändern`, null, { type: 'submit' }),
+        : h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, c.pw ? T`Passwort ändern` : T`Passwort festlegen`), h('input', { type: 'text', value: c.email || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(c.pw ? T`Passwort ändern` : T`Passwort festlegen`, null, { type: 'submit' }),
           !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, die E-Mail wird dabei entfernt.`)))),
-    h('div', { class: 'stack' }, c.boss && out,
-      h('div', { class: 'panel' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
+    h('div', { class: 'stack' }, c.ha && h('div', { class: 'panel' }, h('h2', {}, T`Über Home Assistant angemeldet`), h('p', { class: 'soft' }, T`Alle Admins von Home Assistant sind hier Hauptverwaltung. Benutzer ohne Adminrechte kommen nicht hinein.`), h('p', { class: 'small soft' }, c.pw ? T`Zusätzlich kannst du dich ohne Home Assistant mit Passwort anmelden.` : T`Ein Passwort brauchst du nur, wenn du die Verwaltung auch ohne Home Assistant öffnen willst, zum Beispiel direkt aus der Gäste-App.`)),
+      !c.ha && h('div', { class: 'panel' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
         c.passkeys.length > 0 && h('div', {}, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
           iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); }))))),
         c.can && canPasskey() ? btn(c.passkeys.length ? T`Weiteren Passkey anlegen` : T`Passkey anlegen`, attempt(addKey), { ic: 'plus', cls: 'main' }) : h('p', { class: 'note small' }, c.address ? T`Passkeys gehen nur über die öffentliche Adresse: ${c.address}/admin` : T`Passkeys brauchen eine öffentliche https-Adresse.`),
         c.boss && c.passkeys.length > 0 && h('label', { class: 'switch' }, h('span', {}, T`Über das Internet nur mit Passkey`, h('small', {}, T`Das Passwort gilt dann nur noch im Heimnetz über die IP-Adresse des Servers mit ?lokal=1 am Ende.`)), h('input', { type: 'checkbox', checked: c.only, onchange: async (e) => { const on = e.target.checked; await act(() => api('PUT', `${K}/only`, { on }), T`Gespeichert`)(); e.target.checked = c.only; } }))),
-      h('div', { class: 'panel' }, h('h2', {}, T`Angemeldete Geräte`), h('div', {}, c.devices.map((d) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, d.agent || T`Unbekanntes Gerät`), h('p', { class: 'small soft' }, d.me ? T`Dieses Gerät` : d.seen ? T`Zuletzt aktiv: ${dayTime(d.seen)} Uhr` : T`Vor dem Update angemeldet`)),
+      c.devices.length > 0 && h('div', { class: 'panel' }, h('h2', {}, T`Angemeldete Geräte`), h('div', {}, c.devices.map((d) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, d.agent || T`Unbekanntes Gerät`), h('p', { class: 'small soft' }, d.me ? T`Dieses Gerät` : d.seen ? T`Zuletzt aktiv: ${dayTime(d.seen)} Uhr` : T`Vor dem Update angemeldet`)),
         !d.me && btn(T`Abmelden`, act(() => api('DELETE', `${K}/devices/${d.id}`), T`Abgemeldet`), { cls: 'small' })))),
-      h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), btn(T`Hier abmelden`, logout, { cls: 'danger' }))), c.boss && law, about)));
+      h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), !c.ha && btn(T`Hier abmelden`, logout, { cls: 'danger' }))))));
+  }
+  if (server) {
+    c = await api('GET', K);
+    const state = h('div', { class: 'panel' });
+    fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, law, about)));
+    const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 }), s = await api('GET', '/api/admin/server');
+    const line = (ic, n, v) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)));
+    fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))), line('globe', T`Adresse für Gäste`, s.address || T`Nur im Heimnetz`), line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Einrichten kannst du ihn in einer Veranstaltung unter „Fotobox“.`)));
+    return;
   }
   await again();
 }

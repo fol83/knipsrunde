@@ -1,5 +1,5 @@
 import { T } from './i18n.js';
-import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, sheet, stack, time, toast, viewer, legal } from './common.js';
+import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, time, toast, viewer, legal } from './common.js';
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
 import { journal } from './tagebuch.js';
@@ -94,7 +94,7 @@ function draw() {
       h('nav', { class: 'dock' }), h('div', { id: 'inputs', hidden: true }, input('foto', 'image/*', true), input('video', 'video/*', true), input('mediathek', 'image/*,video/*', false)));
   }
   fill($('.top'), h('div', {}, h('div', { class: 'grow' }, h('h1', {}, ev.name), h('p', { class: 'small soft', style: 'margin-top:5px' }, ev.phase === 'geplant' ? T`Beginnt ${when(ev)}` : when(ev))),
-    h('button', { type: 'button', class: 'count', 'aria-label': `${T`So viele Bilder hast du geknipst`}: ${mine().length}`, onclick: menu }, topShots(S.ranking).has(S.me.id) && crown(), h('b', {}, mine().length), T`von dir`), iconBtn('more', T`Menü`, menu, { style: 'margin:0 -8px 0 -6px' })));
+    h('button', { type: 'button', class: 'count', 'aria-label': `${T`So viele Bilder hast du geknipst`}: ${mine().length}`, onclick: menu }, topShots(S.ranking).has(S.me.id) && crown(), h('b', {}, mine().length), T`von dir`), S.me.manage && h('a', { class: 'btn small manage', href: `/admin#/e/${S.me.manage}/start`, title: T`Veranstaltung verwalten` }, icon('gear'), h('span', {}, T`Verwalten`)), iconBtn('more', T`Menü`, menu, { style: 'margin:0 -8px 0 -6px' })));
   fill($('#blitz'), blitz && h('div', { class: 'blitz' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, blitz.title), h('p', { class: 'small' }, T`Blitz-Challenge, ${plural(blitz.points, T`Punkt`, T`Punkte`)}`)), h('span', { class: 'big', 'data-ends': blitz.ends }, clock((blitz.ends - serverClock.now()) / 1e3)),
     doneBy(blitz) ? icon('check') : btn(T`Los`, () => shoot(blitz.id), { cls: 'small' }))));
   drawQueue();
@@ -145,7 +145,7 @@ function show(list, i) {
   open = viewer([...list], i, (m, d, again) => {
     const on = hearts.has(m.id), c = S.challenges.find((x) => x.id === m.ch), own = m.g === S.me.id;
     const ready = m.st === 'ready' && m.ok && !m.hid;
-    return [m.cap && h('p', {}, m.cap), S.event.stack && alike(m, current), h('p', { class: 'small soft' }, topShots(S.ranking).has(m.g) && crown(), `${m.name}, ${dayTime(m.at)}${c ? T`, Challenge „${c.title}“` : ''}`),
+    return [m.cap && h('p', {}, m.cap), S.event.stack && alike(m, current), h('p', { class: 'small soft' }, topShots(S.ranking).has(m.g) && crown(), role(S.ranking.find((r) => r.id === m.g)), `${m.name}, ${dayTime(m.at)}${c ? T`, Challenge „${c.title}“` : ''}`),
       h('div', { class: 'row' }, ready && btn(String(m.hearts), attempt(async () => {
         on ? hearts.delete(m.id) : hearts.add(m.id); m.hearts += on ? -1 : 1; again();
         try { m.hearts = (await api('POST', `${root}/media/${m.id}/heart`, { on: !on })).hearts; } catch (e) { on ? hearts.add(m.id) : hearts.delete(m.id); m.hearts += on ? 1 : -1; again(); throw e; }
@@ -184,14 +184,14 @@ function tasks() {
       : h('p', { class: 'soft', style: 'padding:14px 0' }, S.event.phase === 'geplant' ? T`Die Aufgaben erscheinen, sobald es losgeht.` : T`Gerade gibt es keine Aufgabe. Schau später wieder rein.`)),
   shotList(),
   h('div', { class: 'panel group' }, h('h2', {}, T`Rangliste`), h('p', { class: 'small soft', style: 'margin:4px 0 6px' }, T`Punkte gibt es für gelöste Aufgaben und für jedes Herz von anderen.`),
-    top.length ? top.slice(0, 20).map((r, i) => h('div', { class: `rank ${r.id === S.me.id ? 'me' : ''}` }, h('span', { class: 'pos num' }, i + 1), h('span', { class: 'grow' }, r.name), h('span', { class: 'num' }, r.points)))
+    top.length ? top.slice(0, 20).map((r, i) => h('div', { class: `rank ${r.id === S.me.id ? 'me' : ''}` }, h('span', { class: 'pos num' }, i + 1), h('span', { class: 'grow' }, r.name, role(r)), h('span', { class: 'num' }, r.points)))
       : h('p', { class: 'soft', style: 'padding:10px 0' }, T`Noch hat niemand Punkte. Hol dir die ersten.`),
     pts?.points > 0 && top.indexOf(pts) >= 20 && h('div', { class: 'rank me' }, h('span', { class: 'pos num' }, top.indexOf(pts) + 1), h('span', { class: 'grow' }, pts.name), h('span', { class: 'num' }, pts.points))));
 }
 /** Wer hat wie viele Bilder gemacht? */
 function shotList() {
   const l = byShots(S.ranking), first = topShots(S.ranking), max = l[0]?.media || 1, me = l.findIndex((r) => r.id === S.me.id);
-  const row = (r) => h('div', { class: `rank ${r.id === S.me.id ? 'me' : ''}` }, avatar(r.name, first.has(r.id)), h('div', { class: 'grow' }, r.name, h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, r.media / max * 100)}%` }))), h('span', { class: 'num' }, r.media));
+  const row = (r) => h('div', { class: `rank ${r.id === S.me.id ? 'me' : ''}` }, avatar(r.name, first.has(r.id)), h('div', { class: 'grow' }, r.name, role(r), h('div', { class: 'meter' }, h('i', { style: `width:${Math.max(4, r.media / max * 100)}%` }))), h('span', { class: 'num' }, r.media));
   return h('div', { class: 'panel group' }, h('h2', {}, T`Wer hat wie viel geknipst?`), h('p', { class: 'small soft', style: 'margin:4px 0 6px' }, T`Die Krone trägt, wer die meisten Fotos und Videos geteilt hat.`),
     l.length ? l.slice(0, 20).map(row) : h('p', { class: 'soft', style: 'padding:10px 0' }, T`Noch kein einziges Bild`), me >= 20 && row(l[me]));
 }
@@ -213,13 +213,14 @@ function menu() {
   }).catch(() => {});
   const my = S.ranking.find((r) => r.id === S.me.id), shots = byShots(S.ranking), first = topShots(S.ranking).has(S.me.id), place = shots.filter((r) => r.media > (my?.media || 0)).length + 1;
   const d = sheet(S.event.name,
-    h('div', { class: 'profile' }, avatar(S.me.name, first), h('div', { class: 'grow' }, h('h3', {}, S.me.name), h('p', { class: 'soft' }, my?.media ? T`${plural(my.media, T`Bild`, T`Bilder`)} geteilt, Platz ${place} von ${shots.length}` : T`Noch kein Bild geteilt`), first && h('p', { class: 'small' }, h('b', {}, T`Du trägst die Krone.`)))),
+    h('div', { class: 'profile' }, avatar(S.me.name, first), h('div', { class: 'grow' }, h('h3', {}, S.me.name, S.me.manage && role({ adm: 1 })), h('p', { class: 'soft' }, my?.media ? T`${plural(my.media, T`Bild`, T`Bilder`)} geteilt, Platz ${place} von ${shots.length}` : T`Noch kein Bild geteilt`), first && h('p', { class: 'small' }, h('b', {}, T`Du trägst die Krone.`)))),
+    S.me.manage && h('a', { class: 'btn wide', href: `/admin#/e/${S.me.manage}/start` }, icon('gear'), T`Veranstaltung verwalten`),
     S.event.gallery_until && h('p', { class: 'note' }, T`Die Galerie ist bis ${day(S.event.gallery_until)} geöffnet.`),
     S.event.purge_at && h('p', { class: 'note' }, T`Am ${day(S.event.purge_at)} werden alle Bilder gelöscht. Lade deine Lieblinge vorher herunter.`),
     canInstall() && btn(T`Auf den Home-Bildschirm`, attempt(install), { ic: 'plus', cls: 'box wide' }),
     h('div', { class: 'stack' }, S.media.some((m) => m.st === 'ready') && h('a', { class: 'btn', href: `/e/${code}/live` }, icon('play'), T`Slideshow ansehen`), (S.event.download ? S.media.length : mine().length) > 0 && btn(T`Bilder herunterladen`, () => { d.close(); download(); }, { ic: 'download' })),
     h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', `${root}/join`, { name: name.value }); await load(); toast(T`Name geändert`); }) }, h('label', { class: 'f' }, T`Dein Name`, name), btn(T`Namen ändern`, null, { type: 'submit' })),
-    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), host);
+    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host);
 }
 
 /* ---------- Aufnehmen ---------- */

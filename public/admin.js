@@ -1,5 +1,5 @@
 import { T } from './i18n.js';
-import { $, api, ask, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, shareLink, sheet, time, toast, viewer, alike, stack } from './common.js';
+import { $, api, ask, at, inHa, role, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, shareLink, sheet, time, toast, viewer, alike, stack } from './common.js';
 import { TEMPLATES } from './templates.js';
 import { OCCASIONS, findOccasions, guessOccasion } from './anlass.js';
 import { dress } from './looks.js';
@@ -9,11 +9,15 @@ import { boxView, printNow } from './fotobox.js';
 import { adminsView, inviteView } from './admins.js';
 import { downloads } from './download.js';
 import { dateField, when } from './termin.js';
+import { homeNav, shell } from './rahmen.js';
 import { canInstall, dismiss, dismissed, install } from './install.js';
 
 const A = '/api/admin', app = $('#app');
 const COLORS = { gelb: ['#FFCB1F', T`Gelb`], koralle: ['#FF8A73', T`Koralle`], minze: ['#5BDDB0', T`Minze`], himmel: ['#7CC4FF', T`Himmelblau`], flieder: ['#C4AEFF', T`Flieder`], rose: ['#FFABCB', T`Rosa`] };
-const TABS = { start: T`Übersicht`, einladen: T`Einladen`, karte: T`Einladungskarte`, bilder: T`Bilder`, fotobox: T`Fotobox`, challenges: T`Challenges`, slideshow: T`Slideshow`, film: T`Film`, gaeste: T`Gäste`, admins: T`Admins`, einstellungen: T`Einstellungen` };
+const TABS = { start: T`Übersicht`, einladen: T`Einladen`, karte: T`Einladungskarte`, bilder: T`Galerie`, fotobox: T`Fotobox`, challenges: T`Challenges`, slideshow: T`Slideshow`, film: T`Film`, gaeste: T`Gästeliste`, admins: T`Admins`, einstellungen: T`Einstellungen` };
+/* Fünf Bereiche statt elf Reiter */
+const AREAS = [['start', T`Übersicht`, 'grid'], ['leute', T`Gäste`, 'people', ['einladen', 'karte', 'gaeste', 'admins']], ['medien', T`Bilder`, 'images', ['bilder', 'film']], ['programm', T`Programm`, 'tv', ['slideshow', 'challenges', 'fotobox']], ['einstellungen', T`Einstellungen`, 'gear']];
+const last = {};
 let D, ME, sortBy = 'bilder', tab, liveFor, filter = 'alle', filmP = null, viewing;
 const url = (x = '') => `${A}/events/${D.event.id}${x}`;
 const guardLogin = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (e.status === 401) return login(); throw e; } };
@@ -23,6 +27,7 @@ async function login() {
   if (location.hash.startsWith('#/einladung/')) return route();
   ME = null; const me = await api('GET', `${A}/me`);
   if (me.in) return route();
+  if (me.setup && me.viaHa) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Öffne die Knipsrunde in Home Assistant`), h('div', { class: 'stack glass' }, h('p', {}, T`Dort steht sie in der Seitenleiste, und du bist als Admin gleich angemeldet.`), h('p', { class: 'small soft' }, T`Willst du dich auch hier anmelden, lege dort unter „Anmeldung“ ein Passwort fest.`)))); return; }
   if (me.setup && !me.local) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Erst zu Hause einrichten`), h('p', {}, T`Es ist noch kein Passwort festgelegt. Öffne diese Seite einmal direkt aus dem Heimnetz über die IP-Adresse des Servers und lege es fest.`))); return; }
   const err = h('p', { role: 'alert', hidden: true }), fail = (m) => { err.textContent = m; err.hidden = false; };
   const send = (fn) => async (e) => { e?.preventDefault?.(); err.hidden = true; try { await fn(); route(); } catch (x) { fail(x.message); } };
@@ -42,14 +47,16 @@ async function login() {
 /* ---------- Navigation ---------- */
 const route = guardLogin(async () => {
   const [, kind, id, t] = location.hash.split('/');
-  if (kind === 'einladung') return inviteView(app, id, () => { ME = null; location.hash = '#/'; });
+  if (kind === 'einladung') return inviteView(app, id, async () => { ME = null; const l = await api('GET', `${A}/events`).catch(() => []); location.hash = l.length === 1 ? `#/e/${l[0].id}/start` : '#/'; });
   if (!ME) { ME = await api('GET', `${A}/me`); if (!ME.in) return login(); }
-  if (kind === 'konto') { if (liveFor) { liveFor = null; location.reload(); return; } document.documentElement.style.removeProperty('--box'); return accountView(app, attempt(async () => { await api('POST', `${A}/logout`); location.hash = '#/'; location.reload(); })); }
+  if (kind === 'server' && !ME.boss) { location.hash = '#/'; return; }
+  if (kind === 'konto' || kind === 'server') { if (liveFor) { liveFor = null; location.reload(); return; } document.documentElement.style.removeProperty('--box'); return accountView(app, kind, ME, attempt(async () => { await api('POST', `${A}/logout`); location.hash = '#/'; location.reload(); })); }
   if (kind !== 'e') return overview();
   const old = $('.adm main') && D && D.event.id === Number(id) && liveFor === id;
   tab = TABS[t] && (t !== 'admins' || ME.boss) ? t : 'start';
   if (!old) await load(id);
-  frame();
+  for (const [k, , , subs] of AREAS) if (subs?.includes(tab)) last[k] = tab;
+  frame(); scrollTo(0, 0);
   if (liveFor !== id) {
     if (liveFor) { location.reload(); return; } // alte Live-Verbindung sauber beenden
     liveFor = id;
@@ -73,13 +80,21 @@ async function overview() {
   if (liveFor) { liveFor = null; location.reload(); return; }
   const list = await api('GET', `${A}/events`);
   document.documentElement.style.removeProperty('--box');
-  const group = (title, p) => { const l = list.filter((e) => p.includes(e.phase)); return l.length > 0 && h('section', { class: 'stack' }, h('h2', {}, title), h('div', { class: 'evs' }, l.map((e) => h('a', { class: 'ev', href: `#/e/${e.id}/start`, style: `--box:${e.hex}` }, h('div', { class: 'pic' }, e.cover ? h('img', { src: `/m/${e.cover}/thumb`, alt: '' }) : icon('camera')), h('div', {}, h('h3', {}, e.name), h('p', { class: 'small soft' }, T`${day(e.starts)}, ${time(e.starts)} Uhr`), h('p', { class: 'small soft' }, `${plural(e.guests, T`Gast`, T`Gäste`)}, ${plural(e.media, T`Bild`, T`Bilder`)}`), e.wait > 0 && h('p', { class: 'small' }, h('b', {}, T`${e.wait} zur Freigabe`)), e.admins.length > 0 && h('p', { class: 'small soft' }, T`Admins: ${e.admins.join(', ')}`)))))); };
-  fill(app, h('header', { class: 'bar' }, h('div', { class: 'row' }, h('h1', { class: 'grow', style: 'font-size:clamp(.95rem,4vw,1.5rem)' }, T`Veranstaltungen`), ME.boss && btn(T`Planen`, create, { ic: 'plus', cls: 'main' }), h('a', { class: 'ibtn', href: '#/konto', 'aria-label': T`Konto und Sicherheit`, title: T`Konto und Sicherheit` }, icon('user')))),
-    canInstall() && !dismissed() && h('div', { class: 'appcard' }, h('img', { src: '/icons/gelb-192.png', alt: '' }), h('div', { class: 'grow' }, h('b', {}, T`Verwaltung als App`), h('p', { class: 'small soft' }, T`Mit einem Tipp wieder hier.`)), btn(T`So geht’s`, attempt(install), { cls: 'small' }), iconBtn('close', T`Ausblenden`, (e) => { dismiss(); e.currentTarget.closest('.appcard').remove(); })),
-    h('main', {}, group(T`Läuft gerade`, ['laeuft']), group(T`Geplant`, ['geplant']), group(T`Vorbei`, ['vorbei']),
-      !list.length && !ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Keine Veranstaltung`), h('p', { class: 'soft' }, T`Dir ist gerade keine Veranstaltung zugeordnet.`)),
-      !list.length && ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, create, { ic: 'plus', cls: 'main' })),
-      canInstall() && dismissed() && h('div', {}, btn(T`Verwaltung auf den Home-Bildschirm`, attempt(install), { cls: 'small' }))));
+  const card = (e) => h('a', { class: 'ev', href: `#/e/${e.id}/start`, style: `--box:${e.hex}` }, h('div', { class: 'pic' }, e.cover ? h('img', { src: `/m/${e.cover}/thumb`, alt: '' }) : icon('camera')), h('div', {}, h('h3', {}, e.name), h('p', { class: 'small soft' }, T`${day(e.starts)}, ${time(e.starts)} Uhr`), h('p', { class: 'small soft' }, `${plural(e.guests, T`Gast`, T`Gäste`)}, ${plural(e.media, T`Bild`, T`Bilder`)}`), e.wait > 0 && h('p', { class: 'small' }, h('b', { class: 'waits' }, T`${e.wait} zur Freigabe`)), e.admins.length > 0 && h('p', { class: 'small soft' }, T`Admins: ${e.admins.join(', ')}`)));
+  const group = (title, p) => { const l = list.filter((e) => p.includes(e.phase)); return l.length > 0 && h('section', { class: 'stack' }, h('h2', {}, title), h('div', { class: 'evs' }, l.map(card))); };
+  document.title = T`Veranstaltungen`;
+  const main = shell(app, { groups: homeNav(ME.boss), cur: '', go: (k) => `#/${k}`, title: ME.ha?.name ? T`Hallo ${ME.ha.name}` : ME.name ? T`Hallo ${ME.name}` : T`Veranstaltungen`, role: rank(), action: ME.boss && btn(T`Planen`, create, { ic: 'plus', cls: 'main' }) });
+  const todo = h('div', { hidden: true });
+  fill(main, todo, canInstall() && !dismissed() && h('div', { class: 'appcard' }, h('img', { src: '/icons/gelb-192.png', alt: '' }), h('div', { class: 'grow' }, h('b', {}, T`Verwaltung als App`), h('p', { class: 'small soft' }, T`Mit einem Tipp wieder hier.`)), btn(T`So geht’s`, attempt(install), { cls: 'small' }), iconBtn('close', T`Ausblenden`, (e) => { dismiss(); e.currentTarget.closest('.appcard').remove(); })),
+    !ME.boss && list.length > 0 && h('p', { class: 'soft' }, T`Diese Veranstaltungen verwaltest du mit.`), group(T`Läuft gerade`, ['laeuft']), group(T`Geplant`, ['geplant']), group(T`Vorbei`, ['vorbei']),
+    !list.length && !ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Keine Veranstaltung`), h('p', { class: 'soft' }, T`Dir ist gerade keine Veranstaltung zugeordnet.`)),
+    !list.length && ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, create, { ic: 'plus', cls: 'main' })),
+    canInstall() && dismissed() && h('div', {}, btn(T`Verwaltung auf den Home-Bildschirm`, attempt(install), { cls: 'small' })));
+  if (ME.boss) api('GET', `${A}/server`).then((s) => {
+    const open = [!s.address && [T`Von unterwegs erreichbar machen`, T`Zurzeit geht es nur in deinem WLAN.`, '#/server', 'globe'], s.address && !s.passkey && !ME.ha && [T`Passkey anlegen`, T`Anmelden mit Gesicht oder Fingerabdruck statt Passwort.`, '#/konto', 'key'], s.free < s.min * 2 && [T`Speicher wird knapp`, T`Noch ${gb(s.free)} GB frei. Unter ${gb(s.min)} GB nimmt die App keine Bilder mehr an.`, '#/server', 'server']].filter(Boolean);
+    if (!open.length || !todo.isConnected) return;
+    todo.hidden = false; todo.className = 'panel steps2'; fill(todo, h('h2', {}, T`Noch zu erledigen`), open.map(([n, p, to, ic]) => stepRow(false, n, p, to, ic)));
+  }).catch(() => {});
 }
 
 /* ---------- Formular ---------- */
@@ -136,16 +151,15 @@ function create() {
 
 /* ---------- Veranstaltung ---------- */
 const PHASE = { geplant: T`Geplant`, laeuft: T`Läuft gerade`, vorbei: T`Vorbei` };
-function frame() { fill(app, h('header', { class: 'bar' }), h('main', {})); head(); paint(tab); }
+const rank = () => (ME.boss ? T`Hauptverwaltung` : T`Admin dieser Veranstaltung`);
+function frame() { head(); paint(tab); }
 function head() {
   const e = D.event; document.documentElement.style.setProperty('--box', e.hex); document.title = T`${e.name}: Verwaltung`;
-  const bar = $('.bar'); if (!bar) return;
-  const left = $('.seg', bar)?.scrollLeft || 0;
-  fill(bar, h('div', { class: 'stack', style: 'gap:8px' }, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('a', { class: 'ibtn', href: '#/', 'aria-label': T`Alle Veranstaltungen` }, icon('back')), h('div', { class: 'grow' }, h('h1', { style: 'font-size:1.25rem' }, e.name), h('p', { class: 'small soft' }, T`${PHASE[e.phase]}, ${dayTime(e.starts)} Uhr`))),
-    h('nav', { class: 'seg' }, Object.entries(TABS).filter(([k]) => k !== 'admins' || ME.boss).map(([k, n]) => h('button', { type: 'button', 'aria-current': k === tab ? 'page' : null, onclick: () => { location.hash = `#/e/${e.id}/${k}`; } }, n, k === 'bilder' && waiting() > 0 && h('span', { class: 'num pend', 'aria-label': T`${waiting()} warten auf Freigabe` }, waiting()))))));
-  const nav = $('.seg', bar), on = $('[aria-current]', nav); nav.scrollLeft = left;
-  if (on && (on.offsetLeft < nav.scrollLeft || on.offsetLeft + on.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = on.offsetLeft - 40;
+  shell(app, { groups: AREAS.map(([key, name, ic, subs]) => ({ key, name, ic, subs: subs?.filter((k) => k !== 'admins' || ME.boss).map((k) => [k, TABS[k], k === 'bilder' ? waiting() : k === 'gaeste' ? (D.claims || []).length : 0]) })), cur: tab, last, go: (k) => `#/e/${e.id}/${k}`,
+    title: e.name, sub: T`${PHASE[e.phase]}, ${dayTime(e.starts)} Uhr`, back: true, role: rank(), action: h('a', { class: 'btn small asguest', href: `/e/${e.code}`, target: inHa ? '_blank' : null, title: T`So sehen es die Gäste` }, icon('show'), h('span', {}, T`Gästeansicht`)) });
 }
+/** Eine Aufgabe mit Haken, führt per Tipp zur passenden Seite */
+const stepRow = (done, name, info, to, ic) => h('a', { class: `step ${done ? 'done' : ''}`, href: to }, h('span', { class: 'mark' }, icon(done ? 'check' : ic)), h('span', { class: 'grow' }, h('b', {}, name), h('small', {}, info)), !done && icon('next'));
 /** Gäste, die sich nach dem Löschen ihrer Browserdaten wieder anmelden wollen */
 const claims = () => (D.claims || []).map((c) => { const say = (ok) => attempt(async () => { D.claims = await api('POST', url(`/claims/${c.id}`), { ok }); paint('start', 'gaeste'); });
   return h('div', { class: 'note row' }, h('div', { class: 'grow' }, h('p', {}, h('b', {}, T`${c.name} möchte wieder rein`)), h('p', { class: 'small' }, T`Um ${time(c.at)} Uhr, ${c.device}. Sag nur Ja, wenn das wirklich ${c.name} ist. Frühere Geräte dieser Person werden dabei abgemeldet.`)), btn(T`Ja`, say(true), { ic: 'check', cls: 'main small' }), btn(T`Nein`, say(false), { cls: 'small' })); });
@@ -164,17 +178,32 @@ function tiles() {
   add('slideshow', 'tv', '#7CC4FF', T`Slideshow`, T`Neue Bilder laufen sofort auf dem Fernseher.`, e.tvs ? T`Läuft` : T`Fernseher verbinden`, e.tvs);
   add('challenges', 'trophy', '#FFCB1F', T`Challenges`, T`Kleine Fotoaufgaben mit Punkten und Rangliste.`, on ? T`${on} aktiv` : T`Aufgaben anlegen`, on);
   add('karte', 'card', '#C4AEFF', T`Einladungskarte`, T`Karte mit QR-Code gestalten, drucken oder verschicken.`, T`Gestalten`);
-  if (e.trip) add(() => open(`/e/${e.code}/reise`, '_blank'), 'globe', '#7CC4FF', T`Reisebuch`, T`Alle Tage mit Bildern, Notizen und Landkarte.`, T`Ansehen`, true);
+  if (e.trip) add(() => open(at(`/e/${e.code}/reise`), '_blank'), 'globe', '#7CC4FF', T`Reisebuch`, T`Alle Tage mit Bildern, Notizen und Landkarte.`, T`Ansehen`, true);
   add('film', 'film', '#5BDDB0', T`Erinnerungsfilm`, T`Alle Bilder als fertiger Film zum Abspielen.`, e.film ? T`Fertig` : T`Erstellen`, e.film);
   add(ready ? download : 'bilder', 'download', '#FFABCB', T`Bilder herunterladen`, T`Alles als ZIP oder nur eine Auswahl.`, ready ? plural(ready, T`Bild`, T`Bilder`) : T`Noch leer`);
   return h('div', { class: 'tiles' }, s);
 }
 
+/** Die drei wichtigsten Zahlen, jede führt zur passenden Seite */
+function facts(ok) {
+  const e = D.event, w = waiting(), go = (to, n, label, cls = '') => h('a', { class: `fact ${cls}`, href: `#/e/${e.id}/${to}` }, h('b', { class: 'num' }, n), h('span', {}, label));
+  const check = go('bilder', w, w === 1 ? T`Bild wartet auf Freigabe` : T`warten auf Freigabe`, w ? 'warn' : '');
+  check.addEventListener('click', () => { if (w) filter = D.media.some((m) => (m.sus === 2 || m.sus === 3) && !m.hid) ? 'sus' : D.media.some((m) => m.sus === 5 && !m.hid) ? 'scharf' : 'offen'; });
+  return h('div', { class: 'facts' }, go('gaeste', D.ranking.length, D.ranking.length === 1 ? T`Gast` : T`Gäste`), go('bilder', ok.length, ok.length === 1 ? T`Bild` : T`Bilder`), check);
+}
+/** Vor und während der Feier: Was fehlt noch? */
+function nextSteps() {
+  const e = D.event, to = (x) => `#/e/${e.id}/${x}`, guests = D.ranking.filter((g) => !g.adm).length;
+  if (e.phase === 'vorbei') return e.film ? null : h('div', { class: 'panel steps2' }, h('h2', {}, T`Als Nächstes`), stepRow(false, T`Erinnerungsfilm erstellen`, T`Alle Bilder als fertiger Film zum Abspielen.`, to('film'), 'film'));
+  const all = [[guests > 0, T`Gäste einladen`, guests ? T`${plural(guests, T`Gast`, T`Gäste`)} dabei` : T`Link teilen oder QR-Code aufhängen.`, 'einladen', 'share'], [D.challenges.length > 0, T`Challenges anlegen`, D.challenges.length ? T`${D.challenges.length} angelegt` : T`Kleine Fotoaufgaben bringen Schwung rein.`, 'challenges', 'trophy'], [e.tvs > 0, T`Fernseher verbinden`, e.tvs ? T`Slideshow läuft` : T`Neue Bilder laufen sofort auf dem Fernseher.`, 'slideshow', 'tv']];
+  const open = all.filter((x) => !x[0]).length;
+  return open > 0 && h('div', { class: 'panel steps2' }, h('h2', {}, T`Als Nächstes`), all.map(([d, n, i, k, ic]) => stepRow(d, n, i, to(k), ic)));
+}
 const gb = (n) => ((n || 0) / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const VIEWS = {
   start() {
     const e = D.event, ok = D.media.filter((m) => m.st === 'ready');
-    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), waiting() > 0 && h('div', { class: 'note row' }, h('p', { class: 'grow' }, h('b', {}, plural(waiting(), T`Bild wartet`, T`Bilder warten`)), T` auf deine Freigabe`), btn(T`Ansehen`, () => { filter = D.media.some((m) => (m.sus === 2 || m.sus === 3) && !m.hid) ? 'sus' : D.media.some((m) => m.sus === 5 && !m.hid) ? 'scharf' : 'offen'; location.hash = `#/e/${e.id}/bilder`; }, { cls: 'main small' })), h('div', { class: 'row panel', style: 'display:flex' }, h('p', { class: 'grow' }, h('b', {}, plural(D.ranking.length, T`Gast`, T`Gäste`)), T`, ${plural(ok.filter((m) => m.type === 'photo').length, T`Foto`, T`Fotos`)} und ${plural(ok.filter((m) => m.type === 'video').length, T`Video`, T`Videos`)}`), btn(T`Gäste einladen`, () => { location.hash = `#/e/${e.id}/einladen`; }, { ic: 'share', cls: 'main' }), ok.length > 0 && btn(T`Bilder ansehen`, () => { location.hash = `#/e/${e.id}/bilder`; }, { ic: 'images' })), h('h2', {}, T`Das kann deine Knipsrunde`), tiles()];
+    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), facts(ok), nextSteps(), h('h2', {}, T`Das kann deine Knipsrunde`), tiles()];
   },
   fotobox: () => boxView(D, url),
   einladen() {
@@ -237,7 +266,7 @@ const VIEWS = {
   gaeste() {
     const first = topShots(D.ranking), list = sortBy === 'bilder' ? [...byShots(D.ranking), ...D.ranking.filter((g) => !g.media)] : D.ranking;
     const by = (k, n) => h('button', { type: 'button', 'aria-pressed': String(sortBy === k), onclick: () => { sortBy = k; paint('gaeste'); } }, n);
-    return [claims(), D.ranking.length ? h('div', { class: 'panel', style: 'gap:0' }, h('div', { class: 'row', style: 'margin-bottom:8px' }, h('h2', { class: 'grow' }, sortBy === 'bilder' ? T`Wer hat wie viel geknipst?` : T`Rangliste`), h('div', { class: 'seg' }, by('bilder', T`Nach Bildern`), by('punkte', T`Nach Punkten`))), list.map((g, i) => h('div', { class: 'rank' }, h('span', { class: 'pos num' }, i + 1), avatar(g.name, first.has(g.id)), h('div', { class: 'grow' }, h('b', {}, g.name), h('p', { class: 'small soft' }, `${plural(g.media, T`Bild`, T`Bilder`)}, ${plural(g.hearts, T`Herz`, T`Herzen`)}`)), h('span', { class: 'num' }, plural(g.points, T`Punkt`, T`Punkte`)),
+    return [claims(), D.ranking.length ? h('div', { class: 'panel', style: 'gap:0' }, h('div', { class: 'row listhead' }, h('h2', { class: 'grow' }, sortBy === 'bilder' ? T`Wer hat wie viel geknipst?` : T`Rangliste`), h('div', { class: 'seg' }, by('bilder', T`Nach Bildern`), by('punkte', T`Nach Punkten`))), list.map((g, i) => h('div', { class: 'rank' }, h('span', { class: 'pos num' }, i + 1), avatar(g.name, first.has(g.id)), h('div', { class: 'grow' }, h('b', {}, g.name), role(g), h('p', { class: 'small soft' }, `${plural(g.media, T`Bild`, T`Bilder`)}, ${plural(g.hearts, T`Herz`, T`Herzen`)}`)), h('span', { class: 'num' }, plural(g.points, T`Punkt`, T`Punkte`)),
       iconBtn('trash', T`${g.name} entfernen`, attempt(async () => { if (await ask(T`${g.name} entfernen?`, T`Auch alle ${plural(D.media.filter((m) => m.g === g.id).length, T`Bild`, T`Bilder`)} von ${g.name} werden endgültig gelöscht.`, T`Entfernen`)) await api('DELETE', url(`/guests/${g.id}`)); })))))
       : h('div', { class: 'empty' }, h('h2', {}, T`Noch keine Gäste`), h('p', { class: 'soft' }, T`Teile den Link oder häng den QR-Code auf.`))];
   },
@@ -251,9 +280,11 @@ const VIEWS = {
     const age = h('select', {}, [0, 12, 16, 18].map((n) => h('option', { value: n, selected: e.age === n }, n ? T`Ab ${n} Jahren` : T`Ohne`)));
     const blur = h('input', { type: 'checkbox', checked: Boolean(e.blurry) }), pile = h('input', { type: 'checkbox', checked: Boolean(e.stack) });
     const old = btn(T`Vorhandene Bilder prüfen`, attempt(async () => { if (fil.value === 'aus') throw new Error(T`Der Filter ist ausgeschaltet.`); if (fil.value !== D.event.filter) await set({ filter: fil.value }); const r = await api('POST', url('/scan')); scan = r.total ? { done: 0, total: r.total, found: 0 } : null; $('#scan').textContent = r.total ? scanText(scan) : T`Alles schon geprüft`; }), { cls: 'small' });
-    return [h('form', { class: 'cols', onsubmit: attempt(async (x) => { x.preventDefault(); await set({ ...b.get(), uploads: up.value, upload_days: days.value, gallery_until: until.get() ? new Date(until.get()).setHours(23, 59, 59) : null, quota_gb: quota.value || 0, guest_max: most.value || 0, ...(ME.boss ? { purge_at: purge.get() ? new Date(purge.get()).setHours(23, 59, 59) : null } : {}), moderation: mod.checked, filter: fil.value, age: Number(age.value), blurry: blur.checked, stack: pile.checked, download: dl.checked }); head(); toast(T`Gespeichert`); }) }, h('div', { class: 'panel' }, b.main, b.more),
-      h('div', { class: 'panel' }, h('label', { class: 'f' }, T`Hochladen`, h('small', {}, T`Automatisch heißt: ab 12 Stunden vor Beginn.`), up), h('label', { class: 'f' }, T`Nachträglich hochladen, Tage nach Ende`, days), h('div', { class: 'f' }, h('b', {}, T`Galerie für Gäste offen bis`), until.el), h('label', { class: 'f' }, T`Speicher höchstens, in GB`, h('small', {}, T`Belegt sind zurzeit ${gb(D.used)} GB.`), quota), h('label', { class: 'f' }, T`Bilder je Gast höchstens`, most),
-        ME.boss && h('div', { class: 'f' }, h('b', {}, T`Veranstaltung automatisch löschen am`), h('small', {}, T`Löscht an diesem Tag alles endgültig, auch die Originale. Frühestens sieben Tage nach heute und nach dem Ende.`), purge.el), h('label', { class: 'switch' }, h('span', {}, T`Bilder erst freigeben`, h('small', {}, T`Neue Bilder sehen die anderen erst nach deinem Okay.`)), mod), e.filter && h('div', { class: 'stack', style: 'gap:10px' }, h('label', { class: 'f' }, T`Filter für anstößige Bilder`, h('small', {}, T`Nacktaufnahmen bleiben unsichtbar, bis ein Admin sie freigibt. Geprüft wird auf deinem Server, kein Bild geht ins Internet.`), fil), D.media.length > 0 && h('div', { class: 'row' }, old, h('span', { id: 'scan', class: 'small soft', role: 'status' }, scan ? scanText(scan) : ''))), e.age !== undefined && [h('label', { class: 'switch' }, h('span', {}, T`Unscharfe Fotos erst freigeben`, h('small', {}, T`Verwackelte und unscharfe Fotos warten auf dein Okay.`)), blur), h('label', { class: 'switch' }, h('span', {}, T`Ähnliche Fotos zusammenfassen`, h('small', {}, T`Serienbilder liegen als Stapel in der Galerie. In Slideshow und Film läuft nur das beste.`)), pile), h('label', { class: 'f' }, T`Altersfreigabe`, h('small', {}, T`Gäste bestätigen ihr Alter, bevor sie mitmachen. Einzelne Bilder gibst du in der Großansicht „ab 18“ frei.`), age)], h('label', { class: 'switch' }, h('span', {}, T`Gäste dürfen herunterladen`), dl), btn(T`Speichern`, null, { type: 'submit', cls: 'main' }))),
+    return [h('form', { class: 'cols', onsubmit: attempt(async (x) => { x.preventDefault(); await set({ ...b.get(), uploads: up.value, upload_days: days.value, gallery_until: until.get() ? new Date(until.get()).setHours(23, 59, 59) : null, quota_gb: quota.value || 0, guest_max: most.value || 0, ...(ME.boss ? { purge_at: purge.get() ? new Date(purge.get()).setHours(23, 59, 59) : null } : {}), moderation: mod.checked, filter: fil.value, age: Number(age.value), blurry: blur.checked, stack: pile.checked, download: dl.checked }); head(); toast(T`Gespeichert`); }) }, h('div', { class: 'panel' }, h('h2', {}, T`Veranstaltung`), b.main, b.more),
+      h('div', { class: 'stack' }, h('div', { class: 'panel' }, h('h2', {}, T`Hochladen und Galerie`), h('label', { class: 'f' }, T`Hochladen`, h('small', {}, T`Automatisch heißt: ab 12 Stunden vor Beginn.`), up), h('label', { class: 'f' }, T`Nachträglich hochladen, Tage nach Ende`, days), h('div', { class: 'f' }, h('b', {}, T`Galerie für Gäste offen bis`), until.el), h('label', { class: 'switch' }, h('span', {}, T`Gäste dürfen herunterladen`), dl), e.age !== undefined && h('label', { class: 'switch' }, h('span', {}, T`Ähnliche Fotos zusammenfassen`, h('small', {}, T`Serienbilder liegen als Stapel in der Galerie. In Slideshow und Film läuft nur das beste.`)), pile)),
+        h('div', { class: 'panel' }, h('h2', {}, T`Freigabe und Schutz`), h('label', { class: 'switch' }, h('span', {}, T`Bilder erst freigeben`, h('small', {}, T`Neue Bilder sehen die anderen erst nach deinem Okay.`)), mod), e.filter && h('div', { class: 'stack', style: 'gap:10px' }, h('label', { class: 'f' }, T`Filter für anstößige Bilder`, h('small', {}, T`Nacktaufnahmen bleiben unsichtbar, bis ein Admin sie freigibt. Geprüft wird auf deinem Server, kein Bild geht ins Internet.`), fil), D.media.length > 0 && h('div', { class: 'row' }, old, h('span', { id: 'scan', class: 'small soft', role: 'status' }, scan ? scanText(scan) : ''))), e.age !== undefined && [h('label', { class: 'switch' }, h('span', {}, T`Unscharfe Fotos erst freigeben`, h('small', {}, T`Verwackelte und unscharfe Fotos warten auf dein Okay.`)), blur), h('label', { class: 'f' }, T`Altersfreigabe`, h('small', {}, T`Gäste bestätigen ihr Alter, bevor sie mitmachen. Einzelne Bilder gibst du in der Großansicht „ab 18“ frei.`), age)]),
+        h('div', { class: 'panel' }, h('h2', {}, T`Speicher und Aufräumen`), h('label', { class: 'f' }, T`Speicher höchstens, in GB`, h('small', {}, T`Belegt sind zurzeit ${gb(D.used)} GB.`), quota), h('label', { class: 'f' }, T`Bilder je Gast höchstens`, most), ME.boss && h('div', { class: 'f' }, h('b', {}, T`Veranstaltung automatisch löschen am`), h('small', {}, T`Löscht an diesem Tag alles endgültig, auch die Originale. Frühestens sieben Tage nach heute und nach dem Ende.`), purge.el))),
+      h('div', { class: 'savebar' }, btn(T`Speichern`, null, { type: 'submit', cls: 'main' }))),
     ME.boss && h('div', { class: 'panel' }, h('h2', {}, T`Veranstaltung löschen`), h('p', { class: 'soft' }, T`Löscht alle Bilder, Gäste und Challenges vom Server. Lade vorher die Originale herunter.`), btn(T`Endgültig löschen`, attempt(async () => { if (await ask(T`„${e.name}“ löschen?`, T`${plural(D.media.length, T`Bild`, T`Bilder`)} und ${plural(D.ranking.length, T`Gast`, T`Gäste`)} werden endgültig gelöscht.`, T`Endgültig löschen`)) { await api('DELETE', url()); location.hash = '#/'; } }), { cls: 'danger', ic: 'trash' }))];
   },
 };

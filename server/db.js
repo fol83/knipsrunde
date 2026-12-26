@@ -130,3 +130,6 @@ export function patch(table, id, values, cols) {
   if (!keys.length) return;
   run(`UPDATE ${table} SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`, ...keys.map((k) => values[k]), id);
 }
+
+// Ab Version 2.4: Gast und Admin sind dieselbe Person (0 = Hauptverwaltung)
+if (!db.prepare("SELECT 1 x FROM pragma_table_info('guests') WHERE name = 'admin'").get()) db.exec('ALTER TABLE guests ADD COLUMN admin INTEGER');

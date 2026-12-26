@@ -1,6 +1,6 @@
 // Admins einer Veranstaltung: einladen, entfernen, und die Seite zum Annehmen der Einladung
 import { T } from './i18n.js';
-import { api, ask, attempt, avatar, btn, copy, day, dayTime, fill, h, iconBtn, plural, shareLink, sheet, toast } from './common.js';
+import { api, ask, attempt, avatar, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, shareLink, sheet, toast } from './common.js';
 import { newPassword, pwField, sure } from './konto.js';
 
 function linkSheet(name, r, reset, event) {
@@ -14,7 +14,8 @@ export function adminsView(url, event) {
   let L;
   const draw = () => fill(el,
     h('div', { class: 'panel' }, h('h2', {}, T`Admins dieser Veranstaltung`), h('p', { class: 'small soft' }, T`Sie sehen und verwalten nur „${event.name}“. Andere Veranstaltungen, den Drucker und das Löschen der Veranstaltung behältst du.`),
-      L.admins.length ? h('div', {}, L.admins.map((a) => h('div', { class: 'rank' }, avatar(a.name), h('div', { class: 'grow' }, h('b', {}, a.name), h('p', { class: 'small soft link' }, a.email), h('p', { class: 'small soft' }, a.seen ? T`Zuletzt aktiv: ${dayTime(a.seen)} Uhr` : T`Gerade nirgends angemeldet`)),
+      h('div', { class: 'rank' }, avatar(T`Du`), h('div', { class: 'grow' }, h('b', {}, T`Du`), h('span', { class: 'role' }, icon('key'), T`Hauptverwaltung`), h('p', { class: 'small soft' }, T`Darf alles, auch löschen und Admins einladen.`))),
+      L.admins.length ? h('div', {}, L.admins.map((a) => h('div', { class: 'rank' }, avatar(a.name), h('div', { class: 'grow' }, h('b', {}, a.name), h('span', { class: 'role' }, icon('key'), T`Admin`), h('p', { class: 'small soft link' }, a.email), h('p', { class: 'small soft' }, a.seen ? T`Zuletzt aktiv: ${dayTime(a.seen)} Uhr` : T`Gerade nirgends angemeldet`)),
         iconBtn('key', T`Neues Passwort für ${a.name}`, attempt(async () => { linkSheet(a.name, await sure(() => api('POST', url(`/admins/${a.id}/passwort`))), true, event.name); await load(); })),
         iconBtn('trash', T`${a.name} entfernen`, attempt(async () => { if (await ask(T`${a.name} entfernen?`, T`Der Zugang zu dieser Veranstaltung endet sofort. Ohne weitere Veranstaltung wird auch das Konto gelöscht. Bilder bleiben erhalten.`, T`Entfernen`)) { L = await api('DELETE', url(`/admins/${a.id}`)); draw(); } })))))
         : h('p', { class: 'soft' }, T`Noch niemand. Zurzeit verwaltest nur du diese Veranstaltung.`)),

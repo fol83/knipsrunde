@@ -9,6 +9,7 @@ import express from 'express';
 import QRCode from 'qrcode';
 import { ZipArchive } from 'archiver';
 import { ADMIN_PASSWORD, DATA, INTERN, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP, onPublicUrl } from './config.js';
+import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
 import { kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
@@ -61,10 +62,16 @@ app.use((req, _res, next) => {
   delete req.headers['cf-connecting-ip']; delete req.headers.forwarded; req.headers['x-forwarded-proto'] = 'https';
   next(req.get('host') === aussen.outHost() ? undefined : new Err(421, 'Nicht gefunden'));
 });
+app.use((req, _res, next) => {
+  if (!ha.viaHa(req)) return next();
+  const no = ha.enter(req);
+  if (req.url === '/' || req.url === '') req.url = '/admin';
+  next(no ? new Err(403, no) : undefined);
+});
 app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors ${req.ha ? "'self'" : "'none'"}; base-uri 'none'; form-action 'self'`,
   });
   if (SECURE && req.get('host') === SECURE.host) res.set('Strict-Transport-Security', 'max-age=15552000');
   // Schreibzugriffe nur von der eigenen Seite
@@ -79,6 +86,7 @@ const setCookie = (req, res, name, value, days) => res.append('Set-Cookie', `${n
 const HOUR = 3600e3, STAY = 60 * DAY;
 const session = (req) => {
   if (req.sess !== undefined) return req.sess;
+  if (req.ha) return (req.sess = { hash: 'home-assistant', id: 0, admin: 0, fresh: Date.now() });
   const t = cookies(req).kr_admin, s = t ? get('SELECT rowid id, * FROM sessions WHERE hash = ? AND expires > ?', sha(t), Date.now()) : null;
   // Wer die Verwaltung nutzt, bleibt angemeldet
   if (s && s.seen < Date.now() - HOUR) run('UPDATE sessions SET seen = ?, expires = ? WHERE hash = ?', Date.now(), Date.now() + STAY, s.hash);
@@ -169,14 +177,15 @@ function passkeyOk(req) {
   return p.admin;
 }
 app.get('/api/admin/me', (req, res) => {
-  if (isAdmin(req)) setCookie(req, res, 'kr_admin', cookies(req).kr_admin, 60); // bei jedem Besuch verlängern
+  if (isAdmin(req) && !req.ha) setCookie(req, res, 'kr_admin', cookies(req).kr_admin, 60); // bei jedem Besuch verlängern
   res.json({
-  in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req),
+  in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req), ha: req.ha ? { name: req.ha.name } : null, viaHa: ha.setupByHa() && !req.ha,
   email: Boolean(kv('email')) || anyAdmin(), blank: !kv('email'), passkey: atHome(req) && anyPasskey(), only: Boolean(kv('only_passkey')) && !isLocal(req) && !anyAdmin(),
   });
 });
 app.post('/api/admin/setup', (req, res) => {
   if (ADMIN_PASSWORD || storedPw()) throw new Err(409, 'Das Passwort ist schon festgelegt.');
+  if (ha.setupByHa()) throw new Err(403, 'Öffne die Knipsrunde in Home Assistant. Dort bist du als Admin gleich angemeldet.');
   if (!isLocal(req)) throw new Err(403, 'Die Einrichtung geht nur direkt aus dem Heimnetz.');
   const pw = goodPw(req.body?.password), mail = mailOf(req.body?.email);
   setKv('admin', hashPw(pw)); setKv('email', mail);
@@ -190,6 +199,9 @@ app.get('/api/admin/passkey', (req, res) => {
 });
 app.post('/api/admin/passkey', (req, res) => { limit(`pk:${ipOf(req)}`, 60, 5 * 60e3); login(req, res, passkeyOk(req)); });
 app.post('/api/admin/logout', admin, (req, res) => {
+  if (req.ha) throw new Err(400, 'Melde dich in Home Assistant ab.');
+  // Auf diesem Gerät ist danach kein Admin mehr, also fällt auch das Kennzeichen beim Gast weg
+  for (const [k, t] of Object.entries(cookies(req))) if (k.startsWith('kr_') && k !== 'kr_admin') { const g = get('SELECT id, event_id FROM guests WHERE hash = ? AND admin IS NOT NULL', sha(t)); if (g) { run('UPDATE guests SET admin = NULL WHERE id = ?', g.id); pushRanking(g.event_id); } }
   run('DELETE FROM sessions WHERE hash = ?', sha(cookies(req).kr_admin));
   setCookie(req, res, 'kr_admin', '', 0);
   res.json({ ok: true });
@@ -203,7 +215,7 @@ const fresh = (req, _res, next) => next(session(req).fresh > Date.now() - 10 * 6
 rescue();
 const me = (req) => (isBoss(req) ? null : get('SELECT * FROM admins WHERE id = ?', adminId(req)));
 app.get('/api/admin/konto', (req, res) => res.set('Cache-Control', 'no-store').json({
-  boss: isBoss(req), name: me(req)?.name || null, email: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
+  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, email: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
   passkeys: all('SELECT id, name, created, used FROM passkeys WHERE admin = ? ORDER BY created', adminId(req)),
   devices: all('SELECT rowid id, agent, created, seen, hash FROM sessions WHERE admin = ? AND expires > ? ORDER BY seen DESC', adminId(req), Date.now()).map(({ hash, ...s }) => ({ ...s, me: hash === session(req).hash })),
 }));
@@ -237,6 +249,13 @@ const recheck = () => all('SELECT id FROM events').forEach((e) => throwOut(e.id)
 const throwOut = (id) => { send(id, 'raus', {}, (c) => c.role === 'admin'); kick(id, (c) => c.role === 'admin'); };
 // Impressum und Datenschutzhinweise des Betreibers, für alle Besucher lesbar
 const longText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, 20000);
+app.get('/api/admin/server', admin, boss, async (_req, res) => {
+  const d = await fsp.statfs(DATA), a = aussen.state();
+  res.set('Cache-Control', 'no-store').json({
+    version: ABOUT.version, free: d.bavail * d.bsize, total: d.blocks * d.bsize, min: MIN_FREE, used: get('SELECT COALESCE(SUM(size), 0) n FROM media').n, events: get('SELECT COUNT(*) n FROM events').n,
+    address: PUBLIC_URL || null, outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')),
+  });
+});
 app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
   setKv('impressum', longText(req.body?.impressum) || null); setKv('datenschutz', longText(req.body?.datenschutz) || null);
   res.json({ ok: true });
@@ -285,7 +304,7 @@ const settingsOf = (ev) => ({ ...SLIDES, ...JSON.parse(ev.settings) });
 const phase = (ev, now = Date.now()) => (now < ev.starts ? 'geplant' : now <= ev.ends ? 'laeuft' : 'vorbei');
 const uploadsOpen = (ev, now = Date.now()) => ev.uploads === 'open' || (ev.uploads === 'auto' && now >= ev.starts - 12 * 3600e3 && now <= ev.ends + ev.upload_days * DAY);
 const expired = (ev) => Boolean(ev.gallery_until && Date.now() > ev.gallery_until);
-const base = (req) => PUBLIC_URL || `${req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
+const base = (req) => PUBLIC_URL || (req.ha && ha.direct()) || `${req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
 const filmUrl = (ev) => { const { id } = JSON.parse(ev.film); return `/film/${id}.mp4?s=${sign(id)}`; };
 const publicEvent = (ev) => ({
   code: ev.code, name: ev.name, place: ev.place, welcome: ev.welcome, color: COLORS[ev.color] || COLORS.gelb, icon: ev.color, look: ev.look,
@@ -317,8 +336,16 @@ const PUBLIC18 = PUBLIC.replace(' AND m.adult = 0', '');
 const chView = (c) => ({ id: c.id, title: c.title, info: c.info, points: c.points, state: c.ends && c.state === 'active' && c.ends < Date.now() ? 'closed' : c.state, ends: c.ends, sort: c.sort });
 const challenges = (ev, forAdmin) => all('SELECT * FROM challenges WHERE event_id = ? ORDER BY sort, id', ev.id).map(chView)
   .filter((c) => forAdmin || (c.state !== 'draft' && phase(ev) !== 'geplant'));
+/** Gehört dieser Gast zu einem Admin der Veranstaltung? Wer den Zugang verliert, verliert auch das Kennzeichen. */
+const ADM = '(COALESCE(g.admin, -1) = 0 OR EXISTS (SELECT 1 FROM event_admins x WHERE x.event_id = g.event_id AND x.admin_id = g.admin))';
+/** Ein Admin, der im selben Browser als Gast mitmacht, wird als Admin gekennzeichnet */
+function markAdmin(req, id) {
+  const a = adminId(req);
+  if (a === null || !mayEvent(req, req.ev.id) || boxOf(req.ev)?.guest === id) return false;
+  return run('UPDATE guests SET admin = ? WHERE id = ? AND admin IS NOT ?', a, id, a).changes > 0;
+}
 function ranking(evId) {
-  return all(`SELECT g.id, g.name,
+  return all(`SELECT g.id, g.name, ${ADM} adm,
     COALESCE((SELECT SUM(points) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
     (SELECT COUNT(*) FROM hearts h JOIN media m ON m.id = h.media_id WHERE m.guest_id = g.id AND h.guest_id != g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) hearts,
     (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media
@@ -399,16 +426,16 @@ function guest(req, _res, next) {
 }
 const oldEnough = (req) => req.guest.age >= req.ev.age || boxOf(req.ev)?.guest === req.guest.id;
 app.get('/api/e/:code', event, (req, res) => {
-  const ev = publicEvent(req.ev), word = Boolean(req.ev.codeword);
+  const host = isAdmin(req) && mayEvent(req, req.ev.id), ev = publicEvent(req.ev), word = Boolean(req.ev.codeword) && !host;
   if (!req.guest) ev.film = null;
   if (word && !req.guest) { ev.place = ev.welcome = ''; ev.film = null; } // vor dem Codewort nur Name und Termin
-  res.json({ event: ev, joined: Boolean(req.guest && oldEnough(req)), expired: expired(req.ev), word: word && !req.guest, name: req.guest?.name });
+  res.json({ event: ev, joined: Boolean(req.guest && oldEnough(req)), expired: expired(req.ev), word: word && !req.guest, name: req.guest?.name || (host && me(req)?.name) || undefined });
 });
 app.post('/api/e/:code/join', event, (req, res) => {
   if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
   limit(`join:${req.ev.id}`, 60, 60e3);
   if (req.ev.age && req.body?.age !== true && !(req.guest?.age >= req.ev.age)) throw new Err(403, `Diese Veranstaltung ist ab ${req.ev.age} Jahren. Bitte bestätige dein Alter.`);
-  if (!req.guest && req.ev.codeword) {
+  if (!req.guest && req.ev.codeword && !(isAdmin(req) && mayEvent(req, req.ev.id))) {
     const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword), ip = ipOf(req);
     failing(`word:${req.ev.id}:${ip}`, 30, 10 * 60e3, wrong);
     failing(`word:${req.ev.id}`, 300, 60 * 60e3, wrong);
@@ -422,7 +449,7 @@ app.post('/api/e/:code/join', event, (req, res) => {
   else {
     if (get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', req.ev.id, name)) throw new Err(409, `„${name}“ gibt es hier schon. Häng zum Beispiel den ersten Buchstaben deines Nachnamens an.`, { taken: true });
     const t = token();
-    run('INSERT INTO guests (event_id, name, hash, created, age) VALUES (?, ?, ?, ?, ?)', req.ev.id, name, sha(t), Date.now(), age);
+    markAdmin(req, Number(run('INSERT INTO guests (event_id, name, hash, created, age) VALUES (?, ?, ?, ?, ?)', req.ev.id, name, sha(t), Date.now(), age).lastInsertRowid));
     setCookie(req, res, `kr_${req.ev.code}`, t, 400);
   }
   if (req.guest) keepTidy(req.ev.id);
@@ -465,10 +492,11 @@ app.get('/api/e/:code/claim/:key', event, (req, res) => {
   res.json({ state: 'ja' });
 });
 app.get('/api/e/:code/state', event, guest, (req, res) => {
+  if (markAdmin(req, req.guest.id)) pushRanking(req.ev.id);
   const t = cookies(req)[`kr_${req.ev.code}`];
   setCookie(req, res, `kr_${req.ev.code}`, t, 400); // bei jedem Besuch verlängern
   res.json({
-    now: Date.now(), event: publicEvent(req.ev), trip: trip(req.ev), me: { id: req.guest.id, name: req.guest.name, age: req.guest.age },
+    now: Date.now(), event: publicEvent(req.ev), trip: trip(req.ev), me: { id: req.guest.id, name: req.guest.name, age: req.guest.age, manage: get(`SELECT 1 x FROM guests g WHERE g.id = ? AND ${ADM}`, req.guest.id) ? req.ev.id : null },
     adult: req.guest.age >= 18 ? 0 : get('SELECT COUNT(*) n FROM media m WHERE m.event_id = ? AND m.guest_id != ? AND m.status = \'ready\' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 1', req.ev.id, req.guest.id).n, link: `${base(req)}/g/${req.ev.code}/${t}`, zip: zipKey(req.guest),
     media: all(`${MEDIA} WHERE (${req.guest.age >= 18 ? PUBLIC18 : PUBLIC}) OR (m.event_id = ? AND m.guest_id = ?) ORDER BY m.taken DESC`, req.ev.id, req.ev.id, req.guest.id).map(view),
     hearts: all('SELECT media_id id FROM hearts WHERE guest_id = ?', req.guest.id).map((r) => r.id),
@@ -1232,12 +1260,20 @@ app.post('/api/admin/events/:eid/film', (req, res) => {
 // Cloudflare lässt Browser .js und .css stundenlang behalten, egal was die App vorgibt. Deshalb steht der Stand
 // der Dateien in ihrer Adresse (/v/<Stand>/admin.js): Nach einem Update laden alle sofort die neue Fassung.
 const version = () => sha(fs.readdirSync(PUB).filter((f) => /\.(js|css)$/.test(f)).map((f) => { const s = fs.statSync(path.join(PUB, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join()).slice(0, 12);
-const page = (f) => (_req, res) => {
+const page = (f) => (req, res) => {
   const v = version();
-  res.set('Cache-Control', 'no-store').type('html').send(fs.readFileSync(path.join(PUB, f), 'utf8').replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, `$1="/v/${v}/$2"`));
+  let t = fs.readFileSync(path.join(PUB, f), 'utf8').replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, `$1="/v/${v}/$2"`);
+  // In Home Assistant liegt die Seite unter einem eigenen Pfad
+  if (req.ha) t = t.replace(/(src|href)="\//g, `$1="${req.ha.path}/`).replace('</head>', `<meta name="pfad" content="${req.ha.path}"><meta name="direkt" content="${ha.direct()}"></head>`);
+  res.set('Cache-Control', 'no-store').type('html').send(t);
 };
 app.get('/v/:v/:file', (req, res, next) => {
   if (!/^[\w-]+\.(js|css)$/.test(req.params.file)) return next();
+  if (req.ha && /\.css$/.test(req.params.file)) {
+    let t; try { t = fs.readFileSync(path.join(PUB, req.params.file), 'utf8'); } catch { return next(); }
+    return res.set('Cache-Control', 'no-cache').type('css').send(t.replaceAll('url(/', `url(${req.ha.path}/`));
+  }
+  if (req.ha && req.params.file === 'i18n.js') return res.set('Cache-Control', 'no-cache').type('js').send(fs.readFileSync(path.join(PUB, 'i18n.js'), 'utf8').replace("'/sprache.js'", `'${req.ha.path}/sprache.js'`));
   res.set('Cache-Control', req.params.v === version() ? 'public, max-age=31536000, immutable' : 'no-store');
   res.sendFile(path.join(PUB, req.params.file), { cacheControl: false }, (e) => { if (e && !res.headersSent) { res.set('Cache-Control', 'no-store'); next(new Err(404, 'Nicht gefunden')); } });
 });
@@ -1263,7 +1299,7 @@ app.get('/admin.webmanifest', (_req, res) => res.type('application/manifest+json
 // Seitenaufrufe über die unverschlüsselte Heimnetz-Adresse auf https umleiten. Wer dort schon Gast ist,
 // bleibt derselbe Gast. Notausgang bei Internetausfall: einmal ?lokal=1 anhängen.
 app.get(['/', '/admin', '/box', '/box/:code/:key', '/tv', '/tv/:token', '/e/:code'], (req, res, next) => {
-  if (!SECURE || req.get('host') === SECURE.host || req.get('cf-connecting-ip') || (!ADMIN_PASSWORD && !storedPw())) return next();
+  if (!SECURE || req.ha || req.get('host') === SECURE.host || req.get('cf-connecting-ip') || (!ADMIN_PASSWORD && !storedPw())) return next();
   if (req.query.lokal) { setCookie(req, res, 'kr_lokal', '1', 1); return next(); }
   if (cookies(req).kr_lokal) return next();
   const to = new URL(req.originalUrl.replace(/^\/+/, '/'), SECURE);
@@ -1334,4 +1370,5 @@ backfillGeo(fileOf).then(() => backfill((id) => pushMedia(id))).catch((e) => con
 aussen.init({ app, on: kv('tunnel') === '1', url: kv('tunnel_url') || '', save: (u) => setKv('tunnel_url', u || null), changed: () => all('SELECT id FROM events').forEach((e) => pushEvent(e.id)) });
 const server = app.listen(PORT, () => console.log(`Knipsrunde läuft auf Port ${PORT}${PUBLIC_URL ? `, öffentlich: ${PUBLIC_URL}` : ''}`));
 server.requestTimeout = 0;
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { aussen.quit(); server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });
+const gate = await ha.init({ app, host: kv('ha_host'), save: (h) => setKv('ha_host', h) });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { aussen.quit(); gate?.closeAllConnections(); gate?.close(); server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });

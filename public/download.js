@@ -1,6 +1,6 @@
 // Übersicht zum Herunterladen: alles als ZIP oder eine eigene Auswahl
 import { locale, T } from './i18n.js';
-import { api, ApiError, attempt, btn, clock, fill, h, icon, plural, sheet, toast } from './common.js';
+import { api, at, ApiError, attempt, btn, clock, fill, h, icon, plural, sheet, toast } from './common.js';
 
 const size = (b) => (b > 1e9 ? T`${(b / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })} GB` : T`${Math.max(1, Math.round(b / 1e6)).toLocaleString(locale)} MB`);
 const count = (l) => { const p = l.filter((m) => m.type === 'photo').length, v = l.length - p; return [p && plural(p, T`Foto`, T`Fotos`), v && plural(v, T`Video`, T`Videos`)].filter(Boolean).join(T` und `) || T`Nichts`; };
@@ -41,7 +41,7 @@ export function downloads({ title, items, all, allLabel, pick, zip, filters, kin
     try {
       for (const m of sel) {
         text.textContent = T`Lade ${files.length + 1} von ${sel.length}`;
-        const r = await fetch(`/m/${m.id}/web?dl=1&s=${m.s}`).catch(() => null);
+        const r = await fetch(at(`/m/${m.id}/web?dl=1&s=${m.s}`)).catch(() => null);
         if (!r?.ok) throw new ApiError(0, { error: T`Ein Bild konnte nicht geladen werden. Versuch es noch einmal oder nimm die ZIP-Datei.` });
         const f = await r.blob(); files.push(new File([f], `${m.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 8)}.${m.type === 'video' ? 'mp4' : 'jpg'}`, { type: f.type }));
       }

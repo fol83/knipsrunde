@@ -1,9 +1,9 @@
 // Verwaltung: Einladung gestalten, teilen und drucken
 import { locale, T } from './i18n.js';
-import { api, ApiError, attempt, btn, clock, fill, h, icon, iconBtn, sheet, toast } from './common.js';
+import { api, at, ApiError, attempt, btn, clock, fill, h, icon, iconBtn, sheet, toast } from './common.js';
 import { LAYOUTS, paintCard } from './layouts.js';
 
-const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(T`Ein Bild lässt sich nicht laden.`)); i.src = src; });
+const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(T`Ein Bild lässt sich nicht laden.`)); i.src = at(src); });
 // Firefox zeichnet SVG nur mit fester Größe
 const qrImage = (uri) => image(`data:image/svg+xml;base64,${btoa(atob(uri.split(',')[1]).replace('<svg ', '<svg width="1000" height="1000" '))}`);
 const longDay = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), hm = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
@@ -43,7 +43,7 @@ export function cardView(D, url, patchEvent) {
   const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: attempt(async () => { const f = [...file.files]; file.value = ''; for (const x of f) { if (v.photos.length >= LAYOUTS[v.layout].photos) break; await add(x); } }) });
   async function add(x, from) {
     toast(T`Foto wird eingefügt`);
-    const r = await fetch(url(`/karte${from ? `?from=${from}` : ''}`), { method: 'POST', body: from ? undefined : x, headers: from ? {} : { 'Content-Type': 'application/octet-stream' } }).catch(() => null);
+    const r = await fetch(at(url(`/karte${from ? `?from=${from}` : ''}`)), { method: 'POST', body: from ? undefined : x, headers: from ? {} : { 'Content-Type': 'application/octet-stream' } }).catch(() => null);
     const j = await r?.json().catch(() => null);
     if (!r?.ok) throw new ApiError(r?.status || 0, j || { error: T`Das Foto konnte nicht übertragen werden.` });
     v.photos.push({ id: j.id, x: 0.5, y: 0.5, z: 1 }); photos(); change(); thumbs();

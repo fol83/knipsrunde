@@ -25,7 +25,7 @@ Windows und Mac: mit Docker Desktop und derselben Datei. Der Rechner muss währe
 Braucht Home Assistant OS (amd64 oder aarch64).
 
 1. **Einstellungen > Apps > App installieren**, oben rechts über die drei Punkte **Repositories** öffnen und `https://github.com/fol83/knipsrunde` hinzufügen.
-2. „Knipsrunde“ installieren und starten.
+2. „Knipsrunde“ installieren, starten und in der Seitenleiste öffnen. Admins von Home Assistant sind dort gleich angemeldet.
 3. Weiter wie in der [Anleitung der App](knipsrunde/DOCS.md).
 
 ## Von unterwegs erreichbar machen
@@ -34,7 +34,7 @@ Im Heimnetz läuft alles ohne weitere Einrichtung. Sollen Gäste mobil hochladen
 
 **Am einfachsten, ohne eigene Domain (Tailscale Funnel, eingebaut):**
 
-1. In der Verwaltung oben rechts auf die Person tippen, bei **Von unterwegs erreichbar** auf **Einschalten**.
+1. In der Verwaltung **Server** öffnen und bei **Von unterwegs erreichbar** auf **Einschalten** tippen.
 2. Bei Tailscale anmelden oder ein kostenloses Konto anlegen und auf „Connect“ tippen.
 3. Bei Tailscale erlauben, dass die App im Internet erreichbar ist. Beim ersten Mal dauert es bis zu zehn Minuten, dann zeigen QR-Codes und Links auf die neue Adresse.
 4. Bei Tailscale unter „Machines“ beim Gerät `knipsrunde` einmal **Disable key expiry** einschalten. Sonst endet die Verbindung nach etwa einem halben Jahr.
@@ -56,7 +56,7 @@ Es zählt das Aufnahmedatum aus der Datei, auch bei Bildern aus der Mediathek. F
 
 ## Konto und Sicherheit
 
-In der Verwaltung oben rechts auf die Person tippen. Dort gibt es E-Mail als Login, Passwort ändern, Passkeys (nur über die öffentliche https-Adresse) und die Liste der angemeldeten Geräte. Ein Passkey gilt nur für die Adresse, unter der er angelegt wurde.
+In der Verwaltung **Anmeldung** öffnen. Dort gibt es E-Mail als Login, Passwort ändern, Passkeys (nur über die öffentliche https-Adresse) und die Liste der angemeldeten Geräte. Ein Passkey gilt nur für die Adresse, unter der er angelegt wurde.
 
 **Passwort vergessen:** Im Datenordner eine Textdatei `neues-passwort.txt` anlegen, in der nur das neue Passwort steht (mindestens 8 Zeichen), und sich damit anmelden. Die Datei wird dabei gelöscht, die E-Mail und der Schalter „Über das Internet nur mit Passkey“ werden zurückgesetzt, alle Geräte abgemeldet.
 
@@ -180,13 +180,15 @@ Die Oberfläche passt sich an: kleine und große Handys, hochkant und quer, Klap
 
 **Admins einer Veranstaltung:** Öffne die Veranstaltung, Reiter „Admins“, und erstelle eine Einladung. Du bekommst einen Link, der einmal und sieben Tage lang gilt. Die Person legt damit E-Mail und Passwort selbst fest und sieht danach nur diese Veranstaltung. Sie kann alles darin einstellen, Bilder freigeben und löschen, aber keine Veranstaltungen anlegen oder löschen, keinen Drucker einrichten und keine Admins verwalten.
 
+Macht ein Admin im selben Browser als Gast mit, steht in der Gäste-App „Admin“ neben dem Namen, und der Knopf „Verwalten“ führt direkt zur Veranstaltung.
+
 Dieselbe Person kann mehrere Veranstaltungen verwalten. Passwort vergessen: der Schlüssel neben dem Namen erstellt einen Link für ein neues. Entfernst du jemanden, endet der Zugang sofort. Ohne weitere Veranstaltung wird auch das Konto gelöscht.
 
 ## Datenschutz
 
 Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlich. Die App schickt keine Nutzungsdaten an den Entwickler. Nach außen geht nur, was du einrichtest (zum Beispiel der Zugang über Tailscale), und bei Reisen der Abruf von Kartenbildern (`KARTEN_URL: "aus"` schaltet ihn ab).
 
-**Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Konto und Sicherheit“ kannst du sie hinterlegen, Vorlagen sind dabei. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
+**Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Server“ kannst du sie hinterlegen, Vorlagen sind dabei. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
 
 Alles, was die Seiten brauchen, liefert dein eigener Server aus, auch die Schriften. Die App lädt nichts von Google oder anderen Diensten nach und setzt nur technisch notwendige Cookies.
 
@@ -207,7 +209,7 @@ Knipsrunde is a self-hosted photo sharing app for parties and trips. Guests scan
 
 - **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password.
 - **Home Assistant:** add `https://github.com/fol83/knipsrunde` as an app repository and install “Knipsrunde”.
-- **Access from anywhere:** turn on “Reachable from anywhere” in the account settings. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
+- **Access from anywhere:** turn on “Reachable from anywhere” on the “Server” page. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
 - The guest interface is available in 8 languages, the admin interface in German and English.
 
 Licensed under the GNU AGPL-3.0, provided without warranty.

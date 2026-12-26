@@ -8,6 +8,7 @@ Beschreibe kurz, was passiert und wie man es nachstellt. Die Knipsrunde ist ein 
 
 - Bilder werden nur an Gäste der Veranstaltung, ihre Admins und verbundene Fernseher ausgeliefert. Für AirPlay und Downloads gibt es Adressen mit einer Unterschrift, die höchstens zwei Tage gilt, beim QR-Code der Fotobox sieben Tage. Wer eine solche Adresse weitergibt, gibt das Bild so lange weiter.
 - Das erste Passwort lässt sich nur im Heimnetz festlegen. Falsche Anmeldungen werden gebremst, Passkeys sind möglich.
+- In Home Assistant gilt dessen Anmeldung. Die Angaben dazu zählen nur an einem eigenen Eingang und nur, wenn sie vom Supervisor kommen. Fehlt die Gruppe der Admins, wird der Zugriff verweigert.
 - Heruntergeladene Bilder aus der Galerie enthalten keine Standorte. Originale bekommen nur Admins und wer sie hochgeladen hat.
 - Der eingebaute Zugang über Tailscale gibt nur die Knipsrunde frei, nicht dein Netz. Er läuft ohne Sonderrechte, öffnet keinen Port am Router und nimmt nur Aufrufe unter der eigenen Adresse an. Verschlüsselt wird bis zu deinem Server. Der Name der Adresse steht wie bei jedem https-Zertifikat in öffentlichen Listen, er ist also nicht geheim.
 

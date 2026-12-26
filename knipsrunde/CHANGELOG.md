@@ -1,3 +1,9 @@
+# 2.4.0
+
+- Die Verwaltung läuft jetzt in der Seitenleiste von Home Assistant. Wer dort Admin ist, ist auch hier gleich angemeldet. Dafür braucht es einen aktuellen Supervisor (geprüft mit 2026.12)
+- Verwaltung neu geordnet: fünf Bereiche statt elf Reiter, Seitenleiste am Rechner, Leiste unten am Handy, nächste Schritte in der Übersicht, eigene Seite für den Server
+- Admins einer Veranstaltung sind in der Gäste-App als solche gekennzeichnet und kommen mit „Verwalten“ direkt in die Verwaltung
+
 # 2.3.0
 
 - Neu: „Von unterwegs erreichbar“ unter „Konto und Sicherheit“. Ein Knopf und zwei Bestätigungen bei Tailscale, ohne eigene Domain und ohne Portfreigabe

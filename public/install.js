@@ -1,6 +1,6 @@
 // Die Web-App auf den Home-Bildschirm legen
 import { T } from './i18n.js';
-import { btn, h, icon, sheet, toast } from './common.js';
+import { btn, inHa, h, icon, sheet, toast } from './common.js';
 
 let prompt = null, changed = () => {};
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; });
@@ -13,7 +13,7 @@ const android = /Android/.test(ua);
 // Browser, die in WhatsApp, Instagram und Co. stecken, können nichts installieren
 const inApp = /Instagram|FBAN|FBAV|WhatsApp|Snapchat|TikTok|; wv\)/i.test(ua);
 export const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-export const canInstall = () => !installed() && (ios || android || Boolean(prompt));
+export const canInstall = () => !installed() && !inHa && (ios || android || Boolean(prompt));
 
 const KEY = `kr-app-${location.pathname.split('/')[2] || 'admin'}`;
 export const dismissed = () => { try { return Boolean(localStorage.getItem(KEY)); } catch { return false; } };
