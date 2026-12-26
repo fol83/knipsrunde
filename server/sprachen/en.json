@@ -1133,5 +1133,17 @@
  "Neue Adresse anlegen, Ziel: ": "Add a new address, target: ",
  "Der Proxy muss Host und X-Forwarded-Proto weitergeben und Uploads bis 10 MB erlauben.": "The proxy must pass on Host and X-Forwarded-Proto and allow uploads of up to 10 MB.",
  "Womit?": "How?",
- "Andere Wege: Cloudflare, Synology, UGREEN, Raspberry Pi, eigener Proxy": "Other ways: Cloudflare, Synology, UGREEN, Raspberry Pi, your own proxy"
+ "Home Assistant Cloud (Nabu Casa) reicht für Gäste nicht, denn sie bräuchten einen Zugang zu deinem Smart Home.": "Home Assistant Cloud (Nabu Casa) is not enough for guests, because they would need access to your smart home.",
+ "Home Assistant mit Cloudflared-App": "Home Assistant with the Cloudflared app",
+ "Eigene Domain bei Cloudflare nötig, keine Änderung am Router. Geht auch, wenn die Knipsrunde auf einem anderen Gerät läuft.": "Needs your own domain at Cloudflare, no changes to the router. Also works if Knipsrunde runs on another device.",
+ "Die App „Cloudflared“ in Home Assistant installieren und nach ihrer Anleitung mit Cloudflare verbinden. Läuft sie schon, geht es gleich mit Schritt 2 weiter.": "Install the “Cloudflared” app in Home Assistant and connect it to Cloudflare as described in its guide. If it is already running, continue with step 2.",
+ "Den gewünschten Namen unten eintragen. In der Konfiguration von Cloudflared unter „additional_hosts“ dann diesen Eintrag ergänzen und die App neu starten. Einen vorhandenen DNS-Eintrag mit demselben Namen überschreibt sie.": "Enter the name you want below. Then add this entry under “additional_hosts” in the Cloudflared configuration and restart the app. It overwrites an existing DNS entry with the same name.",
+ "Nutzt Cloudflared einen Tunnel-Token, trägst du Name und Ziel stattdessen bei Cloudflare ein.": "If Cloudflared uses a tunnel token, enter name and target at Cloudflare instead.",
+ "Home Assistant mit Nginx Proxy Manager": "Home Assistant with Nginx Proxy Manager",
+ "Ohne eigene Domain möglich, zum Beispiel mit der App „Duck DNS“.": "Possible without your own domain, for example with the “Duck DNS” app.",
+ "Einen Namen einrichten, der immer auf deinen Anschluss zeigt, zum Beispiel mit der App „Duck DNS“.": "Set up a name that always points to your connection, for example with the “Duck DNS” app.",
+ "Die App „Nginx Proxy Manager“ installieren und im Router die Ports 80 und 443 an Home Assistant weiterleiten.": "Install the “Nginx Proxy Manager” app and forward ports 80 and 443 to Home Assistant in your router.",
+ "Dort einen „Proxy Host“ mit diesem Namen anlegen, Ziel: ": "Create a “Proxy Host” with this name there, target: ",
+ "Im Reiter „SSL“ ein neues Zertifikat anfordern und „Force SSL“ einschalten.": "Request a new certificate on the “SSL” tab and turn on “Force SSL”.",
+ "Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy": "Other ways: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, your own proxy"
 }

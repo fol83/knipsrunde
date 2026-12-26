@@ -2,7 +2,7 @@
 import { homeNav, shell } from './rahmen.js';
 import { printerSheet } from './fotobox.js';
 import { T } from './i18n.js';
-import { $, api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
+import { $, inHa, api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
 import { IMPRINT, PRIVACY } from './vorlagen-recht.js';
 
 const A = '/api/admin', K = `${A}/konto`;
@@ -57,12 +57,12 @@ export async function sure(fn, hasKey = true) {
   return fn();
 }
 
-let WAY = 'cloudflare';
+let WAY = inHa ? 'hacf' : 'cloudflare';
+const hostOf = (raw, example) => raw.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/:].*$/, '').toLowerCase().replace(/[^a-z0-9.-]/g, '') || example;
 /** Docker-Projekt mit Caddy: holt das Zertifikat selbst und erneuert es */
-const caddyFile = (raw, target) => {
-  const name = raw.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/:].*$/, '').toLowerCase().replace(/[^a-z0-9.-]/g, '') || 'name.duckdns.org';
-  return `services:\n  knipsrunde-https:\n    image: caddy:2\n    container_name: knipsrunde-https\n    restart: unless-stopped\n    command: caddy reverse-proxy --from ${name} --to ${target.replace(/^http:\/\//, '')}\n    ports:\n      - "8443:443"\n    volumes:\n      - knipsrunde-https:/data\nvolumes:\n  knipsrunde-https:\n`;
-};
+const caddyFile = (raw, target) => `services:\n  knipsrunde-https:\n    image: caddy:2\n    container_name: knipsrunde-https\n    restart: unless-stopped\n    command: caddy reverse-proxy --from ${hostOf(raw, 'name.duckdns.org')} --to ${target.replace(/^http:\/\//, '')}\n    ports:\n      - "8443:443"\n    volumes:\n      - knipsrunde-https:/data\nvolumes:\n  knipsrunde-https:\n`;
+/** Eintrag für die Cloudflared-App in Home Assistant */
+const cfHosts = (raw, target) => `- hostname: ${hostOf(raw, 'knipsrunde.deine-domain.de')}\n  service: ${target}\n`;
 export async function accountView(app, part, ME, logout) {
   let c;
   const again = async () => { c = await api('GET', K); draw(); };
@@ -105,18 +105,22 @@ export async function accountView(app, part, ME, logout) {
   function showOut(a) {
     const title = h('h2', {}, T`Von unterwegs erreichbar`), ext = (href, text) => h('a', { class: 'btn main', href, target: '_blank', rel: 'noopener' }, text), wait = (t) => h('div', { class: 'row' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('p', { class: 'grow' }, t));
     // Eigene Domain oder eigener Tunnel
-    const target = `http://${/^[\d.]+$/.test(location.hostname) && !c.ha ? location.hostname : T`<IP-des-Servers>`}:${location.port && !c.ha ? location.port : '8430'}`;
+    const direct = document.querySelector('meta[name=direkt]')?.content || '', target = /^http:/.test(direct) ? direct : `http://${/^[\d.]+$/.test(location.hostname) && !c.ha ? location.hostname : T`<IP-des-Servers>`}:${location.port && !c.ha ? location.port : '8430'}`;
     const own = () => {
       const u = h('input', { type: 'text', inputmode: 'url', required: true, maxlength: 200, value: a.fixed ? c.address || '' : '', placeholder: 'https://knipsrunde.example.org', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), err = h('p', { class: 'note small', role: 'alert', hidden: true }), any = h('div', {});
       const b = btn(T`Prüfen und speichern`, null, { type: 'submit', cls: 'main' });
       const put = async (force) => { b.disabled = true; err.hidden = true; fill(any); try { const r = await sure(() => api('PUT', `${K}/adresse`, { url: u.value, force }), c.can && c.passkeys.length > 0); c.address = r.address; toast(T`Gespeichert. QR-Codes und Links zeigen jetzt auf diese Adresse.`); seen = ''; await outside(); refresh(); } catch (e) { err.textContent = e.message; err.hidden = false; if (e.data?.force) fill(any, btn(T`Trotzdem speichern`, () => put(true), { cls: 'small' })); } b.disabled = false; };
       const li = (...x) => h('li', {}, ...x), goal = () => h('b', { class: 'link' }, target), last = () => li(T`Trage die Adresse unten ein. Die App prüft, ob sie dort wirklich antwortet.`), guide = h('div', { class: 'stack', style: 'gap:10px' });
       const port = () => h('p', { class: 'note small' }, T`Dafür braucht dein Anschluss eine eigene öffentliche IPv4-Adresse. Fehlt sie (oft bei Glasfaser und Kabel), klappt die Portfreigabe nicht. Nimm dann Tailscale oder Cloudflare.`);
+      // Vorlage, die den Namen aus dem Feld unten übernimmt
+      const sample = (make) => { const text = () => make(u.value, target), pre = h('pre', { class: 'code' }, text()); u.addEventListener('input', () => { pre.textContent = text(); }); return [pre, btn(T`Vorlage kopieren`, () => copy(text()), { ic: 'copy', cls: 'small' })]; };
+      const nabu = () => h('p', { class: 'small soft' }, T`Home Assistant Cloud (Nabu Casa) reicht für Gäste nicht, denn sie bräuchten einen Zugang zu deinem Smart Home.`);
       const WAYS = {
         cloudflare: [T`Cloudflare-Tunnel`, () => [h('p', { class: 'small soft' }, T`Eigene Domain bei Cloudflare nötig, keine Änderung am Router.`), h('ol', { class: 'steps small' }, li(T`Im Tunnel bei Cloudflare eine veröffentlichte Anwendung anlegen, zum Beispiel knipsrunde.deine-domain.de.`), li(T`Als Ziel eintragen: `, goal()), last())]],
+        hacf: [T`Home Assistant mit Cloudflared-App`, () => [h('p', { class: 'small soft' }, T`Eigene Domain bei Cloudflare nötig, keine Änderung am Router. Geht auch, wenn die Knipsrunde auf einem anderen Gerät läuft.`), h('ol', { class: 'steps small' }, li(T`Die App „Cloudflared“ in Home Assistant installieren und nach ihrer Anleitung mit Cloudflare verbinden. Läuft sie schon, geht es gleich mit Schritt 2 weiter.`), li(T`Den gewünschten Namen unten eintragen. In der Konfiguration von Cloudflared unter „additional_hosts“ dann diesen Eintrag ergänzen und die App neu starten. Einen vorhandenen DNS-Eintrag mit demselben Namen überschreibt sie.`, sample(cfHosts)), li(T`Nutzt Cloudflared einen Tunnel-Token, trägst du Name und Ziel stattdessen bei Cloudflare ein.`), last()), nabu()]],
+        hanpm: [T`Home Assistant mit Nginx Proxy Manager`, () => [h('p', { class: 'small soft' }, T`Ohne eigene Domain möglich, zum Beispiel mit der App „Duck DNS“.`), h('ol', { class: 'steps small' }, li(T`Einen Namen einrichten, der immer auf deinen Anschluss zeigt, zum Beispiel mit der App „Duck DNS“.`), li(T`Die App „Nginx Proxy Manager“ installieren und im Router die Ports 80 und 443 an Home Assistant weiterleiten.`), li(T`Dort einen „Proxy Host“ mit diesem Namen anlegen, Ziel: `, goal()), li(T`Im Reiter „SSL“ ein neues Zertifikat anfordern und „Force SSL“ einschalten.`), last()), port(), nabu()]],
         synology: [T`Synology-NAS`, () => [h('p', { class: 'small soft' }, T`Mit kostenloser Adresse von Synology. QuickConnect reicht dafür nicht aus.`), h('ol', { class: 'steps small' }, li(T`Systemsteuerung, Externer Zugriff, DDNS: eine Adresse wie name.synology.me anlegen und das Zertifikat von Let’s Encrypt gleich mit anfordern.`), li(T`Systemsteuerung, Anmeldeportal, Erweitert, Reverse Proxy: Quelle https, name.synology.me, Port 443. Ziel: `, goal()), li(T`Im Router nur Port 443 an das NAS weiterleiten.`), last()), port()]],
-        caddy: [T`UGREEN, Raspberry Pi oder anderer Server`, () => { const pre = h('pre', { class: 'code' }), text = () => caddyFile(u.value, target); pre.textContent = text(); u.addEventListener('input', () => { pre.textContent = text(); });
-          return [h('p', { class: 'small soft' }, T`Ein kleiner zweiter Container kümmert sich um https und das Zertifikat. UGREENlink reicht dafür nicht aus.`), h('ol', { class: 'steps small' }, li(T`Einen Namen besorgen, der immer auf deinen Anschluss zeigt: DDNS im Router (bei der FRITZ!Box die MyFRITZ!-Adresse), im NAS oder kostenlos bei DuckDNS.`), li(T`Den Namen unten eintragen. Er erscheint dann in dieser Vorlage. Lege damit ein weiteres Docker-Projekt an.`, pre, btn(T`Vorlage kopieren`, () => copy(text()), { ic: 'copy', cls: 'small' })), li(T`Im Router Port 443 von außen an Port 8443 dieses Geräts weiterleiten.`), li(T`Eine Minute warten, dann unten prüfen und speichern.`)), port()]; }],
+        caddy: [T`UGREEN, Raspberry Pi oder anderer Server`, () => [h('p', { class: 'small soft' }, T`Ein kleiner zweiter Container kümmert sich um https und das Zertifikat. UGREENlink reicht dafür nicht aus.`), h('ol', { class: 'steps small' }, li(T`Einen Namen besorgen, der immer auf deinen Anschluss zeigt: DDNS im Router (bei der FRITZ!Box die MyFRITZ!-Adresse), im NAS oder kostenlos bei DuckDNS.`), li(T`Den Namen unten eintragen. Er erscheint dann in dieser Vorlage. Lege damit ein weiteres Docker-Projekt an.`, sample(caddyFile)), li(T`Im Router Port 443 von außen an Port 8443 dieses Geräts weiterleiten.`), li(T`Eine Minute warten, dann unten prüfen und speichern.`)), port()]],
         proxy: [T`Ich habe schon einen Reverse Proxy`, () => h('ol', { class: 'steps small' }, li(T`Neue Adresse anlegen, Ziel: `, goal()), li(T`Der Proxy muss Host und X-Forwarded-Proto weitergeben und Uploads bis 10 MB erlauben.`), last())],
       };
       const way = h('select', { onchange: () => { WAY = way.value; fill(guide, WAYS[WAY][1]()); } }, Object.entries(WAYS).map(([k, [n]]) => h('option', { value: k, selected: k === WAY }, n))); fill(guide, WAYS[WAY][1]());
@@ -124,7 +128,7 @@ export async function accountView(app, part, ME, logout) {
     };
     if (a.fixed) return fill(out, title, h('p', {}, h('b', {}, T`Läuft.`), T` Eigene Adresse:`), h('p', { class: 'link' }, c.address || ''), a.locked ? h('p', { class: 'small soft' }, T`Sie steht in der Compose-Datei oder in Home Assistant und lässt sich nur dort ändern.`)
       : [h('details', {}, h('summary', {}, T`Adresse ändern`), h('div', { style: 'padding-top:12px' }, own())), btn(T`Adresse entfernen`, attempt(async () => { if (!await ask(T`Adresse entfernen?`, T`Schon verteilte Links und QR-Codes mit dieser Adresse funktionieren weiter, solange dein Tunnel läuft. Neue zeigen ins Heimnetz.`, T`Entfernen`)) return; await sure(() => api('PUT', `${K}/adresse`, { url: '' }), c.can && c.passkeys.length > 0); c.address = null; seen = ''; await outside(); refresh(); }), { cls: 'small' })]);
-    const domain = (open) => h('details', { open }, h('summary', {}, T`Andere Wege: Cloudflare, Synology, UGREEN, Raspberry Pi, eigener Proxy`), h('div', { style: 'padding-top:12px' }, own()));
+    const domain = (open) => h('details', { open }, h('summary', {}, T`Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy`), h('div', { style: 'padding-top:12px' }, own()));
     if (!a.available) return fill(out, title, h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen können, braucht die App eine https-Adresse.`), own());
     const off = btn(T`Ausschalten`, flip({ on: false }), { cls: 'small' }), step = (n, t) => h('p', {}, h('b', {}, T`Schritt ${n} von 2: `), t);
     fill(out, title, a.step === 'aus' ? [

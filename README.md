@@ -47,6 +47,8 @@ Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailsca
 |---|---|---|
 | Tailscale (eingebaut) | kostenloses Konto | nichts |
 | Cloudflare-Tunnel | eigene Domain bei Cloudflare | nichts |
+| Home Assistant: Cloudflared-App | eigene Domain bei Cloudflare | nichts |
+| Home Assistant: Nginx Proxy Manager | Namen aus DDNS, zum Beispiel Duck DNS | Ports 80 und 443 an Home Assistant |
 | Synology: DDNS und Reverse Proxy des NAS | kostenlose Adresse `name.synology.me` | Port 443 an das NAS |
 | UGREEN, Raspberry Pi, Mini-PC: [`docker-compose.https.yml`](docker-compose.https.yml) | Namen aus DDNS (Router, NAS oder DuckDNS) | Port 443 an Port 8443 |
 | Vorhandener Reverse Proxy | Domain | wie bisher |

@@ -26,7 +26,31 @@ Im Heimnetz läuft alles sofort. Für Gäste mit mobilem Internet und für die K
 
 Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Tailscale leitet die Daten verschlüsselt weiter und kann sie nicht mitlesen, begrenzt aber die Geschwindigkeit. Viele Videos auf einmal können deshalb unterwegs länger brauchen als im WLAN.
 
-**Eigene Domain:** Mit einem Cloudflare-Tunnel geht es auch. Lege eine Adresse mit dem Ziel `http://<IP-von-Home-Assistant>:8430` an, trage sie in der Verwaltung unter **Server**, **Andere Wege** ein. Oder schreibe sie in die Konfiguration der App unter **Öffentliche Adresse** und starte neu. Der eingebaute Zugang ist dann abgeschaltet.
+### Eigene Domain mit der Cloudflared-App
+
+Gut, wenn du eine Domain bei Cloudflare hast. Am Router änderst du nichts.
+
+1. Die App **Cloudflared** installieren und nach ihrer Anleitung mit Cloudflare verbinden. Läuft sie schon, weiter mit Schritt 2.
+2. In ihrer Konfiguration unter `additional_hosts` ergänzen und die App neu starten. Einen vorhandenen DNS-Eintrag mit demselben Namen überschreibt sie.
+
+   ```yaml
+   - hostname: knipsrunde.example.org
+     service: http://<IP-von-Home-Assistant>:8430
+   ```
+
+   Nutzt Cloudflared einen Tunnel-Token, trägst du Name und Ziel stattdessen im Dashboard von Cloudflare ein.
+3. In der Knipsrunde unter **Server**, **Von unterwegs erreichbar**, **Andere Wege** die Adresse eintragen, dann **Prüfen und speichern**.
+
+### Ohne eigene Domain mit Nginx Proxy Manager
+
+Braucht eine eigene öffentliche IPv4-Adresse. Fehlt sie, nimm Tailscale oder Cloudflare.
+
+1. Einen Namen einrichten, der auf deinen Anschluss zeigt, zum Beispiel mit der App **Duck DNS**.
+2. Die App **Nginx Proxy Manager** installieren und im Router die Ports 80 und 443 an Home Assistant weiterleiten.
+3. Einen „Proxy Host“ mit diesem Namen anlegen, Ziel `http`, `<IP-von-Home-Assistant>`, Port `8430`. Im Reiter „SSL“ ein neues Zertifikat anfordern und „Force SSL“ einschalten.
+4. Die Adresse wie oben in der Knipsrunde eintragen.
+
+Sobald eine eigene Adresse eingetragen ist, ist der Zugang über Tailscale abgeschaltet. Steht sie in der Konfiguration der App unter **Öffentliche Adresse**, lässt sie sich nur dort ändern.
 
 **Nabu Casa:** Home Assistant Cloud macht nur Home Assistant selbst erreichbar. Die Verwaltung kannst du darüber auch von unterwegs öffnen. Für Gäste eignet es sich nicht, denn sie bräuchten einen Zugang zu deinem Smart Home.
 
