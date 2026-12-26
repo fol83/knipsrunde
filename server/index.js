@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
 import { ZipArchive } from 'archiver';
-import { ADMIN_PASSWORD, DATA, INTERN, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP } from './config.js';
+import { ADMIN_PASSWORD, DATA, INTERN, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP, onPublicUrl } from './config.js';
+import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
 import { kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
 import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, tidy } from './archive.js';
@@ -46,9 +47,20 @@ const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g,
 const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : def);
 class Err extends Error { constructor(status, msg, extra) { super(msg); this.status = status; this.extra = extra; } }
 
-const SECURE = PUBLIC_URL.startsWith('https://') ? new URL(PUBLIC_URL) : null;
+let SECURE = null;
+onPublicUrl((url) => { SECURE = url.startsWith('https://') ? new URL(url) : null; });
+/** Kommt der Aufruf durch den Eingang für Besucher von außen? Der ist nur für Tailscale erreichbar. */
+const outside = (req) => req.socket.localPort === aussen.OUT_PORT;
+/** Absender für die Bremse bei Fehlversuchen. Am äußeren Eingang setzt Tailscale die Adresse selbst. */
+const ipOf = (req) => (outside(req) ? req.get('x-forwarded-for') : req.get('cf-connecting-ip')) || req.socket.remoteAddress;
 const app = express();
 app.disable('x-powered-by');
+app.use((req, _res, next) => {
+  if (!outside(req)) return next();
+  // Angaben, die nur ein anderer Tunnel setzen dürfte, zählen hier nicht. Und nur die eigene Adresse wird bedient.
+  delete req.headers['cf-connecting-ip']; delete req.headers.forwarded; req.headers['x-forwarded-proto'] = 'https';
+  next(req.get('host') === aussen.outHost() ? undefined : new Err(421, 'Nicht gefunden'));
+});
 app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
@@ -103,7 +115,7 @@ function rescue() {
   console.log('Das Passwort der Verwaltung wurde über neues-passwort.txt zurückgesetzt.');
 }
 // Ersteinrichtung nur direkt aus dem Heimnetz, nie über einen Tunnel oder Reverse Proxy
-const isLocal = (req) => !req.get('x-forwarded-for') && !req.get('cf-connecting-ip') && !req.get('forwarded')
+const isLocal = (req) => !outside(req) && !(aussen.active() && /^(::ffff:)?127\.|^::1$/.test(req.socket.remoteAddress || '')) && !req.get('x-forwarded-for') && !req.get('cf-connecting-ip') && !req.get('forwarded')
   && /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd]|^fe80/i.test(req.socket.remoteAddress || '');
 
 const tries = new Map();
@@ -136,7 +148,7 @@ function login(req, res, who) {
 }
 const atHome = (req) => Boolean(RP && req.get('host') === RP.host); // Passkeys gehen nur unter der öffentlichen Adresse
 const guardTries = (req) => {
-  limit(`login:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 10, 5 * 60e3);
+  limit(`login:${ipOf(req)}`, 10, 5 * 60e3);
   limit('login', 100, 5 * 60e3);
 };
 function passwordOk(req) {
@@ -173,10 +185,10 @@ app.post('/api/admin/setup', (req, res) => {
 app.post('/api/admin/login', (req, res) => { guardTries(req); login(req, res, passwordOk(req)); });
 app.get('/api/admin/passkey', (req, res) => {
   if (!atHome(req)) throw new Err(400, 'Passkeys gehen nur über die öffentliche https-Adresse.');
-  limit(`pk:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 60, 5 * 60e3);
+  limit(`pk:${ipOf(req)}`, 60, 5 * 60e3);
   res.set('Cache-Control', 'no-store').json({ challenge: challenge('login'), rpId: RP.id });
 });
-app.post('/api/admin/passkey', (req, res) => { limit(`pk:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 60, 5 * 60e3); login(req, res, passkeyOk(req)); });
+app.post('/api/admin/passkey', (req, res) => { limit(`pk:${ipOf(req)}`, 60, 5 * 60e3); login(req, res, passkeyOk(req)); });
 app.post('/api/admin/logout', admin, (req, res) => {
   run('DELETE FROM sessions WHERE hash = ?', sha(cookies(req).kr_admin));
   setCookie(req, res, 'kr_admin', '', 0);
@@ -228,6 +240,13 @@ const longText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000
 app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
   setKv('impressum', longText(req.body?.impressum) || null); setKv('datenschutz', longText(req.body?.datenschutz) || null);
   res.json({ ok: true });
+});
+// Zugang von außen über Tailscale: nur die Hauptverwaltung, und nur frisch bestätigt
+app.get('/api/admin/konto/aussen', boss, (_req, res) => res.set('Cache-Control', 'no-store').json(aussen.state()));
+app.post('/api/admin/konto/aussen', boss, fresh, async (req, res) => {
+  if (req.body?.on) { if (!aussen.available) throw new Err(409, 'Das geht nur mit dem fertigen Docker-Image oder in Home Assistant.'); setKv('tunnel', '1'); aussen.start(); }
+  else { setKv('tunnel', null); await aussen.stop(Boolean(req.body?.forget)); }
+  res.json(aussen.state());
 });
 app.put('/api/admin/konto/only', boss, fresh, (req, res) => {
   if (req.body?.on && !passkeys(0)) throw new Err(400, 'Lege zuerst einen Passkey an.');
@@ -390,7 +409,7 @@ app.post('/api/e/:code/join', event, (req, res) => {
   limit(`join:${req.ev.id}`, 60, 60e3);
   if (req.ev.age && req.body?.age !== true && !(req.guest?.age >= req.ev.age)) throw new Err(403, `Diese Veranstaltung ist ab ${req.ev.age} Jahren. Bitte bestätige dein Alter.`);
   if (!req.guest && req.ev.codeword) {
-    const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword), ip = req.get('cf-connecting-ip') || req.socket.remoteAddress;
+    const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword), ip = ipOf(req);
     failing(`word:${req.ev.id}:${ip}`, 30, 10 * 60e3, wrong);
     failing(`word:${req.ev.id}`, 300, 60 * 60e3, wrong);
     if (wrong) throw new Err(403, 'Das Codewort stimmt nicht. Es steht auf deiner Einladung.', { word: true });
@@ -418,7 +437,7 @@ const openClaims = (evId) => { for (const [k, c] of claims) if (c.at < Date.now(
 const pushClaims = (evId) => send(evId, 'wieder', openClaims(evId), (c) => c.role === 'admin');
 app.post('/api/e/:code/claim', event, (req, res) => {
   if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
-  const ip = req.get('cf-connecting-ip') || req.socket.remoteAddress;
+  const ip = ipOf(req);
   limit(`claim:${req.ev.id}:${ip}`, 6, 10 * 60e3); limit(`claim:${req.ev.id}`, 40, 60 * 60e3);
   if (req.ev.codeword) {
     const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword);
@@ -725,7 +744,6 @@ function ensureBox(ev) {
   saveBox(ev, b);
   return b;
 }
-const ipOf = (req) => req.get('cf-connecting-ip') || req.socket.remoteAddress;
 app.post('/api/box/login', (req, res) => {
   const ev = get('SELECT * FROM events WHERE code = ?', String(req.body?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')), b = ev && boxOf(ev);
   const wrong = !b?.key || !same(String(req.body?.pin || '').replace(/\D/g, ''), b.pin);
@@ -1223,7 +1241,7 @@ app.get('/v/:v/:file', (req, res, next) => {
   res.set('Cache-Control', req.params.v === version() ? 'public, max-age=31536000, immutable' : 'no-store');
   res.sendFile(path.join(PUB, req.params.file), { cacheControl: false }, (e) => { if (e && !res.headersSent) { res.set('Cache-Control', 'no-store'); next(new Err(404, 'Nicht gefunden')); } });
 });
-app.get('/api/health', (_req, res) => res.json({ ok: Boolean(get('SELECT 1 x')) }));
+app.get('/api/health', (_req, res) => res.json({ ok: Boolean(get('SELECT 1 x')), i: aussen.PROOF }));
 const icons = (c) => [
   { src: `/icons/${c}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `/icons/${c}-512.png`, sizes: '512x512', type: 'image/png' },
   { src: `/icons/${c}-maske.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
@@ -1313,6 +1331,7 @@ setInterval(() => hourly().catch((e) => console.error(e)), 3600e3).unref();
 resume();
 work();
 backfillGeo(fileOf).then(() => backfill((id) => pushMedia(id))).catch((e) => console.error('Nachrechnen:', e));
+aussen.init({ app, on: kv('tunnel') === '1', url: kv('tunnel_url') || '', save: (u) => setKv('tunnel_url', u || null), changed: () => all('SELECT id FROM events').forEach((e) => pushEvent(e.id)) });
 const server = app.listen(PORT, () => console.log(`Knipsrunde läuft auf Port ${PORT}${PUBLIC_URL ? `, öffentlich: ${PUBLIC_URL}` : ''}`));
 server.requestTimeout = 0;
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { aussen.quit(); server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });

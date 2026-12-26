@@ -10,10 +10,18 @@ Die Anmeldung ist unabhängig von Home Assistant. Deine Gäste bekommen damit ke
 
 ## Von unterwegs erreichbar
 
-Im Heimnetz läuft alles sofort. Für Gäste mit mobilem Internet und für die Kamera der Fotobox braucht die App eine eigene https-Adresse. Bewährt ist ein Cloudflare-Tunnel:
+Im Heimnetz läuft alles sofort. Für Gäste mit mobilem Internet und für die Kamera der Fotobox braucht die App eine https-Adresse. Am einfachsten geht es mit dem eingebauten Zugang über Tailscale, ohne eigene Domain und ohne Änderung am Router:
 
-1. Im Tunnel eine weitere Adresse anlegen, zum Beispiel `knipsrunde.example.org`, Ziel `http://<IP-von-Home-Assistant>:8430`.
-2. Diese Adresse mit `https://` in der Konfiguration unter **Öffentliche Adresse** eintragen und die App neu starten.
+1. In der Verwaltung oben rechts auf die Person tippen, bei **Von unterwegs erreichbar** auf **Einschalten**.
+2. Bei Tailscale anmelden oder ein kostenloses Konto anlegen und auf „Connect“ tippen.
+3. Bei Tailscale erlauben, dass die App im Internet erreichbar ist. Beim ersten Mal dauert es bis zu zehn Minuten, dann zeigen QR-Codes und Links auf die neue Adresse.
+4. Bei Tailscale unter „Machines“ beim Gerät `knipsrunde` einmal **Disable key expiry** einschalten. Sonst endet die Verbindung nach etwa einem halben Jahr.
+
+Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Tailscale leitet die Daten verschlüsselt weiter und kann sie nicht mitlesen, begrenzt aber die Geschwindigkeit. Viele Videos auf einmal können deshalb unterwegs länger brauchen als im WLAN.
+
+**Eigene Domain:** Mit einem Cloudflare-Tunnel geht es auch. Lege eine Adresse mit dem Ziel `http://<IP-von-Home-Assistant>:8430` an, trage sie mit `https://` unter **Öffentliche Adresse** ein und starte die App neu. Der eingebaute Zugang ist dann abgeschaltet.
+
+**Nabu Casa:** Home Assistant Cloud macht nur Home Assistant selbst erreichbar. Deine Gäste bräuchten dafür einen Zugang zu deinem Smart Home, deshalb eignet es sich hier nicht.
 
 Gib Port 8430 nicht direkt am Router frei, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 

@@ -32,11 +32,21 @@ Braucht Home Assistant OS (amd64 oder aarch64).
 
 Im Heimnetz läuft alles ohne weitere Einrichtung. Sollen Gäste mobil hochladen oder später auf die Bilder zugreifen, braucht die App eine öffentliche https-Adresse.
 
-- **Cloudflare-Tunnel** (eigene Domain nötig, keine Portfreigabe): eine veröffentlichte Anwendung mit dem Ziel `http://<IP-des-Servers>:8430` anlegen.
-- **Tailscale Funnel** (ohne eigene Domain): stellt eine Adresse unter `ts.net` bereit.
+**Am einfachsten, ohne eigene Domain (Tailscale Funnel, eingebaut):**
+
+1. In der Verwaltung oben rechts auf die Person tippen, bei **Von unterwegs erreichbar** auf **Einschalten**.
+2. Bei Tailscale anmelden oder ein kostenloses Konto anlegen und auf „Connect“ tippen.
+3. Bei Tailscale erlauben, dass die App im Internet erreichbar ist. Beim ersten Mal dauert es bis zu zehn Minuten, dann zeigen QR-Codes und Links auf die neue Adresse.
+4. Bei Tailscale unter „Machines“ beim Gerät `knipsrunde` einmal **Disable key expiry** einschalten. Sonst endet die Verbindung nach etwa einem halben Jahr.
+
+Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Tailscale leitet die Daten verschlüsselt weiter und kann sie nicht mitlesen, begrenzt aber die Geschwindigkeit. Viele Videos auf einmal können deshalb unterwegs länger brauchen als im WLAN.
+
+**Mit eigener Domain:**
+
+- **Cloudflare-Tunnel:** eine veröffentlichte Anwendung mit dem Ziel `http://<IP-des-Servers>:8430` anlegen.
 - **Eigener Reverse Proxy:** Ziel ist `<IP-des-Servers>:8430`. Er muss `Host` und `X-Forwarded-Proto` weitergeben und Uploads bis 10 MB erlauben.
 
-Danach die Adresse als `PUBLIC_URL` eintragen und neu starten. QR-Codes und Links zeigen dann dorthin. Fällt das Internet aus, geht es im Heimnetz weiter: einmal `?lokal=1` anhängen, z. B. `http://<IP-des-Servers>:8430/admin?lokal=1`.
+Dann die Adresse als `PUBLIC_URL` eintragen und neu starten. QR-Codes und Links zeigen dann dorthin. Fällt das Internet aus, geht es im Heimnetz weiter: einmal `?lokal=1` anhängen, z. B. `http://<IP-des-Servers>:8430/admin?lokal=1`.
 
 Port 8430 nicht direkt am Router freigeben, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 
@@ -174,7 +184,7 @@ Dieselbe Person kann mehrere Veranstaltungen verwalten. Passwort vergessen: der 
 
 ## Datenschutz
 
-Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlich. Die App schickt keine Nutzungsdaten an den Entwickler. Nach außen geht nur, was du einrichtest, und bei Reisen der Abruf von Kartenbildern (`KARTEN_URL: "aus"` schaltet ihn ab).
+Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlich. Die App schickt keine Nutzungsdaten an den Entwickler. Nach außen geht nur, was du einrichtest (zum Beispiel der Zugang über Tailscale), und bei Reisen der Abruf von Kartenbildern (`KARTEN_URL: "aus"` schaltet ihn ab).
 
 **Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Konto und Sicherheit“ kannst du sie hinterlegen, Vorlagen sind dabei. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
 
@@ -197,6 +207,7 @@ Knipsrunde is a self-hosted photo sharing app for parties and trips. Guests scan
 
 - **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password.
 - **Home Assistant:** add `https://github.com/fol83/knipsrunde` as an app repository and install “Knipsrunde”.
+- **Access from anywhere:** turn on “Reachable from anywhere” in the account settings. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
 - The guest interface is available in 8 languages, the admin interface in German and English.
 
 Licensed under the GNU AGPL-3.0, provided without warranty.

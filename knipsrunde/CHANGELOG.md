@@ -1,3 +1,8 @@
+# 2.3.0
+
+- Neu: „Von unterwegs erreichbar“ unter „Konto und Sicherheit“. Ein Knopf und zwei Bestätigungen bei Tailscale, ohne eigene Domain und ohne Portfreigabe
+- Von außen ist nur die Knipsrunde erreichbar, die Ersteinrichtung bleibt im Heimnetz
+
 # 2.2.1
 
 - Impressum und Datenschutzhinweise lassen sich in der Verwaltung hinterlegen, mit Vorlagen

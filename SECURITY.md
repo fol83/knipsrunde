@@ -9,10 +9,12 @@ Beschreibe kurz, was passiert und wie man es nachstellt. Die Knipsrunde ist ein 
 - Bilder werden nur an Gäste der Veranstaltung, ihre Admins und verbundene Fernseher ausgeliefert. Für AirPlay und Downloads gibt es Adressen mit einer Unterschrift, die höchstens zwei Tage gilt, beim QR-Code der Fotobox sieben Tage. Wer eine solche Adresse weitergibt, gibt das Bild so lange weiter.
 - Das erste Passwort lässt sich nur im Heimnetz festlegen. Falsche Anmeldungen werden gebremst, Passkeys sind möglich.
 - Heruntergeladene Bilder aus der Galerie enthalten keine Standorte. Originale bekommen nur Admins und wer sie hochgeladen hat.
+- Der eingebaute Zugang über Tailscale gibt nur die Knipsrunde frei, nicht dein Netz. Er läuft ohne Sonderrechte, öffnet keinen Port am Router und nimmt nur Aufrufe unter der eigenen Adresse an. Verschlüsselt wird bis zu deinem Server. Der Name der Adresse steht wie bei jedem https-Zertifikat in öffentlichen Listen, er ist also nicht geheim.
 
 ## Was du selbst tun musst
 
-- Von außen nur über https erreichbar machen (Tunnel oder Reverse Proxy), nie Port 8430 direkt freigeben
+- Von außen nur über https erreichbar machen (eingebauter Zugang, Tunnel oder Reverse Proxy), nie Port 8430 direkt freigeben
+- Dein Tailscale-Konto gut schützen. Wer es übernimmt, kann den Zugang umleiten
 - Updates einspielen und den Datenordner sichern
 - Bedenken: Wer den Einladungslink hat, kommt hinein, solange du kein Codewort setzt. Die Altersfreigabe ist eine Selbstauskunft, und der Bilderfilter erkennt nicht alles.
 

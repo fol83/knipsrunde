@@ -1,6 +1,6 @@
 // Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
 import { T } from './i18n.js';
-import { api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, sheet, toast } from './common.js';
+import { api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, sheet, toast } from './common.js';
 import { IMPRINT, PRIVACY } from './vorlagen-recht.js';
 
 const A = '/api/admin', K = `${A}/konto`;
@@ -84,6 +84,36 @@ export async function accountView(app, logout) {
   const about = h('div', { class: 'panel' });
   api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`),
     h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+  /* Von unterwegs erreichbar: ein Knopf, dann höchstens zwei Bestätigungen bei Tailscale */
+  const out = h('div', { class: 'panel', 'aria-live': 'polite' });
+  let seen = '';
+  const outside = async () => {
+    const a = await api('GET', `${K}/aussen`), sig = JSON.stringify(a);
+    if (sig !== seen) { seen = sig; showOut(a); }
+    if (a.on && out.isConnected) setTimeout(() => outside().catch(() => {}), a.step === 'an' ? 30000 : 2000);
+  };
+  const flip = (body) => attempt(async () => { await sure(() => api('POST', `${K}/aussen`, body), c.can && c.passkeys.length > 0); seen = ''; await outside(); });
+  function showOut(a) {
+    const title = h('h2', {}, T`Von unterwegs erreichbar`), ext = (href, text) => h('a', { class: 'btn main', href, target: '_blank', rel: 'noopener' }, text), wait = (t) => h('div', { class: 'row' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('p', { class: 'grow' }, t));
+    if (a.fixed) return fill(out, title, h('p', {}, T`Eingerichtet über eine eigene Adresse:`), h('p', { class: 'link' }, c.address || ''));
+    if (!a.available) return out.remove();
+    const off = btn(T`Ausschalten`, flip({ on: false }), { cls: 'small' }), step = (n, t) => h('p', {}, h('b', {}, T`Schritt ${n} von 2: `), t);
+    fill(out, title, a.step === 'aus' ? [
+      h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen und die Bilder später ansehen können. Du brauchst nur ein kostenloses Konto bei Tailscale, keine eigene Domain und keine Änderung am Router.`),
+      h('p', { class: 'small soft' }, T`Verschlüsselt bis zu deinem Server. Freigegeben wird nur die Knipsrunde, nichts anderes in deinem Netz.`, ' ', T`Für private Feiern ist das kostenlos. Gäste brauchen kein Konto bei Tailscale.`),
+      btn(T`Einschalten`, flip({ on: true }), { ic: 'globe', cls: 'main' }), a.known && btn(T`Verbindung zu Tailscale ganz löschen`, flip({ on: false, forget: true }), { cls: 'small' })]
+      : a.step === 'anmelden' ? [step(1, T`Melde dich bei Tailscale an oder lege dort ein kostenloses Konto an. Danach auf „Connect“ tippen.`), ext(a.link, T`Bei Tailscale anmelden`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
+      : a.step === 'freigeben' ? [step(2, T`Erlaube Tailscale, diese eine App im Internet erreichbar zu machen.`), ext(a.link, T`Bei Tailscale erlauben`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
+      : a.step === 'warten' ? [h('p', {}, T`Der Verwalter deines Tailscale-Netzes muss diesem Gerät noch zustimmen.`), ext(a.link, T`Tailscale öffnen`), off]
+      : a.step === 'pruefen' ? [wait(T`Die Adresse wird eingerichtet. Beim ersten Mal kann das zehn Minuten dauern.`), h('p', { class: 'link small' }, a.url), off]
+      : a.step === 'an' ? [h('p', {}, h('b', {}, T`Läuft.`), T` QR-Codes und Links zeigen ab jetzt auf diese Adresse:`), h('p', { class: 'link' }, a.url), h('div', { class: 'row' }, btn(T`Kopieren`, () => copy(a.url), { ic: 'copy', cls: 'small' }), h('a', { class: 'btn small', href: `${a.url}/admin` }, T`Dort öffnen`), off),
+        !c.only && h('p', { class: 'note small' }, T`Tipp: Öffne die Verwaltung einmal unter dieser Adresse und lege einen Passkey an. Das ist sicherer als ein Passwort.`),
+        a.expiry && h('p', { class: 'note small' }, T`Tailscale trennt die Verbindung am ${day(a.expiry)}. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, dann bleibt sie bestehen.`, ' ', h('a', { href: 'https://login.tailscale.com/admin/machines', target: '_blank', rel: 'noopener' }, T`Tailscale öffnen`))]
+      : a.step === 'fehler' ? [h('p', { class: 'note' }, T`Tailscale startet nicht. Schalte es aus und wieder ein. Hilft das nicht, starte die App neu.`), off]
+      : [wait(T`Einen Moment, die Verbindung wird vorbereitet.`), off]);
+  }
+  api('GET', '/api/admin/me').then((m) => (m.boss ? outside() : out.remove())).catch(() => out.remove());
+
   /* Impressum und Datenschutz */
   const law = h('form', { class: 'panel' });
   api('GET', '/api/admin/me').then((m) => { if (!m.boss) law.remove(); }).catch(() => {});
@@ -102,7 +132,7 @@ export async function accountView(app, logout) {
       c.fixed ? h('div', { class: 'panel' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
         : h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, T`Passwort ändern`), h('input', { type: 'text', value: c.email || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(T`Passwort ändern`, null, { type: 'submit' }),
           !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, die E-Mail wird dabei entfernt.`)))),
-    h('div', { class: 'stack' },
+    h('div', { class: 'stack' }, c.boss && out,
       h('div', { class: 'panel' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
         c.passkeys.length > 0 && h('div', {}, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
           iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); }))))),

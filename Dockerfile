@@ -1,3 +1,6 @@
+# Zugang von außen (Tailscale Funnel), wird nur gestartet, wenn du ihn einschaltest
+FROM tailscale/tailscale:stable AS tailscale
+
 FROM node:24-trixie-slim
 
 RUN apt-get update \
@@ -11,6 +14,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server ./server
 COPY public ./public
 COPY LICENSE ./
+COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /usr/local/bin/
 RUN chmod -R a+rX /app
 
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080 PUID=1000 PGID=1000

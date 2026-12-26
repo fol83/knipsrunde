@@ -11,13 +11,19 @@ export const DATA = path.resolve(env.DATA_DIR || './data');
 export const PORT = Number(env.PORT || 8080);
 // Öffentliche Adresse: aus der Compose-Datei oder aus data/adresse.txt (dann genügt ein Neustart)
 const readAddress = () => { try { return fs.readFileSync(path.join(DATA, 'adresse.txt'), 'utf8'); } catch { return ''; } };
-export const PUBLIC_URL = (() => {
+export let PUBLIC_URL = (() => {
   const raw = (env.PUBLIC_URL || readAddress()).replace(/^\uFEFF/, '').trim().replace(/\/+$/, '');
   if (!raw) return '';
   try { const u = new URL(raw); if (/^https?:$/.test(u.protocol)) return u.origin; } catch { /* unten gemeldet */ }
   console.error(`Die öffentliche Adresse „${raw}“ ist ungültig und wird ignoriert. Beispiel: https://knipsrunde.example.org`);
   return '';
 })();
+/** Von Hand eingetragen? Dann bleibt der Zugang über Tailscale aus. */
+export const FIXED_URL = Boolean(PUBLIC_URL);
+const listeners = [];
+/** Meldet jede Änderung der öffentlichen Adresse, auch den Wert zum Start */
+export const onPublicUrl = (fn) => { listeners.push(fn); fn(PUBLIC_URL); };
+export const setPublicUrl = (u) => { PUBLIC_URL = u; for (const fn of listeners) fn(u); };
 export const ADMIN_PASSWORD = env.ADMIN_PASSWORD || '';
 export const MAX_UPLOAD = Number(env.MAX_UPLOAD_MB || 2000) * 1024 * 1024;
 export const MIN_FREE = Number(env.MIN_FREE_GB || 5) * 1024 ** 3;

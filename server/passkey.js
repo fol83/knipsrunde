@@ -1,10 +1,10 @@
 // Passkeys (WebAuthn) ohne Zusatzpaket: Prüfung nach https://www.w3.org/TR/webauthn-3/
 import crypto from 'node:crypto';
-import { PUBLIC_URL } from './config.js';
+import { onPublicUrl } from './config.js';
 
-const home = PUBLIC_URL ? new URL(PUBLIC_URL) : null;
 /** Passkeys hängen an einer festen Adresse und brauchen https (localhost nur für Tests) */
-export const RP = home && (home.protocol === 'https:' || home.hostname === 'localhost') ? { id: home.hostname, host: home.host, origin: home.origin } : null;
+export let RP = null;
+onPublicUrl((url) => { const home = url ? new URL(url) : null; RP = home && (home.protocol === 'https:' || home.hostname === 'localhost') ? { id: home.hostname, host: home.host, origin: home.origin } : null; });
 
 const open = new Map();
 export function challenge(kind) {
