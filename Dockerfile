@@ -4,7 +4,7 @@ FROM tailscale/tailscale:stable AS tailscale
 FROM node:24-trixie-slim
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg libheif-examples libheif-plugin-libde265 fontconfig fonts-inter \
+ && apt-get install -y --no-install-recommends ca-certificates ffmpeg libheif-examples libheif-plugin-libde265 fontconfig fonts-inter \
  && (command -v heif-dec || command -v heif-convert) \
  && rm -rf /var/lib/apt/lists/*
 

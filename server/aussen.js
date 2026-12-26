@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import tls from 'node:tls';
 import { DATA, FIXED_URL, LOCKED_URL, setPublicUrl } from './config.js';
 
 export const PROOF = crypto.randomBytes(9).toString('base64url');
@@ -58,10 +59,15 @@ export async function probe(url) {
   } catch { return 'nicht'; }
 }
 
+/** Schlanke Images bringen keine Liste vertrauenswürdiger Zertifikatsstellen mit. Tailscale braucht sie für Let's Encrypt, also bekommt es die von Node. */
+function roots() {
+  if (process.env.SSL_CERT_FILE) return process.env.SSL_CERT_FILE;
+  const f = path.join(path.dirname(sock), 'ca.pem'); fs.writeFileSync(f, `${tls.rootCertificates.join('\n')}\n`); return f;
+}
 function startDaemon() {
   fs.mkdirSync(STATE, { recursive: true, mode: 0o700 }); fs.chmodSync(STATE, 0o700);
   if (!sock) sock = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kr-')), 'ts.sock');
-  const p = spawn(DAEMON, ['--tun=userspace-networking', `--statedir=${STATE}`, `--socket=${sock}`, '--port=0', '--no-logs-no-support'], { stdio: 'ignore' });
+  const p = spawn(DAEMON, ['--tun=userspace-networking', `--statedir=${STATE}`, `--socket=${sock}`, '--port=0', '--no-logs-no-support'], { stdio: 'ignore', env: { ...process.env, SSL_CERT_FILE: roots() } });
   daemon = p;
   p.on('error', (e) => console.error('Tailscale:', e.message));
   p.on('exit', () => { if (daemon === p) { daemon = null; login = funnel = null; if (on) { set('start'); later(5000); } } });

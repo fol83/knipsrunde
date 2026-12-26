@@ -14,6 +14,9 @@ done
 echo "Anmelde-Link von Tailscale ist da."
 test "$(docker exec "$C" sh -c 'for p in /proc/[0-9]*; do grep -q tailscaled $p/comm 2>/dev/null && grep ^Uid $p/status; done' | cut -f2)" = 1000
 echo "Tailscale läuft ohne Root-Rechte."
+# Ohne Liste der Zertifikatsstellen bekäme Tailscale nie ein Zertifikat von Let's Encrypt
+docker exec "$C" sh -c 'for p in /proc/[0-9]*; do grep -q tailscaled $p/comm 2>/dev/null && f=$(tr "\\0" "\\n" < $p/environ | sed -n "s/^SSL_CERT_FILE=//p") && grep -c "BEGIN CERTIFICATE" "$f"; done' | grep -qE "^[0-9]{2,}$"
+echo "Tailscale kennt die Zertifikatsstellen."
 post /api/admin/konto/aussen '{"on":false,"forget":true}' >/dev/null
 docker exec "$C" sh -c '! test -e /data/tailscale'
 echo "Ausgeschaltet und vergessen."
