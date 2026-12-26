@@ -143,7 +143,6 @@ export async function accountView(app, part, ME, logout) {
       : a.step === 'fehler' ? [h('p', { class: 'note' }, T`Tailscale startet nicht. Schalte es aus und wieder ein. Hilft das nicht, starte die App neu.`), off]
       : [wait(T`Einen Moment, die Verbindung wird vorbereitet.`), off]);
   }
-  if (server) setTimeout(() => outside().catch(() => out.remove()));
 
   /* Impressum und Datenschutz */
   const law = h('form', { class: 'panel' });
@@ -184,7 +183,7 @@ export async function accountView(app, part, ME, logout) {
         line('globe', T`Adresse für Gäste`, s.address || T`Nur im Heimnetz`, btn(s.address ? T`Ändern` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
         line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' }))));
     });
-    await refresh();
+    await Promise.all([refresh(), outside().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
     return;
   }
   await again();
