@@ -98,7 +98,7 @@ export async function accountView(app, part, ME, logout) {
   let seen = '';
   const outside = async () => {
     const a = await api('GET', `${K}/aussen`), sig = JSON.stringify(a);
-    if (sig !== seen) { seen = sig; showOut(a); }
+    if (sig !== seen) { if (seen && a.step !== JSON.parse(seen).step) refresh(); seen = sig; showOut(a); }
     if (a.on && out.isConnected) setTimeout(() => outside().catch(() => {}), a.step === 'an' ? 30000 : 2000);
   };
   const flip = (body) => attempt(async () => { await sure(() => api('POST', `${K}/aussen`, body), c.can && c.passkeys.length > 0); seen = ''; await outside(); });
@@ -138,7 +138,7 @@ export async function accountView(app, part, ME, logout) {
       : a.step === 'anmelden' ? [step(1, T`Melde dich bei Tailscale an oder lege dort ein kostenloses Konto an. Danach auf „Connect“ tippen.`), ext(a.link, T`Bei Tailscale anmelden`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'freigeben' ? [step(2, T`Erlaube Tailscale, diese eine App im Internet erreichbar zu machen.`), ext(a.link, T`Bei Tailscale erlauben`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'warten' ? [h('p', {}, T`Der Verwalter deines Tailscale-Netzes muss diesem Gerät noch zustimmen.`), ext(a.link, T`Tailscale öffnen`), off]
-      : a.step === 'pruefen' ? [wait(T`Die Adresse wird eingerichtet. Beim ersten Mal kann das zehn Minuten dauern.`), h('p', { class: 'link small' }, a.url), off]
+      : a.step === 'pruefen' ? [h('p', {}, T`Fast fertig. Deine Adresse für Gäste steht schon fest, du musst keine anlegen:`), h('p', { class: 'link' }, h('b', {}, a.url)), wait(a.listed ? T`Sie ist im Internet eingetragen. Jetzt kommt noch das Zertifikat.` : T`Tailscale trägt sie gerade im Internet ein. Beim ersten Mal dauert das oft zehn Minuten, manchmal deutlich länger.`), h('p', { class: 'small soft' }, T`Du musst nichts weiter tun und kannst die Seite schließen. Sobald sie antwortet, zeigen QR-Codes und Links von selbst dorthin.`), off]
       : a.step === 'an' ? [h('p', {}, h('b', {}, T`Läuft.`), T` QR-Codes und Links zeigen ab jetzt auf diese Adresse:`), h('p', { class: 'link' }, a.url), h('div', { class: 'row' }, btn(T`Kopieren`, () => copy(a.url), { ic: 'copy', cls: 'small' }), h('a', { class: 'btn small', href: `${a.url}/admin` }, T`Dort öffnen`), off),
         !c.only && h('p', { class: 'note small' }, T`Tipp: Öffne die Verwaltung einmal unter dieser Adresse und lege einen Passkey an. Das ist sicherer als ein Passwort.`),
         a.expiry && h('p', { class: 'note small' }, T`Tailscale trennt die Verbindung am ${day(a.expiry)}. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, dann bleibt sie bestehen.`, ' ', h('a', { href: 'https://login.tailscale.com/admin/machines', target: '_blank', rel: 'noopener' }, T`Tailscale öffnen`))]
@@ -184,7 +184,7 @@ export async function accountView(app, part, ME, logout) {
     refresh = attempt(async () => {
       const s = await api('GET', '/api/admin/server'), printer = attempt(async () => { const p = await api('GET', '/api/admin/drucker'); printerSheet(p.config, p.status, refresh); });
       fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))),
-        line('globe', T`Adresse für Gäste`, s.address || T`Nur im Heimnetz`, btn(s.address ? T`Ändern` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
+        line('globe', T`Adresse für Gäste`, s.address || (s.soon ? T`${s.soon}, wird gerade freigeschaltet` : T`Nur im Heimnetz`), btn(s.address ? T`Ändern` : s.soon ? T`Anzeigen` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
         line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' }))));
     });
     await Promise.all([refresh(), outside().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);

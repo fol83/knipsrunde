@@ -91,7 +91,7 @@ async function overview() {
     !list.length && ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, create, { ic: 'plus', cls: 'main' })),
     canInstall() && dismissed() && h('div', {}, btn(T`Verwaltung auf den Home-Bildschirm`, attempt(install), { cls: 'small' })));
   if (ME.boss) api('GET', `${A}/server`).then((s) => {
-    const open = [!s.address && [T`Von unterwegs erreichbar machen`, T`Zurzeit geht es nur in deinem WLAN.`, '#/server', 'globe'], s.address && !s.passkey && !ME.ha && [T`Passkey anlegen`, T`Anmelden mit Gesicht oder Fingerabdruck statt Passwort.`, '#/konto', 'key'], s.free < s.min * 2 && [T`Speicher wird knapp`, T`Noch ${gb(s.free)} GB frei. Unter ${gb(s.min)} GB nimmt die App keine Bilder mehr an.`, '#/server', 'server']].filter(Boolean);
+    const open = [!s.address && !s.soon && [T`Von unterwegs erreichbar machen`, T`Zurzeit geht es nur in deinem WLAN.`, '#/server', 'globe'], s.address && !s.passkey && !ME.ha && [T`Passkey anlegen`, T`Anmelden mit Gesicht oder Fingerabdruck statt Passwort.`, '#/konto', 'key'], s.free < s.min * 2 && [T`Speicher wird knapp`, T`Noch ${gb(s.free)} GB frei. Unter ${gb(s.min)} GB nimmt die App keine Bilder mehr an.`, '#/server', 'server']].filter(Boolean);
     if (!open.length || !todo.isConnected) return;
     todo.hidden = false; todo.className = 'panel steps2'; fill(todo, h('h2', {}, T`Noch zu erledigen`), open.map(([n, p, to, ic]) => stepRow(false, n, p, to, ic)));
   }).catch(() => {});

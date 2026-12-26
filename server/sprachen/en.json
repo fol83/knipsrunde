@@ -1017,7 +1017,6 @@
  "Bei Tailscale erlauben": "Allow in Tailscale",
  "Der Verwalter deines Tailscale-Netzes muss diesem Gerät noch zustimmen.": "The admin of your Tailscale network still has to approve this device.",
  "Tailscale öffnen": "Open Tailscale",
- "Die Adresse wird eingerichtet. Beim ersten Mal kann das zehn Minuten dauern.": "Setting up the address. The first time this can take ten minutes.",
  "Läuft.": "It’s running.",
  " QR-Codes und Links zeigen ab jetzt auf diese Adresse:": " QR codes and links now point to this address:",
  "Dort öffnen": "Open there",
@@ -1145,5 +1144,11 @@
  "Die App „Nginx Proxy Manager“ installieren und im Router die Ports 80 und 443 an Home Assistant weiterleiten.": "Install the “Nginx Proxy Manager” app and forward ports 80 and 443 to Home Assistant in your router.",
  "Dort einen „Proxy Host“ mit diesem Namen anlegen, Ziel: ": "Create a “Proxy Host” with this name there, target: ",
  "Im Reiter „SSL“ ein neues Zertifikat anfordern und „Force SSL“ einschalten.": "Request a new certificate on the “SSL” tab and turn on “Force SSL”.",
- "Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy": "Other ways: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, your own proxy"
+ "Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy": "Other ways: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, your own proxy",
+ "Fast fertig. Deine Adresse für Gäste steht schon fest, du musst keine anlegen:": "Almost done. Your address for guests is already set, you don’t need to create one:",
+ "Sie ist im Internet eingetragen. Jetzt kommt noch das Zertifikat.": "It is registered on the internet. Now it only needs its certificate.",
+ "Tailscale trägt sie gerade im Internet ein. Beim ersten Mal dauert das oft zehn Minuten, manchmal deutlich länger.": "Tailscale is registering it on the internet. The first time this often takes ten minutes, sometimes much longer.",
+ "Du musst nichts weiter tun und kannst die Seite schließen. Sobald sie antwortet, zeigen QR-Codes und Links von selbst dorthin.": "There is nothing else to do and you can close this page. As soon as it answers, QR codes and links point there automatically.",
+ "{0}, wird gerade freigeschaltet": "{0}, being activated",
+ "Anzeigen": "Show"
 }

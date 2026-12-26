@@ -253,7 +253,7 @@ app.get('/api/admin/server', admin, boss, async (_req, res) => {
   const d = await fsp.statfs(DATA), a = aussen.state();
   res.set('Cache-Control', 'no-store').json({
     version: ABOUT.version, free: d.bavail * d.bsize, total: d.blocks * d.bsize, min: MIN_FREE, used: get('SELECT COALESCE(SUM(size), 0) n FROM media').n, events: get('SELECT COUNT(*) n FROM events').n,
-    address: PUBLIC_URL || null, outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')),
+    address: PUBLIC_URL || null, soon: !PUBLIC_URL && aussen.active() ? a.url : '', outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')),
   });
 });
 app.put('/api/admin/konto/rechtliches', boss, (req, res) => {

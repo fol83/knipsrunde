@@ -1,7 +1,12 @@
+# 2.4.2
+
+- Beim Einrichten von Tailscale steht die spätere Adresse sofort da, mit klarem Hinweis, worauf noch gewartet wird
+- Anleitungen für Home Assistant mit Cloudflared und Nginx Proxy Manager
+
 # 2.4.1
 
 - Behoben: Die Adresse für unterwegs ließ sich in der Verwaltung nicht einstellen, wenn Tailscale nicht beilag
-- Eigene Adresse direkt unter „Server“ eintragen, mit Prüfung und Anleitungen für Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi und vorhandene Proxys
+- Eigene Adresse direkt unter „Server“ eintragen, mit Prüfung und Anleitungen für Cloudflare, Synology, UGREEN, Raspberry Pi und vorhandene Proxys
 - Fehlt Tailscale, holt die App es beim Einschalten selbst und vergleicht die Prüfsumme
 - Fotodrucker auch unter „Server“ einrichten
 
