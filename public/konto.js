@@ -1,0 +1,105 @@
+// Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
+import { T } from './i18n.js';
+import { api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, sheet, toast } from './common.js';
+
+const A = '/api/admin', K = `${A}/konto`;
+const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+export const canPasskey = () => Boolean(window.isSecureContext && window.PublicKeyCredential && navigator.credentials);
+
+/** Abbruch am Gerät ist kein Fehler, den man erklären muss */
+const device = async (fn) => {
+  try { return await fn(); } catch (e) {
+    if (e.name === 'InvalidStateError') throw new ApiError(0, { error: T`Auf diesem Gerät gibt es schon einen Passkey für die Knipsrunde.` });
+    if (e.name === 'NotAllowedError' || e.name === 'AbortError') throw new ApiError(0, { error: T`Abgebrochen. Versuch es einfach noch einmal.` });
+    throw new ApiError(0, { error: T`Das Gerät hat den Passkey abgelehnt.` });
+  }
+};
+async function prove() {
+  const o = await api('GET', `${A}/passkey`);
+  const c = await device(() => navigator.credentials.get({ publicKey: { challenge: dec(o.challenge), rpId: o.rpId, userVerification: 'required', timeout: 120000 } }));
+  return { id: c.id, clientDataJSON: enc(c.response.clientDataJSON), authenticatorData: enc(c.response.authenticatorData), signature: enc(c.response.signature) };
+}
+export const passkeyLogin = async () => api('POST', `${A}/passkey`, await prove());
+
+/** Passwortfeld mit Knopf zum Anzeigen */
+export function pwField(autocomplete, props = {}) {
+  const input = h('input', { type: 'password', required: true, autocomplete, name: 'password', ...props });
+  const eye = h('button', { type: 'button', class: 'ibtn', 'aria-label': T`Passwort anzeigen`, onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; eye.setAttribute('aria-label', on ? T`Passwort verbergen` : T`Passwort anzeigen`); eye.replaceChildren(icon(on ? 'hide' : 'show')); input.focus(); } }, icon('show'));
+  return { el: h('div', { class: 'pwbox' }, input, eye), input };
+}
+/** Neues Passwort zweimal eingeben, mit Hinweis zur Länge */
+export function newPassword() {
+  const a = pwField('new-password', { minlength: 8, maxlength: 200 }), b = pwField('new-password', { name: 'password2', maxlength: 200 });
+  const hint = h('p', { class: 'small soft', 'aria-live': 'polite' });
+  const say = () => { const n = a.input.value.length; hint.textContent = n > 0 && n < 8 ? T`Noch ${8 - n} Zeichen` : n >= 8 && n < 12 ? T`Reicht aus. Ab 12 Zeichen ist es deutlich sicherer.` : n >= 12 ? T`Gute Länge.` : T`Mindestens 8 Zeichen, am besten ein ganzer Satz.`; };
+  a.input.addEventListener('input', say); say();
+  return {
+    el: [h('div', { class: 'f' }, h('label', { class: 'f' }, T`Neues Passwort`, a.el), hint), h('label', { class: 'f' }, T`Passwort wiederholen`, b.el)],
+    get: () => { if (a.input.value !== b.input.value) throw new ApiError(0, { error: T`Die beiden Passwörter sind nicht gleich.` }); return a.input.value; },
+  };
+}
+
+/** Führt eine heikle Änderung aus und fragt bei Bedarf vorher nach Passwort oder Passkey */
+export async function sure(fn, hasKey = true) {
+  try { return await fn(); } catch (e) { if (!e.data?.confirm) throw e; }
+  const ok = await new Promise((done) => {
+    let yes = false; const p = pwField('current-password'), pass = (body) => attempt(async (e) => { e?.preventDefault?.(); await api('POST', `${K}/confirm`, await body()); yes = true; d.close(); });
+    const d = sheet(T`Kurz bestätigen`, h('p', {}, T`Damit niemand an einem offenen Gerät etwas ändert, bestätige bitte, dass du es bist.`),
+      hasKey && canPasskey() && btn(T`Mit Passkey bestätigen`, pass(prove), { ic: 'key', cls: 'main wide' }),
+      h('form', { class: 'stack', onsubmit: pass(async () => ({ password: p.input.value })) }, h('label', { class: 'f' }, T`Dein jetziges Passwort`, p.el), btn(T`Bestätigen`, null, { type: 'submit', cls: `wide ${hasKey && canPasskey() ? '' : 'main'}` })));
+    d.addEventListener('close', () => done(yes));
+  });
+  if (!ok) throw new ApiError(0, { error: T`Nichts geändert.` });
+  return fn();
+}
+
+export async function accountView(app, logout) {
+  let c;
+  const again = async () => { c = await api('GET', K); draw(); };
+  const act = (fn, done) => attempt(async () => { await sure(fn, c.can && c.passkeys.length > 0); if (done) toast(done); await again(); });
+  const main = h('main', {});
+  fill(app, h('header', { class: 'bar' }, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('a', { class: 'ibtn', href: '#/', 'aria-label': T`Alle Veranstaltungen` }, icon('back')), h('h1', { class: 'grow', style: 'font-size:1.25rem' }, T`Konto und Sicherheit`))), main);
+  document.title = T`Konto und Sicherheit`;
+
+  async function addKey() {
+    const r = await sure(async () => {
+      const o = await api('POST', `${K}/passkeys/start`);
+      const k = await device(() => navigator.credentials.create({ publicKey: {
+        challenge: dec(o.challenge), rp: o.rp, user: { ...o.user, id: dec(o.user.id) }, timeout: 120000, attestation: 'none',
+        pubKeyCredParams: [-7, -257, -8].map((alg) => ({ type: 'public-key', alg })), excludeCredentials: o.exclude.map((id) => ({ type: 'public-key', id: dec(id) })),
+        authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
+      } }));
+      const x = k.response;
+      if (!x.getPublicKey) throw new ApiError(0, { error: T`Dieser Browser ist zu alt für Passkeys. Bitte aktualisiere ihn.` });
+      return { id: k.id, clientDataJSON: enc(x.clientDataJSON), authenticatorData: enc(x.getAuthenticatorData()), publicKey: enc(x.getPublicKey()), alg: x.getPublicKeyAlgorithm() };
+    }, c.can && c.passkeys.length > 0);
+    await api('POST', `${K}/passkeys`, r); toast(T`Passkey angelegt`); await again();
+  }
+  function rename(p) {
+    const n = h('input', { value: p.name, maxlength: 40, required: true });
+    const d = sheet(T`Passkey umbenennen`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('PATCH', `${K}/passkeys/${p.id}`, { name: n.value }); d.close(); await again(); }) }, h('label', { class: 'f' }, T`Name`, n), btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' })));
+  }
+  const about = h('div', { class: 'panel' });
+  api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`),
+    h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+  function draw() {
+    const mail = h('input', { type: 'email', required: !c.boss, value: c.email, autocomplete: 'username', maxlength: 200, inputmode: 'email' }), pw = newPassword(), others = c.devices.length - 1;
+    fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' },
+      h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(() => api('PUT', `${K}/email`, { email: mail.value }), T`Gespeichert`)(); } }, h('h2', {}, T`E-Mail als Login`), h('p', { class: 'small soft' }, c.email ? c.boss ? T`Beim Anmelden brauchst du E-Mail und Passwort.` : T`Damit meldest du dich an.` : T`Zurzeit genügt das Passwort. Mit E-Mail muss ein Fremder beides kennen.`),
+        h('label', { class: 'f' }, T`E-Mail-Adresse`, h('small', {}, T`Dient nur zum Anmelden. Die Knipsrunde verschickt keine E-Mails.`), mail), btn(T`Speichern`, null, { type: 'submit' })),
+      c.fixed ? h('div', { class: 'panel' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
+        : h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, T`Passwort ändern`), h('input', { type: 'text', value: c.email || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(T`Passwort ändern`, null, { type: 'submit' }),
+          !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, die E-Mail wird dabei entfernt.`)))),
+    h('div', { class: 'stack' },
+      h('div', { class: 'panel' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
+        c.passkeys.length > 0 && h('div', {}, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
+          iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); }))))),
+        c.can && canPasskey() ? btn(c.passkeys.length ? T`Weiteren Passkey anlegen` : T`Passkey anlegen`, attempt(addKey), { ic: 'plus', cls: 'main' }) : h('p', { class: 'note small' }, c.address ? T`Passkeys gehen nur über die öffentliche Adresse: ${c.address}/admin` : T`Passkeys brauchen eine öffentliche https-Adresse.`),
+        c.boss && c.passkeys.length > 0 && h('label', { class: 'switch' }, h('span', {}, T`Über das Internet nur mit Passkey`, h('small', {}, T`Das Passwort gilt dann nur noch im Heimnetz über die IP-Adresse des Servers mit ?lokal=1 am Ende.`)), h('input', { type: 'checkbox', checked: c.only, onchange: async (e) => { const on = e.target.checked; await act(() => api('PUT', `${K}/only`, { on }), T`Gespeichert`)(); e.target.checked = c.only; } }))),
+      h('div', { class: 'panel' }, h('h2', {}, T`Angemeldete Geräte`), h('div', {}, c.devices.map((d) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, d.agent || T`Unbekanntes Gerät`), h('p', { class: 'small soft' }, d.me ? T`Dieses Gerät` : d.seen ? T`Zuletzt aktiv: ${dayTime(d.seen)} Uhr` : T`Vor dem Update angemeldet`)),
+        !d.me && btn(T`Abmelden`, act(() => api('DELETE', `${K}/devices/${d.id}`), T`Abgemeldet`), { cls: 'small' })))),
+      h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), btn(T`Hier abmelden`, logout, { cls: 'danger' }))), about)));
+  }
+  await again();
+}

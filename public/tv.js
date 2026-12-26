@@ -1,0 +1,279 @@
+import { setLook } from './looks.js';
+import * as globe from '/karte/globus.js';
+import { T } from './i18n.js';
+import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack } from './common.js';
+
+// /tv/<Schlüssel> ist der Fernseher, /e/<Code>/live dieselbe Slideshow in der Gäste-App
+const [, area, token] = location.pathname.split('/');
+const inApp = area === 'e', root = inApp ? `/api/e/${token}/show` : `/api/tv/${token}`;
+const stage = $('#stage'), over = $('#over'), hint = $('#hint');
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+if (token) start(); else pair();
+
+/* ---------- Verbinden per Zahlencode ---------- */
+async function pair() {
+  for (;;) {
+    try {
+      const p = await api('POST', '/api/tv/pair');
+      fill(stage, h('div', { class: 'scene card' }, h('h1', {}, T`Fernseher verbinden`), h('div', { class: 'code' }, p.code), h('p', {}, T`Öffne auf dem Handy deine Veranstaltung, tippe auf „Slideshow“ und gib diesen Code ein.`)));
+      for (;;) {
+        await sleep(2000);
+        const r = await api('GET', `/api/tv/pair/${p.poll}`).catch((e) => { if (e.status === 404) throw e; return {}; });
+        if (r.tv) { location.replace(`/tv/${r.tv}`); return; }
+      }
+    } catch { await sleep(3000); }
+  }
+}
+
+/* ---------- Slideshow ---------- */
+let S, opt, timer, turn = 0, paused = false, sinceCard = 0, cardFlip = 0, pos = -1, history = [], back = 0;
+const fresh = [], shown = new Map();
+const find = (id) => S.media.find((m) => m.id === id);
+const usable = () => S.media.filter((m) => (opt.videos || m.type === 'photo') && (!opt.onlyFav || m.fav));
+// Von ähnlichen Fotos läuft nur das beste
+const pool = () => (S.event.stack ? stack(usable()).map((s) => s[0]) : usable());
+const same = (m) => (S.event.stack && m.type === 'photo' && m.grp) || m.id;
+/** Ort eines Bildes, bei einer Reise */
+const where = (m) => m.geo || S.trip?.places.find((p) => p.day === m.day) || null;
+let at = null, flown = 0;
+/** Bei einer Reise fliegt der Globus zum nächsten Ort, bevor dessen Bilder kommen */
+async function flightTo(m, my) {
+  const p = S.event.trip && !document.hidden && where(m), from = at;
+  // Bei zufälliger Reihenfolge wäre sonst ständig Flugbetrieb
+  if (!p || (opt.order === 'mix' && Date.now() - flown < 120e3)) return my;
+  at = p; if (from && globe.km(from, p) < 30) return my;
+  flown = Date.now();
+  const c = h('canvas', { class: 'globe', width: Math.min(1920, innerWidth * devicePixelRatio), height: Math.min(1920, innerWidth * devicePixelRatio) * innerHeight / innerWidth });
+  showCard(h('div', { class: 'scene' }, c), 30); tell({ secs: 6 }); my = turn;
+  await globe.fly(c, from, p, { secs: from ? 4.5 : 4, color: S.event.color, alive: () => my === turn }).catch(() => {});
+  if (my === turn) await sleep(500);
+  return my;
+}
+const activeCh = () => S.challenges.filter((c) => c.state === 'active' && (!c.ends || c.ends > serverClock.now()));
+
+const setOpt = (s) => { opt = inApp ? { ...s, qr: false, sound: soundOn } : s; };
+let soundOn = false;
+async function load() {
+  S = await api('GET', `${root}/state`); setOpt(S.event.settings); serverClock.set(S.now);
+  setLook(S.event); document.title = T`${S.event.name}: Slideshow`;
+  overlay();
+}
+async function start() {
+  for (;;) { try { await load(); break; } catch (e) { if (inApp && [401, 410].includes(e.status)) { location.replace(`/e/${token}`); return; } fill(stage, h('div', { class: 'scene card' }, h('h1', {}, e.status === 404 ? T`Verbindung beendet` : T`Keine Verbindung`), h('p', {}, e.message))); if (e.status === 404) { await sleep(4000); location.replace(inApp ? '/' : '/tv'); return; } await sleep(4000); } }
+  live(`${root}/live`, {
+    now: follow,
+    media(m) {
+      const i = S.media.findIndex((x) => x.id === m.id);
+      if (i >= 0) { const was = S.media[i]; S.media[i] = m; if (same(was) !== same(m) && shown.has(same(was))) shown.set(same(m), Math.max(shown.get(same(m)) || 0, shown.get(same(was)))); return; }
+      S.media.push(m); S.media.sort((a, b) => a.at - b.at);
+      if (Date.now() + serverClock.off - m.created < 6 * 3600e3 && !shown.has(same(m))) fresh.push(m.id);
+      if (waiting) next();
+    },
+    gone({ id }) { S.media = S.media.filter((m) => m.id !== id); if (current?.ids.includes(id)) next(); },
+    event(ev) { const was = JSON.stringify(opt); S.event = ev; setOpt(ev.settings); setLook(ev); overlay(); if (JSON.stringify(opt) !== was && !paused && !following()) next(); },
+    challenges(c) { S.challenges = c; overlay(); }, ranking(r) { S.ranking = r; },
+    blitz(c) { sinceCard = 0; tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Blitz-Challenge, ${plural(c.points, T`Punkt`, T`Punkte`)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
+    reise(t) { S.trip = t; }, reset() { location.replace('/tv'); }, remote,
+  }, () => load().then(() => { if (inApp && S.playing) follow(S.playing); }).catch(() => {}));
+  if (inApp) controls();
+  tip(); if (S.playing && inApp) follow(S.playing); else next();
+}
+/* ---------- Gleichlauf: Der Fernseher meldet, was er zeigt, die Gäste-App zieht mit ---------- */
+const me = Math.random().toString(36).slice(2);
+let last = {}, lead = 0;
+function tell(x) {
+  if (inApp) return;
+  last = { ids: [], card: null, ...x };
+  api('POST', `${root}/now`, { by: me, ...last, paused }).catch(() => {});
+}
+const following = () => inApp && (lead > Date.now() || paused);
+function follow(n) {
+  if (!inApp) return;
+  if (!n) { lead = 0; if (paused) { paused = false; overlay(); } clearTimeout(timer); timer = setTimeout(next, 1500); return; }
+  const was = paused; paused = n.paused; lead = Date.now() + (n.secs + 6) * 1000;
+  if (was !== paused) { overlay(); const v = stage.lastChild?.querySelector('video'); if (paused) v?.pause(); else v?.play().catch(() => {}); }
+  const set = n.ids.map(find).filter(Boolean), same = current && set.length && n.ids.join() === current.ids.join();
+  if (same) return plan(n.secs);
+  if (set.length) show(set, ++turn);
+  else if (n.card === 'ranking') rankingCard(); else if (n.card === 'fleiss') shotCard(); else if (n.card === 'tasks') taskCard(); else if (n.card === 'wait') waitCard();
+  else if (!current) next();
+}
+function controls() {
+  const snd = iconBtn('mute', T`Ton einschalten`, () => { soundOn = !soundOn; opt.sound = soundOn; const v = stage.lastChild?.querySelector('video'); if (v) v.muted = !soundOn; const n = iconBtn(soundOn ? 'sound' : 'mute', soundOn ? T`Ton ausschalten` : T`Ton einschalten`, () => {}); snd.replaceChildren(...n.childNodes); snd.title = n.title; snd.setAttribute('aria-label', n.title); });
+  const full = document.documentElement.requestFullscreen && iconBtn('full', T`Vollbild`, () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
+  const bar = h('div', { class: 'ctl' }, snd, full, iconBtn('close', T`Slideshow schließen`, () => { location.href = `/e/${token}`; }));
+  bar.addEventListener('click', (e) => e.stopPropagation());
+  document.body.classList.add('inapp'); document.body.append(bar);
+}
+function remote({ cmd, id }) {
+  if (cmd === 'pause') { paused = true; clearTimeout(timer); stage.lastChild?.querySelector('video')?.pause(); overlay(); tell(last); }
+  else if (cmd === 'play') { paused = false; overlay(); next(); }
+  else if (cmd === 'next') next();
+  else if (cmd === 'prev') { if (back < history.length - 1) back++; const ids = history[history.length - 1 - back]?.filter(find); if (ids?.length) show(ids.map(find), ++turn, true); }
+  else if (cmd === 'ranking') rankingCard(); else if (cmd === 'challenges') taskCard();
+  else if (cmd === 'show' && find(id)) show([find(id)], ++turn);
+}
+
+let waiting = false, current = null;
+async function next() {
+  clearTimeout(timer);
+  if (inApp && paused) return;
+  const my = ++turn;
+  if (back > 0) { back--; const ids = history[history.length - 1 - back]?.filter(find); if (back > 0 && ids?.length) return show(ids.map(find), my, true); }
+  const list = pool();
+  if (!list.length) return waitCard();
+  if (!fresh.length && ++sinceCard > opt.every && !paused) {
+    const kinds = [opt.challenges && activeCh().length && taskCard, opt.ranking && S.ranking.some((r) => r.points) && rankingCard, opt.ranking && byShots(S.ranking).length > 1 && shotCard].filter(Boolean);
+    if (kinds.length) { sinceCard = 0; kinds[cardFlip++ % kinds.length](); return; }
+  }
+  const set = pick(list), then = await flightTo(set[0], my);
+  if (then === turn) await show(set, then);
+}
+const seen = (m) => shown.get(same(m)) || 0;
+function pick(list) {
+  let first, isNew = false;
+  while (fresh.length && !first) { first = list.find((m) => m.id === fresh[0]); isNew = Boolean(first); fresh.shift(); }
+  const rest = () => list.filter((m) => m !== first);
+  let row;
+  if (opt.order === 'mix') {
+    // Zufällig, aber jedes Bild kommt dran, bevor sich eines wiederholt
+    row = rest().map((m) => [seen(m) + Math.random() * 0.9, m]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  } else {
+    const seq = opt.order === 'new' ? [...list].reverse() : list;
+    if (!first) pos = (pos + 1) % seq.length;
+    row = [...seq.slice(pos), ...seq.slice(0, pos)].filter((m) => m !== first);
+  }
+  if (!first) first = row.shift();
+  const set = [first], ar = (m) => m.w / m.h || 1;
+  // Hochkantbilder nebeneinander stellen, damit der Fernseher gefüllt ist
+  if (opt.layout === 'auto' && first.type === 'photo' && ar(first) < 0.95) {
+    let sum = ar(first);
+    const more = opt.order === 'mix' ? row.filter((m) => seen(m) <= Math.min(...list.map(seen)) + 1) : row.slice(0, 2);
+    for (const m of more) {
+      if (set.length >= 3 || sum >= 1.25) break;
+      if (m.type !== 'photo' || ar(m) >= 0.95) { if (opt.order === 'mix') continue; break; }
+      set.push(m); sum += ar(m); if (opt.order !== 'mix' && !isNew) pos++;
+    }
+  }
+  if (isNew) set.isNew = first.id;
+  return set;
+}
+const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}).then(() => ok(i)) : ok(i)); i.onerror = () => ok(null); i.src = src; i.alt = ''; });
+function label(m, isNew) {
+  const c = S.challenges.find((x) => x.id === m.ch);
+  const line = opt.captions ? [m.cap, c && c.title].filter(Boolean).join(', ') : '';
+  if (!opt.names && !line && !isNew) return null;
+  return h('figcaption', { class: 'cap' }, (opt.names || isNew) && h('b', {}, isNew && h('span', { class: 'new' }, T`Neu`), opt.names && m.name), line);
+}
+async function show(set, my, replay) {
+  clearTimeout(timer); waiting = false;
+  if (opt.layout === 'wall' && set[0].type === 'photo') return wall(set[0], my, set.isNew);
+  const one = set.length === 1, m0 = set[0];
+  let scene, secs = opt.duration;
+  if (m0.type === 'video') {
+    const v = h('video', { src: `/m/${m0.id}/web`, poster: `/m/${m0.id}/poster`, playsinline: true, muted: !opt.sound, preload: 'auto' });
+    v.muted = !opt.sound; secs = Math.min(m0.dur || opt.videoMax, opt.videoMax) + 1;
+    scene = h('div', { class: 'scene' }, h('div', { class: 'bg', style: `background-image:url(/m/${m0.id}/thumb)` }), h('div', { class: 'pics' }, h('figure', {}, v, label(m0, set.isNew))));
+    v.onended = () => { if (my === turn && !paused) next(); };
+    v.onerror = () => { if (my === turn) { clearTimeout(timer); timer = setTimeout(next, 1000); } };
+    await new Promise((ok) => { v.oncanplay = ok; v.load(); setTimeout(ok, 6000); });
+    if (my !== turn) { v.removeAttribute('src'); v.load(); return; }
+    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  } else {
+    const imgs = await Promise.all(set.map((m) => loadImg(`/m/${m.id}/web`)));
+    if (my !== turn) return;
+    if (!imgs[0]) { shown.set(same(m0), seen(m0) + 1); timer = setTimeout(next, 1500); return; }
+    const parts = set.map((m, i) => [m, imgs[i]]).filter((x) => x[1]);
+    const total = parts.reduce((s, [m]) => s + m.w / m.h, 0), tall = innerHeight > innerWidth && parts.length > 1;
+    const u = Math.min(innerWidth / 100, innerHeight / 56.25), pad = 3.2 * u, gap = 0.8 * u * (parts.length - 1);
+    const hgt = Math.min(innerHeight - pad, (innerWidth - pad - gap) / total);
+    // Hochkant gehaltenes Handy: Bilder untereinander statt nebeneinander
+    const wid = Math.min(innerWidth - pad, (innerHeight - pad - gap) / parts.reduce((s, [m]) => s + m.h / m.w, 0));
+    scene = h('div', { class: 'scene' }, h('div', { class: 'bg', style: `background-image:url(/m/${m0.id}/thumb)` }),
+      h('div', { class: `pics ${one ? '' : 'multi'} ${tall ? 'tall' : ''}` }, parts.map(([m, img]) => h('figure', { style: one ? '' : tall ? `width:${wid}px;height:${wid * m.h / m.w}px` : `height:${hgt}px;width:${hgt * m.w / m.h}px` }, img, label(m, m.id === set.isNew)))));
+  }
+  put(scene, set.map((m) => m.id)); tell({ ids: current.ids, secs });
+  if (!replay) { set.forEach((m) => shown.set(same(m), seen(m) + 1)); history.push(set.map((m) => m.id)); if (history.length > 50) history.shift(); }
+  plan(secs);
+}
+function plan(secs) { clearTimeout(timer); if (following()) secs = Math.max(secs, (lead - Date.now()) / 1000); if (!paused) timer = setTimeout(next, secs * 1000); }
+function put(scene, ids = []) {
+  current = { ids };
+  scene.classList.add(`t-${opt.transition}`); if (turn % 2) scene.classList.add('alt');
+  scene.style.setProperty('--d', `${opt.duration + 1.5}s`);
+  const old = [...stage.children];
+  stage.append(scene);
+  setTimeout(() => old.forEach((o) => { o.querySelectorAll('video').forEach((v) => { v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); }); o.remove(); }), opt.transition === 'none' ? 0 : 1200);
+}
+/* Fotowand: Sofortbilder sammeln sich an, die ältesten verschwinden */
+let slot = 0;
+async function wall(m, my, isNew) {
+  const img = await loadImg(`/m/${m.id}/web`);
+  if (my !== turn) return;
+  shown.set(same(m), seen(m) + 1);
+  if (!img) { timer = setTimeout(next, 1500); return; }
+  let w = stage.lastChild;
+  if (!w?.classList.contains('wall')) { w = h('div', { class: 'scene wall' }); put(w); slot = 0; }
+  const cols = 4, i = [0, 5, 2, 7, 4, 1, 6, 3][slot++ % 8], rnd = (n) => (Math.random() - 0.5) * n;
+  const ar = Math.min(1.35, Math.max(0.8, m.w / m.h)), wide = ar >= 1 ? 25 : 20;
+  const x = 14 + (i % cols) * 23.5 + rnd(5), y = (i < cols ? 27 : 72) + rnd(8);
+  w.append(h('figure', { class: 'pola', style: `left:${x}%;top:${y}%;width:calc(${wide} * var(--u));--h:calc(${(wide - 1.8) / ar} * var(--u));--r:${rnd(14).toFixed(1)}deg` }, h('div', { class: 'ph' }, img), h('span', {}, [isNew && T`Neu`, opt.names && m.name, opt.captions && m.cap].filter(Boolean).join(': '))));
+  const polas = w.querySelectorAll('.pola'); if (polas.length > 14) polas[0].remove();
+  current = { ids: [m.id] }; tell({ ids: [m.id], secs: Math.max(2, opt.duration * 0.7) });
+  plan(Math.max(2, opt.duration * 0.7));
+}
+/* ---------- Zwischenkarten ---------- */
+function showCard(scene, secs) { ++turn; waiting = false; put(scene); plan(secs); }
+function rankingCard() {
+  tell({ card: 'ranking', secs: 10 });
+  const top = S.ranking.filter((r) => r.points > 0).slice(0, 6);
+  showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Rangliste`), top.length ? h('div', { class: 'list' }, top.map((r, i) => h('div', {}, h('span', {}, i + 1), h('span', {}, r.name), h('span', {}, r.points)))) : h('p', {}, T`Noch hat niemand Punkte. Schnapp dir die ersten.`)), 10);
+}
+function shotCard() {
+  tell({ card: 'fleiss', secs: 10 });
+  const top = byShots(S.ranking).slice(0, 6), first = topShots(S.ranking);
+  showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Wer knipst am meisten?`), h('div', { class: 'list' }, top.map((r) => h('div', {}, h('span', {}, first.has(r.id) ? crown() : top.filter((x) => x.media > r.media).length + 1), h('span', {}, r.name), h('span', {}, r.media))))), 10);
+}
+function taskCard() {
+  tell({ card: 'tasks', secs: 10 });
+  const c = activeCh().sort(() => Math.random() - 0.5).slice(0, 5);
+  showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Wer macht mit?`), c.length ? h('div', { class: 'list tasks' }, c.map((x) => h('div', {}, h('span', {}, x.title), h('span', {}, `${x.points} P.`)))) : h('p', {}, T`Gerade gibt es keine Aufgabe.`)), 10);
+}
+function waitCard() {
+  waiting = true; tell({ card: 'wait', secs: 30 });
+  const w = h('div', { class: 'scene card' }, h('div', { class: 'wait' }, h('div', { style: 'display:grid;gap:calc(2.4*var(--u))' }, h('h1', {}, S.event.name), h('p', {}, opt.onlyFav && S.media.length ? T`Noch keine Favoriten markiert.` : inApp ? T`Noch keine Bilder. Knips das erste, dann geht es los.` : T`Scannt den Code und schickt das erste Bild auf den Fernseher.`)), !inApp && h('img', { class: 'qrbig', src: S.qr, alt: T`QR-Code zum Mitmachen` })));
+  put(w); overlay();
+  timer = setTimeout(next, 30000);
+}
+let blitzOn;
+function overlay() {
+  const b = S.challenges.find((c) => c.ends && c.state === 'active' && c.ends > serverClock.now());
+  blitzOn = b;
+  fill(over, b && h('div', { class: 'blitz' }, h('span', {}, b.title), h('span', { class: 'big', 'data-ends': b.ends }, clock((b.ends - serverClock.now()) / 1e3))),
+    opt.qr && !waiting && h('div', { class: 'qr' }, h('img', { src: S.qr, alt: T`QR-Code zum Mitmachen` }), T`Mitknipsen`), paused && h('div', { class: 'paused' }, T`Pause`));
+}
+setInterval(() => {
+  document.querySelectorAll('[data-ends]').forEach((el) => { el.textContent = clock((el.dataset.ends - serverClock.now()) / 1e3); });
+  if (blitzOn && blitzOn.ends < serverClock.now()) overlay();
+}, 500);
+setInterval(() => { if (opt && $('.qr', over) ? waiting : opt?.qr && !waiting) overlay(); }, 1000);
+
+/* ---------- Vollbild, Ton, Bildschirm wach halten ---------- */
+const wake = () => navigator.wakeLock?.request('screen').catch(() => {});
+function tip() {
+  wake();
+  hint.textContent = inApp ? T`Dreh dein Handy quer, dann werden die Bilder größer.` : T`Tippen oder klicken für Vollbild.${navigator.wakeLock ? '' : T` Schalte an diesem Gerät die automatische Bildschirmsperre aus.`}`;
+  hint.hidden = false; setTimeout(() => { hint.hidden = true; }, inApp ? 5000 : 12000);
+  if (inApp && innerWidth > innerHeight) hint.hidden = true;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('click', () => {
+  if (!token) return;
+  hint.hidden = true; wake();
+  if (inApp) { document.body.classList.toggle('bare'); return; }
+  const v = stage.lastChild?.querySelector('video'); if (v && opt?.sound) v.muted = false;
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+});
+document.addEventListener('keydown', (e) => { if (!S || following()) return; if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') remote({ cmd: 'prev' }); if (e.key === ' ') { e.preventDefault(); remote({ cmd: paused ? 'play' : 'pause' }); } });
+let idle; document.addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); });

@@ -1,0 +1,26 @@
+services:
+  knipsrunde:
+    image: ghcr.io/fol83/knipsrunde:latest
+    container_name: knipsrunde
+    restart: unless-stopped
+    init: true
+    ports:
+      - "8430:8080"
+    environment:
+      TZ: Europe/Berlin
+      # Benutzer und Gruppe, denen die Dateien im Ordner "data" gehören
+      PUID: 1000
+      PGID: 1000
+      # Öffentliche Adresse, zum Beispiel https://knipsrunde.example.org
+      PUBLIC_URL: ""
+      # Größte erlaubte Datei und Speicher, der frei bleiben muss
+      MAX_UPLOAD_MB: 2000
+      MIN_FREE_GB: 5
+      # Kartendienst: leer = OpenStreetMap, "aus" = nur gezeichnete Karte,
+      # sonst eine Vorlage wie https://karten.example.org/{z}/{x}/{y}.png
+      KARTEN_URL: ""
+      KARTEN_HINWEIS: ""
+    volumes:
+      - ./data:/data
+    security_opt:
+      - no-new-privileges:true

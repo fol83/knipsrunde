@@ -1,0 +1,4 @@
+Bilderkennung der Knipsrunde
+
+320n.onnx: NudeNet 3.4.2, https://github.com/notAI-tech/NudeNet, Lizenz siehe LIZENZ-NudeNet.txt, unverändert.
+ort*: onnxruntime-web 1.31.1, https://github.com/microsoft/onnxruntime, MIT-Lizenz, Copyright Microsoft Corporation, unverändert.

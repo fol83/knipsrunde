@@ -1,0 +1,32 @@
+name: Knipsrunde
+version: "2.2.0"
+slug: knipsrunde
+description: Gemeinsame Foto-Galerie für Feiern und Reisen, ohne Cloud
+url: https://github.com/fol83/knipsrunde
+image: ghcr.io/fol83/knipsrunde
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ports:
+  8080/tcp: 8430
+webui: http://[HOST]:[PORT:8080]/admin
+watchdog: http://[HOST]:[PORT:8080]/api/health
+map:
+  - type: share
+    read_only: false
+environment:
+  DATA_DIR: /share/knipsrunde
+  PORT: "8080"
+  PUID: "1000"
+  PGID: "1000"
+options:
+  max_upload_mb: 2000
+  min_frei_gb: 5
+schema:
+  adresse: url?
+  max_upload_mb: int(50,10000)
+  min_frei_gb: int(1,1000)
+  karten_url: str?
+  karten_hinweis: str?

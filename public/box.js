@@ -1,0 +1,180 @@
+import { T, locale } from './i18n.js';
+import { setLook } from './looks.js';
+import { $, ApiError, api, attempt, btn, fill, h, icon, iconBtn, live, sheet, toast } from './common.js';
+
+const app = $('#app'), m = location.pathname.match(/^\/e\/([^/]+)\/box/), code = m?.[1].toUpperCase(), root = `/api/e/${code}`;
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const store = { get(k) { try { return localStorage.getItem(`kr_box_${k}`); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(`kr_box_${k}`) : localStorage.setItem(`kr_box_${k}`, v); } catch { /* privater Modus */ } } };
+let S, stream, video, turn = 0, busy = false, idle = false;
+
+/* ---------- Anmeldung ---------- */
+function login() {
+  document.title = T`Fotobox anmelden`;
+  const c = h('input', { required: true, maxlength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: store.get('code') || new URLSearchParams(location.search).get('code') || '' });
+  const p = h('input', { required: true, maxlength: 7, inputmode: 'numeric', autocomplete: 'off', class: 'pinf' }), err = h('p', { role: 'alert', hidden: true });
+  fill(app, h('form', { class: 'welcome', onsubmit: async (e) => { e.preventDefault(); err.hidden = true; try { const r = await api('POST', '/api/box/login', { code: c.value, pin: p.value }); location.href = `/e/${r.code}/box`; } catch (x) { err.textContent = x.message; err.hidden = false; p.value = ''; p.focus(); } } },
+    h('div', { class: 'stack' }, h('h1', {}, T`Fotobox`), h('p', {}, T`Melde dieses Gerät als Fotobox an. Code und PIN stehen in der Verwaltung deiner Veranstaltung unter „Fotobox“.`)),
+    h('div', { class: 'stack glass' }, h('label', { class: 'f' }, T`Code der Veranstaltung`, c), h('label', { class: 'f' }, T`PIN der Fotobox`, p), err, btn(T`Anmelden`, null, { type: 'submit', cls: 'main wide' }))));
+}
+
+/* ---------- Kamera ---------- */
+async function openCamera() {
+  stream?.getTracks().forEach((t) => t.stop());
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(T`Dieser Browser gibt die Kamera hier nicht frei. Öffne die Fotobox über die https-Adresse.`);
+  const facing = store.get('cam') || 'user';
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } } }); } catch (e) {
+    throw new Error(e.name === 'NotAllowedError' ? T`Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers für diese Seite.` : e.name === 'NotFoundError' ? T`An diesem Gerät ist keine Kamera.` : T`Die Kamera startet nicht. Vielleicht nutzt sie gerade eine andere App.`);
+  }
+  const track = stream.getVideoTracks()[0], real = track.getSettings().facingMode || facing;
+  track.addEventListener('ended', () => { if (stream?.getVideoTracks()[0] === track) setTimeout(() => restart(), 1500); });
+  video = h('video', { autoplay: true, playsinline: true, muted: true, class: real === 'environment' ? '' : 'mirror' }); video.muted = true; video.srcObject = stream;
+  await video.play().catch(() => {});
+  for (let i = 0; i < 50 && !video.videoWidth; i++) await sleep(100);
+}
+const restart = async () => { try { await openCamera(); if (!busy) home(); } catch (e) { problem(e.message, T`Noch einmal versuchen`, restart); } };
+let lock; const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
+document.addEventListener('visibilitychange', () => { if (document.hidden || !stream) return; if (!lock || lock.released) awake(); if (stream.getVideoTracks()[0]?.readyState === 'ended') restart(); else video?.play().catch(() => {}); });
+
+/* ---------- Bild zusammensetzen ---------- */
+// 10 × 15 cm bei 300 dpi. Der Ausschnitt entspricht genau der Vorschau.
+const wide = () => innerWidth > innerHeight;
+const BAND = 150, paperSize = () => (wide() ? [1800, 1200] : [1200, 1800]);
+const slotSize = (kind) => { const [w, hh] = paperSize(), b = S.box.frame ? BAND : 0; return kind === 'collage' ? [(w - 90) / 2, (hh - 60 - (b || 30)) / 2] : S.box.frame ? [w - 60, hh - 30 - b] : [w, hh]; };
+function grab([w, hh]) {
+  const vw = video.videoWidth, vh = video.videoHeight, k = Math.max(w / vw, hh / vh), sw = w / k, sh = hh / k;
+  const c = h('canvas', { width: Math.round(w), height: Math.round(hh) });
+  const x = c.getContext('2d'); if (video.classList.contains('mirror')) { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.imageSmoothingQuality = 'high'; x.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+async function compose(kind, shots) {
+  const [w, hh] = paperSize(), c = h('canvas', { width: w, height: hh }), x = c.getContext('2d'), [sw, sh] = slotSize(kind);
+  x.fillStyle = S.box.frame ? S.event.color : '#fff'; x.fillRect(0, 0, w, hh);
+  if (kind === 'collage') shots.forEach((s, i) => x.drawImage(s, 30 + (i % 2) * (sw + 30), 30 + Math.floor(i / 2) * (sh + 30), sw, sh));
+  else x.drawImage(shots[0], S.box.frame ? 30 : 0, S.box.frame ? 30 : 0, sw, sh);
+  if (S.box.frame) {
+    const face = getComputedStyle(document.documentElement).getPropertyValue('--head');
+    const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(Date.now());
+    x.fillStyle = '#1b1f3b'; x.textBaseline = 'middle'; const mid = hh - BAND / 2 + 4;
+    x.font = '600 34px system-ui, sans-serif'; const dw = x.measureText(date).width; x.fillText(date, w - 44 - dw, mid);
+    let s = 74; const room = w - 88 - dw - 50; do { x.font = `800 ${s}px ${face}`; s -= 2; } while (x.measureText(S.event.name).width > room && s > 22);
+    x.fillText(S.event.name, 44, mid, room);
+  }
+  return c;
+}
+
+/* ---------- Hochladen im Hintergrund ---------- */
+const queue = []; let sending = false, offline = false;
+function share(blob) {
+  const j = { blob, at: Date.now() }; j.done = new Promise((r) => { j.ok = r; }); queue.push(j); send(); return j;
+}
+async function send() {
+  if (sending) return; sending = true;
+  while (queue.length) {
+    const j = queue[0]; let wait = 1500;
+    for (;;) {
+      try {
+        const up = j.up || (j.up = await api('POST', `${root}/upload`, { size: j.blob.size, caption: '', taken: j.at }));
+        const r = await fetch(`${root}/upload/${up.id}?offset=0`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: j.blob }), d = await r.json().catch(() => null);
+        if (!r.ok) { if (r.status === 404 || r.status === 409) j.up = null; throw new ApiError(r.status, d); }
+        offline = false; j.ok(d.id); break;
+      } catch (e) {
+        if (e instanceof ApiError && [401, 403, 410, 413, 415].includes(e.status)) { toast(e.message, true); j.ok(null); break; }
+        if (!offline) { offline = true; note(); }
+        await sleep(wait); wait = Math.min(wait * 1.7, 15000);
+      }
+    }
+    queue.shift(); note();
+  }
+  sending = false;
+}
+addEventListener('beforeunload', (e) => { if (queue.length) e.preventDefault(); });
+
+/* ---------- Bildschirme ---------- */
+const big = (label, ic, fn, go) => h('button', { type: 'button', class: `big1 ${go ? 'go' : ''}`, onclick: fn }, ic && icon(ic), h('span', {}, label));
+function booth(size, inside, ...side) {
+  return fill(app, h('div', { class: 'booth' }, h('div', { class: 'plate' }, h('div', { class: 'print', style: `--w:${size[0]};--h:${size[1]}` }, inside)), h('div', { class: 'panelx' }, side)));
+}
+function problem(text, label, fn) { idle = false; fill(app, h('div', { class: 'welcome' }, h('h1', {}, T`Fotobox`), h('div', { class: 'stack' }, h('p', {}, text), label && btn(label, fn, { cls: 'main wide' }), btn(T`Fotobox beenden`, leave, { cls: 'wide' })))); }
+/** Hinweise für den Gastgeber: Drucker und Verbindung */
+function note() {
+  const el = $('#note'); if (!el) return;
+  const l = [S.print.hint && T`Drucker: ${T(S.print.hint)}`, offline && T`Gerade keine Verbindung. Die Bilder werden nachgereicht.`].filter(Boolean);
+  fill(el, l.map((t) => h('div', { class: 'boxnote' }, h('p', {}, t))));
+}
+function home() {
+  const my = ++turn; busy = false; idle = true;
+  if (!S.event.uploads) return problem(S.event.phase === 'geplant' ? T`Die Fotobox öffnet, sobald die Veranstaltung beginnt.` : T`Hochladen ist gerade geschlossen. Der Gastgeber kann es in der Verwaltung öffnen.`);
+  const mode = S.box.mode;
+  booth(slotSize(mode === 'collage' ? 'collage' : 'einzel'), video,
+    h('div', { class: 'head' }, h('div', {}, h('h1', {}, S.event.name)), h('div', { class: 'row', style: 'gap:0;flex-wrap:nowrap' }, h('span', { id: 'flip' }), iconBtn('lock', T`Fotobox beenden`, leave))),
+    h('div', { id: 'note', class: 'stack' }),
+    h('div', { class: 'acts' }, mode !== 'collage' && big(T`Foto machen`, 'camera', () => shoot('einzel'), true), mode !== 'einzel' && big(T`4er-Collage`, 'grid', () => shoot('collage'), mode === 'collage')));
+  video.play().catch(() => {}); note();
+  navigator.mediaDevices.enumerateDevices().then((l) => { if (my === turn && l.filter((d) => d.kind === 'videoinput').length > 1) fill($('#flip'), iconBtn('flip', T`Kamera wechseln`, () => { store.set('cam', video.classList.contains('mirror') ? 'environment' : 'user'); restart(); })); }).catch(() => {});
+}
+async function shoot(kind) {
+  if (busy) return; busy = true; idle = false; const my = ++turn;
+  if (!video.videoWidth) { busy = false; return restart(); }
+  const size = slotSize(kind), n = kind === 'collage' ? 4 : 1, shots = [];
+  const count = h('div', { class: 'cdown', 'aria-live': 'assertive' }), strip = h('div', { class: 'shots' }), step = h('h1');
+  booth(size, [video, strip, count], h('div', { class: 'stack' }, step, h('p', {}, T`Schaut in die Kamera!`)), h('div', { class: 'acts' }, big(T`Abbrechen`, 'close', home)));
+  video.play().catch(() => {});
+  for (let i = 0; i < n; i++) {
+    step.textContent = n > 1 ? T`Bild ${i + 1} von ${n}` : T`Gleich geht’s los`;
+    for (let s = i ? Math.min(S.box.secs, 3) : S.box.secs; s > 0; s--) { fill(count, h('b', {}, s)); await sleep(1000); if (my !== turn) return; }
+    fill(count); const c = grab(size); shots.push(c);
+    const f = h('div', { class: 'flash' }); document.body.append(f); setTimeout(() => f.remove(), 700);
+    if (n > 1) { strip.append(small(c)); await sleep(900); if (my !== turn) return; }
+  }
+  const pic = await compose(kind, shots); if (my !== turn) return;
+  review(pic, kind);
+}
+const small = (c) => { const s = h('canvas', { width: 240, height: Math.round(240 * c.height / c.width) }); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); return s; };
+/** Läuft die Zeit ab, geht es von allein weiter, damit die Box für die Nächsten frei wird */
+function timer(secs, fn) { const my = turn; setTimeout(() => { if (my === turn) fn(); }, secs * 1000); return h('div', { class: 'bar1', style: `--t:${secs}s` }, h('i')); }
+function review(pic, kind) {
+  ++turn;
+  const can = S.print.on && S.print.left > 0, auto = can && S.box.print === 'auto', manual = can && !auto;
+  let used = false; const keep = (print) => async () => { if (used) return; used = true; const blob = await new Promise((r) => { pic.toBlob(r, 'image/jpeg', 0.93); }); done(pic, share(blob), print, auto); };
+  booth([pic.width, pic.height], pic, h('div', { class: 'stack' }, h('h1', {}, T`Gefällt es euch?`), S.print.on && !can && h('p', {}, T`Das Fotopapier für heute ist aufgebraucht.`)),
+    h('div', { class: 'acts' }, manual && big(T`Drucken`, 'printer', keep(true), true), big(auto ? T`Behalten und drucken` : T`Behalten`, auto ? 'printer' : 'check', keep(false), !manual), big(T`Nochmal`, 'flip', () => { busy = false; shoot(kind); })), timer(25, keep(false)));
+}
+async function done(pic, job, print, auto) {
+  const my = ++turn, take = h('div', { class: 'take' }, h('p', {}, T`Dein Bild wird geteilt …`)), state = h('p', {}, T`Es erscheint gleich in der Galerie.`);
+  busy = false;
+  booth([pic.width, pic.height], pic, h('div', { class: 'stack' }, h('h1', {}, print || auto ? T`Wird gedruckt` : T`Gespeichert`), state, h('div', { id: 'note', class: 'stack' })), take, h('div', { class: 'acts' }, big(T`Fertig`, 'check', home, true)), timer(25, home));
+  note();
+  const id = await job.done;
+  if (id && print) { try { S.print = await api('POST', `${root}/box/print`, { id }); } catch (e) { if (my === turn) state.textContent = e.message; else toast(e.message, true); } }
+  if (my !== turn) return;
+  if (!id) { take.remove(); state.textContent = T`Das Bild konnte nicht geteilt werden.`; return; }
+  if (S.event.moderation) { take.remove(); state.textContent = T`Der Gastgeber gibt es noch frei, dann ist es in der Galerie.`; return; }
+  const q = await api('GET', `${root}/box/qr/${id}`).catch(() => null);
+  if (q?.held && my === turn) { take.remove(); state.textContent = T`Der Gastgeber gibt es noch frei, dann ist es in der Galerie.`; return; }
+  if (q && my === turn) fill(take, h('img', { src: q.qr, alt: '' }), h('p', {}, T`Scannen und aufs Handy mitnehmen`)); else take.remove();
+}
+function leave() {
+  const p = h('input', { required: true, maxlength: 7, inputmode: 'numeric', autocomplete: 'off', class: 'pinf' });
+  const d = sheet(T`Fotobox beenden`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); if (queue.length) throw new Error(T`Es werden noch Bilder hochgeladen. Bitte kurz warten.`); try { await api('POST', `${root}/box/exit`, { pin: p.value }); } catch (x) { p.value = ''; throw x; } store.set('code', null); if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); location.href = '/box'; }) }, h('label', { class: 'f' }, T`PIN der Fotobox`, p), btn(T`Beenden`, null, { type: 'submit', cls: 'main wide' })));
+  setTimeout(() => d.close(), 30000);
+}
+
+/* ---------- Start ---------- */
+const load = async () => { S = await api('GET', `${root}/box`); setLook(S.event); document.title = T`Fotobox: ${S.event.name}`; };
+async function start() {
+  if (document.documentElement.requestFullscreen && !navigator.standalone) document.documentElement.requestFullscreen().catch(() => {});
+  awake();
+  await restart();
+}
+async function boot() {
+  if (!code) { const c = store.get('code'); if (c) { try { await api('GET', `/api/e/${c}/box`); location.replace(`/e/${c}/box`); return; } catch (e) { if (!e.status) { setTimeout(boot, 4000); } } } return login(); }
+  try { await load(); } catch (e) { if ([401, 404].includes(e.status)) { location.replace(`/box?code=${encodeURIComponent(code)}`); return; } problem(e.message, T`Noch einmal versuchen`, () => location.reload()); return; }
+  store.set('code', code);
+  fill(app, h('div', { class: 'welcome' }, h('div', { class: 'stack' }, h('h1', {}, T`Fotobox`), h('p', {}, S.event.name)), h('div', { class: 'stack' }, h('p', {}, T`Stell das Tablet quer auf Augenhöhe und schließ es ans Ladekabel an. Beim Start fragt der Browser einmal nach der Kamera.`), btn(T`Fotobox starten`, attempt(start), { ic: 'camera', cls: 'main wide' }))));
+  const again = async () => { try { const was = JSON.stringify([S.event, S.box]); await load(); if (idle && was !== JSON.stringify([S.event, S.box])) home(); else note(); } catch (e) { if (e.status === 401) location.replace(`/box?code=${encodeURIComponent(code)}`); } };
+  live(`${root}/box/live`, { box(b) { S.box = b.box; S.print = b.print; if (idle) home(); }, druck(p) { S.print = p; note(); }, event: again, raus: again }, again);
+  setInterval(again, 60000); // falls die Live-Verbindung unbemerkt weg ist
+  let r; addEventListener('resize', () => { clearTimeout(r); r = setTimeout(() => { if (idle) home(); }, 250); });
+}
+boot();

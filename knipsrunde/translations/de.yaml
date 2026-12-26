@@ -1,0 +1,18 @@
+configuration:
+  adresse:
+    name: Öffentliche Adresse
+    description: "Adresse, unter der Gäste die App von unterwegs erreichen, zum Beispiel https://knipsrunde.example.org. Leer lassen, wenn sie nur im Heimnetz läuft."
+  max_upload_mb:
+    name: Größte Datei in MB
+    description: Größere Fotos und Videos werden abgelehnt.
+  min_frei_gb:
+    name: Freizuhaltender Speicher in GB
+    description: Bleibt weniger frei, nimmt die Knipsrunde keine neuen Bilder an.
+  karten_url:
+    name: Kartendienst
+    description: "Vorlage mit {z}, {x} und {y}. Leer nutzt OpenStreetMap, „aus“ zeigt nur die gezeichnete Karte."
+  karten_hinweis:
+    name: Quellenangabe der Karte
+    description: Pflicht, wenn ein eigener Kartendienst eingetragen ist.
+network:
+  8080/tcp: Knipsrunde

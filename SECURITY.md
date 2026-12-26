@@ -1,0 +1,21 @@
+# Sicherheit
+
+**Bitte melde Sicherheitslücken nicht als öffentliches Issue.** Nutze stattdessen auf GitHub im Reiter „Security“ den Knopf „Report a vulnerability“: https://github.com/fol83/knipsrunde/security
+
+Beschreibe kurz, was passiert und wie man es nachstellt. Die Knipsrunde ist ein Freizeitprojekt, eine feste Antwortzeit kann ich nicht zusagen. Unterstützt wird nur die neueste Version.
+
+## Was die App schützt
+
+- Bilder werden nur an Gäste der Veranstaltung, ihre Admins und verbundene Fernseher ausgeliefert. Für AirPlay und Downloads gibt es Adressen mit einer Unterschrift, die höchstens zwei Tage gilt, beim QR-Code der Fotobox sieben Tage. Wer eine solche Adresse weitergibt, gibt das Bild so lange weiter.
+- Das erste Passwort lässt sich nur im Heimnetz festlegen. Falsche Anmeldungen werden gebremst, Passkeys sind möglich.
+- Heruntergeladene Bilder aus der Galerie enthalten keine Standorte. Originale bekommen nur Admins und wer sie hochgeladen hat.
+
+## Was du selbst tun musst
+
+- Von außen nur über https erreichbar machen (Tunnel oder Reverse Proxy), nie Port 8430 direkt freigeben
+- Updates einspielen und den Datenordner sichern
+- Bedenken: Wer den Einladungslink hat, kommt hinein, solange du kein Codewort setzt. Die Altersfreigabe ist eine Selbstauskunft, und der Bilderfilter erkennt nicht alles.
+
+---
+
+*English: Please report vulnerabilities privately through the “Security” tab, not as a public issue. This is a spare-time project; only the latest version is supported.*

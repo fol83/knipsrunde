@@ -1,0 +1,5 @@
+geo.js: d3-geo 3 und topojson-client 3, ISC-Lizenz, Copyright Mike Bostock
+leaflet.js, leaflet.css: Leaflet, BSD-2-Clause, Copyright Volodymyr Agafonkin
+welt.json: world-atlas 2, ISC-Lizenz, Daten von Natural Earth (gemeinfrei)
+server/welt/orte.txt.gz: Ortsnamen aus GeoNames (geonames.org), CC BY 4.0, gekürzt
+Kartenkacheln: OpenStreetMap-Mitwirkende, ODbL

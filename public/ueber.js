@@ -1,0 +1,6 @@
+// Lizenzseite: Version, Quellcode und die Texte der verwendeten Bausteine
+const $ = (id) => document.getElementById(id), text = (u) => fetch(u).then((r) => (r.ok ? r.text() : ''));
+const a = await (await fetch('/api/ueber')).json();
+$('v').textContent = `Version ${a.version}. Freie Software unter der GNU AGPL-3.0, ohne Gewähr. / Free software under the GNU AGPL-3.0, without warranty.`;
+for (const [name, href] of [['Quellcode / Source code', a.source]]) if (href) { const x = document.createElement('a'); x.className = 'btn'; x.href = href; x.textContent = name; $('l').append(x); }
+$('a').textContent = await text('/lizenz/AGPL-3.0.txt'); $('d').textContent = await text('/lizenz/DRITTE.txt');

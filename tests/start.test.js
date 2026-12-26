@@ -1,0 +1,49 @@
+// Schneller Rauchtest ohne Browser: npm test
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import sharp from 'sharp';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'knipsrunde-')), PORT = 8497, U = `http://localhost:${PORT}`;
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+let srv, boss, eid, code, guest, pic;
+const call = async (method, url, { cookie, body } = {}) => {
+  const r = await fetch(U + url, { method, headers: { ...(cookie ? { cookie } : {}), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  const text = await r.text(); let json = {}; try { json = JSON.parse(text); } catch { /* Datei */ }
+  return { status: r.status, json, cookie: r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') };
+};
+
+before(async () => {
+  srv = spawn('node', ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, DATA_DIR: dir, PORT, MIN_FREE_GB: 0.1, KARTEN_URL: 'aus' }, stdio: 'inherit' });
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`${U}/api/health`)).ok) return; } catch { /* startet noch */ } await wait(250); }
+  throw new Error('Der Server startet nicht.');
+});
+after(() => { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+
+test('Passwort festlegen und Veranstaltung anlegen', async () => {
+  const r = await call('POST', '/api/admin/setup', { body: { password: 'nur-fuer-den-test' } });
+  assert.equal(r.status, 200); boss = r.cookie;
+  assert.equal((await call('GET', '/api/admin/events')).status, 401);
+  const now = Date.now(), e = await call('POST', '/api/admin/events', { cookie: boss, body: { name: 'Testfest', starts: now - 36e5, ends: now + 36e5 } });
+  eid = e.json.id; code = (await call('GET', `/api/admin/events/${eid}`, { cookie: boss })).json.event.code;
+});
+test('Gast macht mit und lädt ein Foto hoch', async () => {
+  const j = await call('POST', `/api/e/${code}/join`, { body: { name: 'Mia' } });
+  assert.equal(j.status, 200); guest = j.cookie;
+  const raw = Buffer.from(Uint8Array.from({ length: 640 * 480 * 3 }, (_, i) => (i * 7919) % 251)), file = await sharp(raw, { raw: { width: 640, height: 480, channels: 3 } }).jpeg().toBuffer();
+  const u = await call('POST', `/api/e/${code}/upload`, { cookie: guest, body: { size: file.length, taken: Date.now() } });
+  const p = await fetch(`${U}/api/e/${code}/upload/${u.json.id}?offset=0`, { method: 'PUT', headers: { cookie: guest }, body: file });
+  assert.equal(p.status, 200);
+  for (let i = 0; i < 120 && pic?.st !== 'ready'; i++) { await wait(500); [pic] = (await call('GET', `/api/admin/events/${eid}`, { cookie: boss })).json.media; }
+  assert.equal(pic.st, 'ready');
+});
+test('Bilder bekommt nur, wer dazugehört', async () => {
+  const url = `/m/${pic.id}/thumb`;
+  assert.equal((await call('GET', url)).status, 404);
+  assert.equal((await call('GET', url, { cookie: guest })).status, 200);
+  assert.equal((await call('GET', `${url}?s=${pic.s}`)).status, 200);
+  assert.equal((await call('GET', `/m/${pic.id}/orig?s=${pic.s}`)).status, 404);
+});

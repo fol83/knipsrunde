@@ -1,0 +1,21 @@
+{
+  "name": "knipsrunde",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/start.test.js"
+  },
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  },
+  "license": "AGPL-3.0-only",
+  "description": "Gemeinsame Foto-Galerie für Feiern und Reisen, selbst gehostet"
+}

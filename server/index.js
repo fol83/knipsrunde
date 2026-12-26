@@ -1,0 +1,1310 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import QRCode from 'qrcode';
+import { ZipArchive } from 'archiver';
+import { ADMIN_PASSWORD, DATA, INTERN, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP } from './config.js';
+import { all, db, get, patch, run } from './db.js';
+import { kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
+import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, tidy } from './archive.js';
+import { bestOf, twin } from './aehnlich.js';
+import { backfill, enqueue, fileOf, hashFile, invitePhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, working } from './media.js';
+import { LEVELS, check, held, setFlag } from './filter.js';
+import { renderFilm } from './film.js';
+import { enqueuePrint, printBuffer, printed, printerConfig, printerHint, printList, savePrinter, setOnPrint, work } from './druck.js';
+import { probePrinter, trouble } from './ipp.js';
+import { takenAt } from './taken.js';
+import { backfillGeo, dayOf, dayPlaces, findTown, km, locate, notes, place, setGeo, tile } from './reise.js';
+import { ABOUT, CREDIT, MAPS } from './info.js';
+import { RP, challenge, register, verify } from './passkey.js';
+
+const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public');
+export const COLORS = { gelb: '#FFCB1F', koralle: '#FF8A73', minze: '#5BDDB0', himmel: '#7CC4FF', flieder: '#C4AEFF', rose: '#FFABCB' };
+// Jeder Anlass hat ein Motiv in public/motiv, der Dateiname ist sein Schlüssel
+export const LOOKS = fs.readdirSync(path.join(PUB, 'motiv')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4));
+const DAY = 86400e3;
+const SLIDES = {
+  duration: 7, transition: 'fade', order: 'mix', layout: 'auto', names: true, captions: true, qr: true,
+  videos: true, videoMax: 20, sound: false, onlyFav: false, challenges: true, ranking: true, every: 8,
+};
+const ENUMS = { transition: ['fade', 'slide', 'zoom', 'none'], order: ['mix', 'new', 'time'], layout: ['auto', 'single', 'wall'] };
+
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const token = () => crypto.randomBytes(18).toString('base64url');
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Kurzlebige Unterschrift für Adressen, die ohne Cookie auskommen müssen: AirPlay, Download aus der installierten App, QR-Code der Fotobox
+let signKey; const mac = (id, day) => crypto.createHmac('sha256', (signKey ??= kv('sign') || (setKv('sign', crypto.randomBytes(32).toString('hex')), kv('sign')))).update(`${id}.${day}`).digest('base64url').slice(0, 22);
+const sign = (id, days = 2) => { const d = Math.floor(Date.now() / 86400e3) + days; return `${d.toString(36)}.${mac(id, d)}`; };
+const signed = (id, s) => { const [d, m] = String(s || '').split('.'), day = parseInt(d, 36); return Boolean(m && day >= Math.floor(Date.now() / 86400e3) && crypto.timingSafeEqual(Buffer.from(sha(m)), Buffer.from(sha(mac(id, day))))); };
+const code = (n) => Array.from({ length: n }, () => ABC[crypto.randomInt(ABC.length)]).join('');
+const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, max);
+const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : def);
+class Err extends Error { constructor(status, msg, extra) { super(msg); this.status = status; this.extra = extra; } }
+
+const SECURE = PUBLIC_URL.startsWith('https://') ? new URL(PUBLIC_URL) : null;
+const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  });
+  if (SECURE && req.get('host') === SECURE.host) res.set('Strict-Transport-Security', 'max-age=15552000');
+  // Schreibzugriffe nur von der eigenen Seite
+  if (!['GET', 'HEAD'].includes(req.method) && ['cross-site', 'same-site'].includes(req.get('sec-fetch-site'))) return next(new Err(403, 'Nicht erlaubt'));
+  next();
+});
+app.use(express.json({ limit: '200kb' }));
+
+/* ---------- Cookies und Anmeldung ---------- */
+const cookies = (req) => (req.cookieJar ??= Object.fromEntries((req.headers.cookie || '').split(/;\s*/).filter(Boolean).map((c) => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)]; })));
+const setCookie = (req, res, name, value, days) => res.append('Set-Cookie', `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.round(days * 86400)}${req.get('x-forwarded-proto') === 'https' ? '; Secure' : ''}`);
+const HOUR = 3600e3, STAY = 60 * DAY;
+const session = (req) => {
+  if (req.sess !== undefined) return req.sess;
+  const t = cookies(req).kr_admin, s = t ? get('SELECT rowid id, * FROM sessions WHERE hash = ? AND expires > ?', sha(t), Date.now()) : null;
+  // Wer die Verwaltung nutzt, bleibt angemeldet
+  if (s && s.seen < Date.now() - HOUR) run('UPDATE sessions SET seen = ?, expires = ? WHERE hash = ?', Date.now(), Date.now() + STAY, s.hash);
+  return (req.sess = s || null);
+};
+const isAdmin = (req) => Boolean(session(req));
+const admin = (req, _res, next) => next(isAdmin(req) ? undefined : new Err(401, 'Bitte anmelden'));
+/* Zwei Ebenen: Die Hauptverwaltung (Nummer 0) darf alles. Ein Veranstaltungs-Admin sieht nur seine Veranstaltungen. */
+const adminId = (req) => session(req)?.admin ?? null;
+const isBoss = (req) => adminId(req) === 0;
+const boss = (req, _res, next) => next(isBoss(req) ? undefined : new Err(403, 'Das darf nur die Hauptverwaltung.'));
+const mayEvent = (req, evId) => isBoss(req) || Boolean(adminId(req) && get('SELECT 1 x FROM event_admins WHERE event_id = ? AND admin_id = ?', evId, adminId(req)));
+
+const kv = (k) => get('SELECT v FROM kv WHERE k = ?', k)?.v;
+const setKv = (k, v) => (v ? run('INSERT INTO kv VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, v) : run('DELETE FROM kv WHERE k = ?', k));
+const storedPw = () => kv('admin');
+const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
+const same = (a, b) => crypto.timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)));
+const matches = (pw, stored) => same(hashPw(pw, stored.split(':')[0]), stored);
+const checkPw = (pw) => (ADMIN_PASSWORD ? same(pw, ADMIN_PASSWORD) : storedPw() ? same(hashPw(pw, storedPw().split(':')[0]), storedPw()) : false);
+const plainMail = (x) => str(x, 200).toLowerCase();
+const goodPw = (x) => { const pw = String(x || ''); if (pw.length < 8) throw new Err(400, 'Mindestens 8 Zeichen, bitte.'); if (pw.length > 200) throw new Err(400, 'Höchstens 200 Zeichen, bitte.'); return pw; };
+const passkeys = (id) => get('SELECT COUNT(*) n FROM passkeys WHERE admin = ?', id).n;
+const anyPasskey = () => Boolean(get('SELECT 1 x FROM passkeys LIMIT 1')), anyAdmin = () => Boolean(get('SELECT 1 x FROM admins LIMIT 1'));
+/** Passwort vergessen: Wer an den Ordner data kommt, legt dort neues-passwort.txt mit dem neuen Passwort ab. */
+function rescue() {
+  const f = path.join(DATA, 'neues-passwort.txt');
+  let pw; try { pw = fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim(); } catch { return; }
+  if (!pw) return;
+  if (pw.length < 8) { console.error('neues-passwort.txt: Das Passwort braucht mindestens 8 Zeichen.'); return; }
+  try { fs.writeFileSync(f, ''); fs.rmSync(f); } catch (e) { console.error('neues-passwort.txt lässt sich nicht löschen und wird deshalb nicht verwendet:', e.message); return; }
+  setKv('admin', hashPw(pw)); setKv('email', null); setKv('only_passkey', null);
+  run('DELETE FROM sessions WHERE admin = 0');
+  console.log('Das Passwort der Verwaltung wurde über neues-passwort.txt zurückgesetzt.');
+}
+// Ersteinrichtung nur direkt aus dem Heimnetz, nie über einen Tunnel oder Reverse Proxy
+const isLocal = (req) => !req.get('x-forwarded-for') && !req.get('cf-connecting-ip') && !req.get('forwarded')
+  && /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd]|^fe80/i.test(req.socket.remoteAddress || '');
+
+const tries = new Map();
+function limit(key, max, ms) {
+  const now = Date.now(), t = (tries.get(key) || []).filter((x) => x > now - ms);
+  if (t.length >= max) throw new Err(429, 'Zu viele Versuche. Bitte kurz warten.');
+  t.push(now); tries.set(key, t);
+}
+// Zählt nur Fehlversuche, denn im selben WLAN teilen sich alle Gäste eine Adresse
+function failing(key, max, ms, wrong) {
+  if ((tries.get(key) || []).filter((x) => x > Date.now() - ms).length >= max) throw new Err(429, 'Zu viele Versuche. Bitte warte ein paar Minuten.');
+  if (wrong) limit(key, max, ms);
+}
+const plainWord = (s) => String(s ?? '').normalize('NFKC').toLocaleLowerCase('de').replace(/\s+/g, '');
+setInterval(() => tries.clear(), 3600e3).unref();
+/** Kurzer Gerätename aus der Browserkennung, z. B. „Safari, iPhone“ */
+function device(ua = '') {
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+  const o = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux|CrOS/.test(ua) ? 'Linux' : '';
+  return [b, o].filter(Boolean).join(', ');
+}
+function login(req, res, who) {
+  if (!Number.isInteger(who)) throw new Error('Anmeldung ohne Konto');
+  const t = token(), now = Date.now();
+  run('DELETE FROM sessions WHERE expires < ?', now);
+  if (cookies(req).kr_admin) run('DELETE FROM sessions WHERE hash = ?', sha(cookies(req).kr_admin));
+  run('INSERT INTO sessions (hash, expires, created, seen, fresh, agent, admin) VALUES (?, ?, ?, ?, ?, ?, ?)', sha(t), now + STAY, now, now, now, device(req.get('user-agent')), who);
+  setCookie(req, res, 'kr_admin', t, 60);
+  res.json({ ok: true });
+}
+const atHome = (req) => Boolean(RP && req.get('host') === RP.host); // Passkeys gehen nur unter der öffentlichen Adresse
+const guardTries = (req) => {
+  limit(`login:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 10, 5 * 60e3);
+  limit('login', 100, 5 * 60e3);
+};
+function passwordOk(req) {
+  rescue();
+  const pw = String(req.body?.password || '').slice(0, 1000), given = plainMail(req.body?.email), mail = kv('email');
+  const a = given && given !== mail ? get('SELECT id, pw FROM admins WHERE email = ?', given) : null;
+  // Immer genau eine Prüfung, damit die Antwortzeit nicht verrät, welche E-Mail es gibt
+  const ok = a ? matches(pw, a.pw) : checkPw(pw);
+  if (a && ok) return a.id;
+  if (kv('only_passkey') && !isLocal(req)) throw new Err(403, 'Über diese Adresse geht die Anmeldung nur mit Passkey.');
+  if (a || !ok || (mail ? !same(given, mail) : given && anyAdmin())) throw new Err(401, mail || anyAdmin() ? 'E-Mail oder Passwort stimmt nicht.' : 'Das Passwort stimmt nicht.');
+  return 0;
+}
+function passkeyOk(req) {
+  const p = atHome(req) && get('SELECT * FROM passkeys WHERE id = ?', String(req.body?.id || '')), n = p ? verify(req.body, p) : null;
+  if (n === null) throw new Err(401, 'Dieser Passkey passt nicht. Versuch es noch einmal oder nimm dein Passwort.');
+  run('UPDATE passkeys SET count = ?, used = ? WHERE id = ?', n, Date.now(), p.id);
+  return p.admin;
+}
+app.get('/api/admin/me', (req, res) => {
+  if (isAdmin(req)) setCookie(req, res, 'kr_admin', cookies(req).kr_admin, 60); // bei jedem Besuch verlängern
+  res.json({
+  in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req),
+  email: Boolean(kv('email')) || anyAdmin(), blank: !kv('email'), passkey: atHome(req) && anyPasskey(), only: Boolean(kv('only_passkey')) && !isLocal(req) && !anyAdmin(),
+  });
+});
+app.post('/api/admin/setup', (req, res) => {
+  if (ADMIN_PASSWORD || storedPw()) throw new Err(409, 'Das Passwort ist schon festgelegt.');
+  if (!isLocal(req)) throw new Err(403, 'Die Einrichtung geht nur direkt aus dem Heimnetz.');
+  const pw = goodPw(req.body?.password), mail = mailOf(req.body?.email);
+  setKv('admin', hashPw(pw)); setKv('email', mail);
+  login(req, res, 0);
+});
+app.post('/api/admin/login', (req, res) => { guardTries(req); login(req, res, passwordOk(req)); });
+app.get('/api/admin/passkey', (req, res) => {
+  if (!atHome(req)) throw new Err(400, 'Passkeys gehen nur über die öffentliche https-Adresse.');
+  limit(`pk:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 60, 5 * 60e3);
+  res.set('Cache-Control', 'no-store').json({ challenge: challenge('login'), rpId: RP.id });
+});
+app.post('/api/admin/passkey', (req, res) => { limit(`pk:${req.get('cf-connecting-ip') || req.socket.remoteAddress}`, 60, 5 * 60e3); login(req, res, passkeyOk(req)); });
+app.post('/api/admin/logout', admin, (req, res) => {
+  run('DELETE FROM sessions WHERE hash = ?', sha(cookies(req).kr_admin));
+  setCookie(req, res, 'kr_admin', '', 0);
+  res.json({ ok: true });
+});
+
+/* ---------- Konto ---------- */
+app.use('/api/admin/konto', admin);
+const mailOf = (x) => { const m = plainMail(x); if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.'); return m; };
+// Heikle Änderungen nur kurz nach einer Anmeldung oder Bestätigung, falls jemand ein offenes Gerät in die Hand bekommt
+const fresh = (req, _res, next) => next(session(req).fresh > Date.now() - 10 * 60e3 ? undefined : new Err(403, 'Bitte bestätige kurz, dass du es bist.', { confirm: true }));
+rescue();
+const me = (req) => (isBoss(req) ? null : get('SELECT * FROM admins WHERE id = ?', adminId(req)));
+app.get('/api/admin/konto', (req, res) => res.set('Cache-Control', 'no-store').json({
+  boss: isBoss(req), name: me(req)?.name || null, email: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
+  passkeys: all('SELECT id, name, created, used FROM passkeys WHERE admin = ? ORDER BY created', adminId(req)),
+  devices: all('SELECT rowid id, agent, created, seen, hash FROM sessions WHERE admin = ? AND expires > ? ORDER BY seen DESC', adminId(req), Date.now()).map(({ hash, ...s }) => ({ ...s, me: hash === session(req).hash })),
+}));
+app.post('/api/admin/konto/confirm', (req, res) => {
+  limit(`confirm:${session(req).id}`, 10, 5 * 60e3);
+  const pw = String(req.body?.password || '').slice(0, 1000);
+  if (req.body?.signature) { if (passkeyOk(req) !== adminId(req)) throw new Err(400, 'Dieser Passkey gehört zu einem anderen Konto.'); }
+  else if (!(isBoss(req) ? checkPw(pw) : matches(pw, me(req).pw))) throw new Err(400, 'Das Passwort stimmt nicht.');
+  run('UPDATE sessions SET fresh = ? WHERE hash = ?', Date.now(), session(req).hash);
+  res.json({ ok: true });
+});
+/** Jede E-Mail gehört zu genau einem Konto */
+const freeMail = (mail, id) => { if (mail && ((id !== 0 && mail === kv('email')) || get('SELECT 1 x FROM admins WHERE email = ? AND id != ?', mail, id))) throw new Err(409, 'Diese E-Mail-Adresse wird schon benutzt.'); return mail; };
+app.put('/api/admin/konto/email', fresh, (req, res) => {
+  const mail = freeMail(mailOf(req.body?.email), adminId(req));
+  if (isBoss(req)) setKv('email', mail);
+  else { if (!mail) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.'); run('UPDATE admins SET email = ? WHERE id = ?', mail, adminId(req)); }
+  res.json({ ok: true });
+});
+app.put('/api/admin/konto/password', fresh, (req, res) => {
+  if (isBoss(req) && ADMIN_PASSWORD) throw new Err(409, 'Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.');
+  const pw = hashPw(goodPw(req.body?.password));
+  if (isBoss(req)) setKv('admin', pw); else run('UPDATE admins SET pw = ? WHERE id = ?', pw, adminId(req));
+  run('DELETE FROM sessions WHERE admin = ? AND hash != ?', adminId(req), session(req).hash);
+  recheck();
+  res.json({ ok: true });
+});
+/** Live-Verbindungen neu aufbauen lassen; abgemeldete Geräte kommen dabei nicht mehr herein */
+const recheck = () => all('SELECT id FROM events').forEach((e) => throwOut(e.id));
+// Offene Fenster prüfen daraufhin selbst, ob sie noch dürfen
+const throwOut = (id) => { send(id, 'raus', {}, (c) => c.role === 'admin'); kick(id, (c) => c.role === 'admin'); };
+app.put('/api/admin/konto/only', boss, fresh, (req, res) => {
+  if (req.body?.on && !passkeys(0)) throw new Err(400, 'Lege zuerst einen Passkey an.');
+  setKv('only_passkey', req.body?.on ? '1' : null);
+  res.json({ ok: true });
+});
+app.post('/api/admin/konto/passkeys/start', fresh, (req, res) => {
+  if (!atHome(req)) throw new Err(400, 'Passkeys gehen nur über die öffentliche https-Adresse.');
+  if (passkeys(adminId(req)) >= 20) throw new Err(400, 'Mehr als 20 Passkeys gehen nicht. Lösche zuerst einen alten.');
+  if (!kv('uid')) setKv('uid', crypto.randomBytes(16).toString('base64url'));
+  const a = me(req), mail = a ? a.email : kv('email');
+  res.json({ challenge: challenge('neu'), rp: { id: RP.id, name: 'Knipsrunde' }, user: { id: a ? a.uid : kv('uid'), name: mail || 'Verwaltung', displayName: a?.name || mail || 'Knipsrunde Verwaltung' }, exclude: all('SELECT id FROM passkeys WHERE admin = ?', adminId(req)).map((p) => p.id) });
+});
+app.post('/api/admin/konto/passkeys', fresh, (req, res) => {
+  const p = atHome(req) ? register(req.body) : null;
+  if (!p) throw new Err(400, 'Der Passkey konnte nicht angelegt werden. Versuch es noch einmal.');
+  if (get('SELECT 1 x FROM passkeys WHERE id = ?', p.id)) throw new Err(409, 'Diesen Passkey gibt es schon.');
+  run('INSERT INTO passkeys (id, key, alg, count, name, created, admin) VALUES (?, ?, ?, ?, ?, ?, ?)', p.id, p.key, p.alg, p.count, str(req.body.name, 40) || device(req.get('user-agent')), Date.now(), adminId(req));
+  res.json({ ok: true });
+});
+app.patch('/api/admin/konto/passkeys/:pid', (req, res) => { const n = str(req.body?.name, 40); if (n) run('UPDATE passkeys SET name = ? WHERE id = ? AND admin = ?', n, req.params.pid, adminId(req)); res.json({ ok: true }); });
+app.delete('/api/admin/konto/passkeys/:pid', fresh, (req, res) => {
+  run('DELETE FROM passkeys WHERE id = ? AND admin = ?', req.params.pid, adminId(req));
+  if (!passkeys(0)) setKv('only_passkey', null);
+  res.json({ ok: true });
+});
+app.delete('/api/admin/konto/devices/:did', (req, res) => {
+  if (req.params.did === 'andere') run('DELETE FROM sessions WHERE admin = ? AND hash != ?', adminId(req), session(req).hash);
+  else run('DELETE FROM sessions WHERE rowid = ? AND admin = ? AND hash != ?', Number(req.params.did) || 0, adminId(req), session(req).hash);
+  recheck();
+  res.json({ ok: true });
+});
+
+/* ---------- Ansichten der Daten ---------- */
+const settingsOf = (ev) => ({ ...SLIDES, ...JSON.parse(ev.settings) });
+const phase = (ev, now = Date.now()) => (now < ev.starts ? 'geplant' : now <= ev.ends ? 'laeuft' : 'vorbei');
+const uploadsOpen = (ev, now = Date.now()) => ev.uploads === 'open' || (ev.uploads === 'auto' && now >= ev.starts - 12 * 3600e3 && now <= ev.ends + ev.upload_days * DAY);
+const expired = (ev) => Boolean(ev.gallery_until && Date.now() > ev.gallery_until);
+const base = (req) => PUBLIC_URL || `${req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
+const filmUrl = (ev) => { const { id } = JSON.parse(ev.film); return `/film/${id}.mp4?s=${sign(id)}`; };
+const publicEvent = (ev) => ({
+  code: ev.code, name: ev.name, place: ev.place, welcome: ev.welcome, color: COLORS[ev.color] || COLORS.gelb, icon: ev.color, look: ev.look,
+  starts: ev.starts, ends: ev.ends, phase: phase(ev), uploads: uploadsOpen(ev), download: Boolean(ev.download),
+  moderation: Boolean(ev.moderation), gallery_until: ev.gallery_until, age: ev.age, stack: Boolean(ev.stack), trip: Boolean(ev.trip),
+  film: ev.film_public && ev.film ? filmUrl(ev) : null, purge_at: ev.purge_at,
+});
+const adminEvent = (ev) => ({
+  ...ev, box: undefined, settings: settingsOf(ev), invite: ev.invite ? JSON.parse(ev.invite) : null, film: ev.film ? { ...JSON.parse(ev.film), url: filmUrl(ev) } : null, phase: phase(ev), open: uploadsOpen(ev),
+  hex: COLORS[ev.color] || COLORS.gelb, tvs: tvCount(ev.id), boxes: boxCount(ev.id), boxPrint: (boxOf(ev) || BOX).print, printer: Boolean(printerConfig()), rendering: films.get(ev.id) ?? null,
+});
+const MEDIA = `SELECT m.*, g.name, (SELECT trip FROM events WHERE id = m.event_id) trip, (SELECT COUNT(*) FROM hearts h WHERE h.media_id = m.id) hearts FROM media m JOIN guests g ON g.id = m.guest_id`;
+const view = (m) => ({
+  id: m.id, s: sign(m.id), g: m.guest_id, name: m.name, type: m.type, w: m.w, h: m.h, dur: m.dur, cap: m.caption, ch: m.challenge_id,
+  at: m.taken, created: m.created, hearts: m.hearts, fav: Boolean(m.fav), st: m.status, ok: Boolean(m.approved), hid: Boolean(m.hidden), size: m.size, adult: Boolean(m.adult),
+  grp: m.grp && m.grp !== '-' ? m.grp : null, blur: m.blur ?? 1, soft: m.flag === 5 && !m.approved,
+  // Aufnahmeorte erfahren die Gäste nur bei einer Reise
+  ...(m.trip ? { day: m.day, geo: m.lat === null ? null : { lat: m.lat, lon: m.lon, name: m.town, cc: m.cc } } : {}),
+});
+// Gäste sehen nur „wartet auf Freigabe“, den Grund erfährt allein die Verwaltung
+const adminView = (m) => ({ ...view(m), sus: held(m) ? m.flag : 0 });
+const open18 = (m) => m.status === 'ready' && m.approved && !m.hidden;
+// Für alle sichtbar. Bilder ab 18 sehen nur Gäste, die ihr Alter bestätigt haben, nie Fernseher, Film oder Fotobox.
+const visible = (m) => open18(m) && !m.adult;
+const seenBy = (m, g) => visible(m) || (open18(m) && g?.age >= 18);
+const grownUp = (id) => get('SELECT age FROM guests WHERE id = ?', id)?.age >= 18;
+const PUBLIC = "m.event_id = ? AND m.status = 'ready' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 0";
+const PUBLIC18 = PUBLIC.replace(' AND m.adult = 0', '');
+const chView = (c) => ({ id: c.id, title: c.title, info: c.info, points: c.points, state: c.ends && c.state === 'active' && c.ends < Date.now() ? 'closed' : c.state, ends: c.ends, sort: c.sort });
+const challenges = (ev, forAdmin) => all('SELECT * FROM challenges WHERE event_id = ? ORDER BY sort, id', ev.id).map(chView)
+  .filter((c) => forAdmin || (c.state !== 'draft' && phase(ev) !== 'geplant'));
+function ranking(evId) {
+  return all(`SELECT g.id, g.name,
+    COALESCE((SELECT SUM(points) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
+    (SELECT COUNT(*) FROM hearts h JOIN media m ON m.id = h.media_id WHERE m.guest_id = g.id AND h.guest_id != g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) hearts,
+    (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media
+    FROM guests g WHERE g.event_id = ? AND g.id != ?`, evId, boxOf(evById(evId))?.guest ?? 0).map((r) => ({ ...r, points: r.ch + r.hearts })).sort((a, b) => b.points - a.points || b.media - a.media || a.id - b.id);
+}
+
+/* ---------- Reise ---------- */
+const mapKey = (ev) => sha(`karte:${ev.tv}`).slice(0, 24);
+const trip = (ev) => (ev.trip ? { from: dayOf(ev.starts), to: dayOf(ev.ends), today: dayOf(Date.now()), notes: notes(ev.id), places: dayPlaces(ev.id), tiles: MAPS ? `/kachel/${mapKey(ev)}` : null, credit: CREDIT } : null);
+
+/* ---------- Live-Meldungen ---------- */
+const evById = (id) => get('SELECT * FROM events WHERE id = ?', id);
+function pushMedia(id) {
+  const m = get(`${MEDIA} WHERE m.id = ?`, id);
+  if (!m) return;
+  const v = view(m), knows = (c) => visible(m) || (c.role === 'guest' && open18(m) && grownUp(c.guest)) || c.role === 'admin' || (['guest', 'box'].includes(c.role) && c.guest === m.guest_id);
+  send(m.event_id, 'media', v, (c) => c.role !== 'admin' && knows(c));
+  send(m.event_id, 'media', adminView(m), (c) => c.role === 'admin');
+  send(m.event_id, 'gone', { id }, (c) => !knows(c));
+}
+const later = new Map();
+function pushRanking(evId) { // gebündelt, damit viele Herzen nicht viele Neuberechnungen auslösen
+  if (later.has(evId)) return;
+  later.set(evId, setTimeout(() => { later.delete(evId); send(evId, 'ranking', ranking(evId)); }, 1500));
+}
+function pushEvent(evId) {
+  const ev = evById(evId);
+  if (!ev) return;
+  send(evId, 'event', publicEvent(ev), (c) => c.role === 'guest');
+  send(evId, 'event', adminEvent(ev), (c) => c.role === 'admin');
+  send(evId, 'event', { ...publicEvent(ev), settings: settingsOf(ev) }, (c) => c.role === 'tv' || c.role === 'show');
+}
+function pushChallenges(evId) {
+  const ev = evById(evId);
+  send(evId, 'challenges', challenges(ev, false), (c) => c.role !== 'admin');
+  send(evId, 'challenges', challenges(ev, true), (c) => c.role === 'admin');
+  pushRanking(evId);
+}
+setOnDone((id) => { pushMedia(id); if (get("SELECT 1 x FROM prints WHERE media_id = ? AND status = 'wait'", id)) work(); const m = get('SELECT event_id FROM media WHERE id = ?', id); if (m) pushRanking(m.event_id); });
+
+// Nach Änderungen an Name oder Termin das Archiv nachziehen, sobald gerade nichts verarbeitet wird
+const untidy = new Set();
+function keepTidy(id) { if (id) untidy.add(id); if (working() || films.size) return; for (const x of untidy) { untidy.delete(x); try { tidy(x); } catch (e) { console.error('Archiv:', e.message); } } }
+setOnIdle(() => keepTidy());
+// Dasselbe Bild noch einmal, nur anders verpackt: das zweite verschwindet, wer es geschickt hat, erfährt es
+setOnTwin(async (m, same) => {
+  adopt(same, m.guest_id, m.challenge_id);
+  await dropMedia(m);
+  send(m.event_id, 'doppelt', {}, (c) => c.role === 'guest' && c.guest === m.guest_id);
+});
+/** Wer ein eigenes Bild für eine Challenge noch einmal schickt, bekommt sie für das vorhandene angerechnet */
+function adopt(m, guestId, ch) {
+  if (!ch || m.guest_id !== guestId || m.challenge_id) return;
+  run('UPDATE media SET challenge_id = ? WHERE id = ?', ch, m.id); pushMedia(m.id); pushRanking(m.event_id);
+}
+
+async function dropMedia(m) {
+  run('DELETE FROM media WHERE id = ?', m.id);
+  await removeFiles(m);
+  send(m.event_id, 'gone', { id: m.id });
+  pushRanking(m.event_id);
+}
+
+/* ---------- Gäste ---------- */
+function event(req, _res, next) {
+  const ev = get('SELECT * FROM events WHERE code = ?', String(req.params.code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  if (!ev) return next(new Err(404, 'Diese Veranstaltung gibt es nicht. Prüfe den Code auf der Einladung.'));
+  req.ev = ev;
+  const t = cookies(req)[`kr_${ev.code}`];
+  req.guest = t ? get('SELECT * FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id) : undefined;
+  next();
+}
+function guest(req, _res, next) {
+  if (!req.guest) return next(new Err(401, 'Bitte zuerst deinen Namen eintragen.'));
+  if (expired(req.ev)) return next(new Err(410, 'Die Galerie ist geschlossen.'));
+  if (!oldEnough(req)) return next(new Err(401, 'Bitte bestätige zuerst dein Alter.'));
+  next();
+}
+const oldEnough = (req) => req.guest.age >= req.ev.age || boxOf(req.ev)?.guest === req.guest.id;
+app.get('/api/e/:code', event, (req, res) => {
+  const ev = publicEvent(req.ev), word = Boolean(req.ev.codeword);
+  if (!req.guest) ev.film = null;
+  if (word && !req.guest) { ev.place = ev.welcome = ''; ev.film = null; } // vor dem Codewort nur Name und Termin
+  res.json({ event: ev, joined: Boolean(req.guest && oldEnough(req)), expired: expired(req.ev), word: word && !req.guest, name: req.guest?.name });
+});
+app.post('/api/e/:code/join', event, (req, res) => {
+  if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
+  limit(`join:${req.ev.id}`, 60, 60e3);
+  if (req.ev.age && req.body?.age !== true && !(req.guest?.age >= req.ev.age)) throw new Err(403, `Diese Veranstaltung ist ab ${req.ev.age} Jahren. Bitte bestätige dein Alter.`);
+  if (!req.guest && req.ev.codeword) {
+    const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword), ip = req.get('cf-connecting-ip') || req.socket.remoteAddress;
+    failing(`word:${req.ev.id}:${ip}`, 30, 10 * 60e3, wrong);
+    failing(`word:${req.ev.id}`, 300, 60 * 60e3, wrong);
+    if (wrong) throw new Err(403, 'Das Codewort stimmt nicht. Es steht auf deiner Einladung.', { word: true });
+  }
+  const name = str(req.body?.name, 30);
+  if (!name) throw new Err(400, 'Wie heißt du?');
+  if (get('SELECT COUNT(*) n FROM guests WHERE event_id = ?', req.ev.id).n >= 1000) throw new Err(403, 'Diese Veranstaltung ist voll.');
+  const age = req.body?.age === true ? req.ev.age : 0;
+  if (req.guest) run('UPDATE guests SET name = ?, age = max(age, ?) WHERE id = ?', name, age, req.guest.id);
+  else {
+    if (get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', req.ev.id, name)) throw new Err(409, `„${name}“ gibt es hier schon. Häng zum Beispiel den ersten Buchstaben deines Nachnamens an.`, { taken: true });
+    const t = token();
+    run('INSERT INTO guests (event_id, name, hash, created, age) VALUES (?, ?, ?, ?, ?)', req.ev.id, name, sha(t), Date.now(), age);
+    setCookie(req, res, `kr_${req.ev.code}`, t, 400);
+  }
+  if (req.guest) keepTidy(req.ev.id);
+  send(req.ev.id, 'guests', {}, (c) => c.role === 'admin');
+  pushRanking(req.ev.id);
+  res.json({ ok: true });
+});
+/* Wer seine Browserdaten gelöscht hat und keinen persönlichen Link mehr besitzt, bittet den Gastgeber um Wiederanmeldung */
+const claims = new Map();
+const HOLD_CLAIM = 2 * 3600e3;
+const openClaims = (evId) => { for (const [k, c] of claims) if (c.at < Date.now() - HOLD_CLAIM) claims.delete(k); return [...claims.values()].filter((c) => c.ev === evId && c.state === 'offen').map(({ id, name, at, device }) => ({ id, name, at, device })); };
+const pushClaims = (evId) => send(evId, 'wieder', openClaims(evId), (c) => c.role === 'admin');
+app.post('/api/e/:code/claim', event, (req, res) => {
+  if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
+  const ip = req.get('cf-connecting-ip') || req.socket.remoteAddress;
+  limit(`claim:${req.ev.id}:${ip}`, 6, 10 * 60e3); limit(`claim:${req.ev.id}`, 40, 60 * 60e3);
+  if (req.ev.codeword) {
+    const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword);
+    failing(`word:${req.ev.id}:${ip}`, 30, 10 * 60e3, wrong);
+    if (wrong) throw new Err(403, 'Das Codewort stimmt nicht. Es steht auf deiner Einladung.', { word: true });
+  }
+  const g = get('SELECT id, name FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', req.ev.id, str(req.body?.name, 30));
+  if (!g || boxOf(req.ev)?.guest === g.id) throw new Err(404, 'Diesen Namen gibt es hier nicht.');
+  openClaims(req.ev.id);
+  for (const [k, c] of claims) if (c.guest === g.id && c.ip === ip) claims.delete(k);
+  const key = token(), ua = req.get('user-agent') || '';
+  claims.set(key, { id: token().slice(0, 12), ev: req.ev.id, guest: g.id, name: g.name, ip, at: Date.now(), state: 'offen', device: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Browser' });
+  pushClaims(req.ev.id);
+  res.json({ key });
+});
+app.get('/api/e/:code/claim/:key', event, (req, res) => {
+  const c = claims.get(req.params.key);
+  if (!c || c.ev !== req.ev.id || c.at < Date.now() - HOLD_CLAIM) throw new Err(404, 'Die Anfrage ist abgelaufen. Bitte versuch es noch einmal.');
+  if (c.state !== 'ja') return res.json({ state: c.state });
+  claims.delete(req.params.key);
+  const t = token();
+  run('UPDATE guests SET hash = ? WHERE id = ?', sha(t), c.guest);
+  kick(req.ev.id, (x) => x.role === 'guest' && x.guest === c.guest);
+  setCookie(req, res, `kr_${req.ev.code}`, t, 400);
+  res.json({ state: 'ja' });
+});
+app.get('/api/e/:code/state', event, guest, (req, res) => {
+  const t = cookies(req)[`kr_${req.ev.code}`];
+  setCookie(req, res, `kr_${req.ev.code}`, t, 400); // bei jedem Besuch verlängern
+  res.json({
+    now: Date.now(), event: publicEvent(req.ev), trip: trip(req.ev), me: { id: req.guest.id, name: req.guest.name, age: req.guest.age },
+    adult: req.guest.age >= 18 ? 0 : get('SELECT COUNT(*) n FROM media m WHERE m.event_id = ? AND m.guest_id != ? AND m.status = \'ready\' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 1', req.ev.id, req.guest.id).n, link: `${base(req)}/g/${req.ev.code}/${t}`, zip: zipKey(req.guest),
+    media: all(`${MEDIA} WHERE (${req.guest.age >= 18 ? PUBLIC18 : PUBLIC}) OR (m.event_id = ? AND m.guest_id = ?) ORDER BY m.taken DESC`, req.ev.id, req.ev.id, req.guest.id).map(view),
+    hearts: all('SELECT media_id id FROM hearts WHERE guest_id = ?', req.guest.id).map((r) => r.id),
+    challenges: challenges(req.ev), ranking: ranking(req.ev.id), maxSize: MAX_UPLOAD,
+  });
+});
+app.post('/api/e/:code/age', event, guest, (req, res) => { if (req.body?.ok !== true) throw new Err(400, 'Bitte bestätige dein Alter.'); run('UPDATE guests SET age = 18 WHERE id = ?', req.guest.id); res.json({ ok: true }); });
+app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id }));
+// Persönlicher Link: auf einem anderen Gerät als derselbe Gast weitermachen
+app.get('/g/:code/:token', event, (req, res) => {
+  const g = get('SELECT 1 x FROM guests WHERE hash = ? AND event_id = ?', sha(req.params.token), req.ev.id);
+  if (g) setCookie(req, res, `kr_${req.ev.code}`, req.params.token, 400);
+  res.redirect(`/e/${req.ev.code}`);
+});
+
+/* ---------- Hochladen in Stücken, fortsetzbar ---------- */
+const CHUNK = 8 * 1024 * 1024;
+const locks = new Set();
+const upFile = (id) => path.join(TMP, id);
+const sizeOf = async (f) => (await fsp.stat(f).catch(() => ({ size: 0 }))).size;
+const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && Number.isFinite(Date.parse(d));
+/** Belegter Platz einer Veranstaltung: Originale und laufende Uploads */
+const used = (id) => get('SELECT (SELECT COALESCE(SUM(size), 0) FROM media WHERE event_id = ?1) + (SELECT COALESCE(SUM(size), 0) FROM uploads WHERE event_id = ?1) n', id).n;
+function chosen(req) {
+  if (!req.body?.challenge) return { ch: null, late: false };
+  const c = get('SELECT * FROM challenges WHERE id = ? AND event_id = ?', Number(req.body.challenge), req.ev.id);
+  const ok = c && c.state === 'active' && phase(req.ev) !== 'geplant' && (!c.ends || c.ends + 60e3 > Date.now());
+  return { ch: ok ? c.id : null, late: !ok };
+}
+app.post('/api/e/:code/upload', event, guest, async (req, res) => {
+  if (!uploadsOpen(req.ev)) throw new Err(403, 'Hochladen ist für diese Veranstaltung gerade nicht möglich.');
+  const size = Math.floor(Number(req.body?.size));
+  if (!(size > 0)) throw new Err(400, 'Die Datei ist leer.');
+  if (size > MAX_UPLOAD) throw new Err(413, `Die Datei ist zu groß. Erlaubt sind ${Math.round(MAX_UPLOAD / 1024 ** 2)} MB.`);
+  // Kennt das Handy die Prüfsumme schon, muss ein doppeltes Bild gar nicht erst übertragen werden
+  const same = /^[0-9a-f]{64}$/.test(req.body.hash || '') && twin(req.ev.id, 'hash', req.body.hash);
+  if (same) return res.json({ dup: true, own: same.guest_id === req.guest.id ? same.id : null });
+  const disk = await fsp.statfs(TMP);
+  if (disk.bavail * disk.bsize - size * 2 < MIN_FREE) throw new Err(507, 'Der Speicher ist voll. Sag bitte dem Gastgeber Bescheid.');
+  const { ev } = req;
+  if (ev.quota_gb && used(ev.id) + size > ev.quota_gb * 1024 ** 3) throw new Err(507, 'Das Speicherlimit dieser Veranstaltung ist erreicht. Sag bitte dem Gastgeber Bescheid.');
+  if (ev.guest_max && boxOf(ev)?.guest !== req.guest.id && get('SELECT (SELECT COUNT(*) FROM media WHERE guest_id = ?1) + (SELECT COUNT(*) FROM uploads WHERE guest_id = ?1) n', req.guest.id).n >= ev.guest_max) throw new Err(429, 'Du hast schon so viele Bilder geteilt, wie der Gastgeber erlaubt.');
+  if (get('SELECT COUNT(*) n FROM uploads WHERE guest_id = ?', req.guest.id).n >= 300) throw new Err(429, 'Zu viele offene Uploads.');
+  const { ch, late } = chosen(req);
+  const id = token();
+  run('INSERT INTO uploads (id, event_id, guest_id, challenge_id, caption, size, taken, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, req.ev.id, req.guest.id, ch, str(req.body.caption, 140), size,
+    clamp(req.body.taken, 0, Date.now(), Date.now()), Date.now());
+  await fsp.writeFile(upFile(id), '');
+  res.json({ id, chunk: CHUNK, late });
+});
+const upload = (req, _res, next) => {
+  req.up = get('SELECT * FROM uploads WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id);
+  next(req.up ? undefined : new Err(404, 'Upload nicht gefunden'));
+};
+// Bildtext und Challenge stehen erst fest, wenn der Gast „teilen“ tippt. Bis dahin lädt das Handy schon einmal vor.
+app.patch('/api/e/:code/upload/:id', event, guest, upload, (req, res) => {
+  const { ch, late } = chosen(req);
+  run('UPDATE uploads SET caption = ?, challenge_id = ?, day = ? WHERE id = ?', str(req.body?.caption, 140), ch, isDay(req.body?.day) ? req.body.day : null, req.up.id);
+  res.json({ late });
+});
+app.post('/api/e/:code/media/:id/challenge', event, guest, (req, res) => {
+  const m = get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id), { ch, late } = chosen(req);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  adopt(m, req.guest.id, ch);
+  res.json({ late });
+});
+app.get('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => res.json({ offset: await sizeOf(upFile(req.up.id)) }));
+app.put('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => {
+  const { up } = req, f = upFile(up.id);
+  if (locks.has(up.id)) throw new Err(423, 'Moment noch');
+  locks.add(up.id);
+  try {
+    const at = await sizeOf(f);
+    if (Number(req.query.offset) !== at) throw new Err(409, 'Falsche Position', { offset: at });
+    let n = 0;
+    const guard = new Transform({ transform(b, _e, cb) { n += b.length; cb(n > CHUNK || at + n > up.size ? new Err(413, 'Zu viele Daten') : null, b); } });
+    await pipeline(req, guard, fs.createWriteStream(f, { flags: 'a' }));
+    const offset = at + n;
+    if (offset < up.size) return res.json({ offset });
+    const kind = await sniff(f);
+    if (!kind) {
+      run('DELETE FROM uploads WHERE id = ?', up.id);
+      await fsp.rm(f, { force: true });
+      throw new Err(415, 'Dieses Dateiformat geht leider nicht. Bitte nur Fotos und Videos.');
+    }
+    const hash = await hashFile(f), taken = await takenAt(f, kind.type, kind.ext, up.taken, Date.now()), geo = await locate(f, kind.type, kind.ext);
+    const same = twin(up.event_id, 'hash', hash);
+    if (same) {
+      run('DELETE FROM uploads WHERE id = ?', up.id);
+      await fsp.rm(f, { force: true });
+      adopt(same, up.guest_id, up.challenge_id);
+      return res.json({ offset, done: true, dup: true, id: same.guest_id === up.guest_id ? same.id : null });
+    }
+    // Ab hier ohne Unterbrechung, damit kein Umbenennen dazwischenkommt
+    const ev = evById(up.event_id);
+    const m = { id: token(), event_id: up.event_id, type: kind.type, ext: kind.ext, taken };
+    m.file = niceName(ev, m, get('SELECT name FROM guests WHERE id = ?', up.guest_id).name, m.ext);
+    ensureDirs(ev);
+    fs.renameSync(f, fileOf(m, 'orig'));
+    db.exec('BEGIN');
+    try {
+      run(`INSERT INTO media (id, event_id, guest_id, challenge_id, type, ext, size, caption, approved, taken, created, file, dated, hash) VALUES (?, ?, ?, (SELECT id FROM challenges WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        m.id, up.event_id, up.guest_id, up.challenge_id, kind.type, kind.ext, up.size, up.caption, ev.moderation ? 0 : 1, taken, Date.now(), m.file, hash);
+      run('DELETE FROM uploads WHERE id = ?', up.id);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    setGeo(m.id, { ...geo, day: geo.day || up.day }, taken);
+    pushMedia(m.id);
+    enqueue(m);
+    const b = boxOf(ev);
+    if (kind.type === 'photo' && b?.guest === up.guest_id && b.print === 'auto' && printInfo(ev).on && printInfo(ev).left) enqueuePrint(ev.id, m.id);
+    res.json({ offset, done: true, id: m.id });
+  } finally { locks.delete(up.id); }
+});
+app.delete('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => {
+  if (locks.has(req.up.id)) throw new Err(423, 'Moment noch');
+  run('DELETE FROM uploads WHERE id = ?', req.up.id);
+  await fsp.rm(upFile(req.up.id), { force: true });
+  res.json({ ok: true });
+});
+async function sweep() {
+  for (const u of all('SELECT id FROM uploads WHERE created < ?', Date.now() - DAY)) if (!locks.has(u.id)) run('DELETE FROM uploads WHERE id = ?', u.id);
+  for (const f of await fsp.readdir(TMP)) if (!get('SELECT 1 x FROM uploads WHERE id = ?', f) && !locks.has(f) && (await fsp.stat(upFile(f))).mtimeMs < Date.now() - 3600e3) await fsp.rm(upFile(f), { force: true });
+}
+
+app.post('/api/e/:code/media/:id/heart', event, guest, (req, res) => {
+  const m = get('SELECT * FROM media WHERE event_id = ? AND id = ?', req.ev.id, req.params.id);
+  if (!m || !seenBy(m, req.guest)) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  if (req.body?.on) run('INSERT OR IGNORE INTO hearts VALUES (?, ?)', m.id, req.guest.id);
+  else run('DELETE FROM hearts WHERE media_id = ? AND guest_id = ?', m.id, req.guest.id);
+  const { n } = get('SELECT COUNT(*) n FROM hearts WHERE media_id = ?', m.id);
+  send(req.ev.id, 'hearts', { id: m.id, hearts: n });
+  pushRanking(req.ev.id);
+  res.json({ hearts: n });
+});
+app.patch('/api/e/:code/media/:id', event, guest, (req, res) => {
+  const m = get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  run('UPDATE media SET caption = ?, approved = ? WHERE id = ?', str(req.body?.caption, 140), req.ev.moderation ? 0 : m.approved, m.id);
+  pushMedia(m.id);
+  res.json({ ok: true });
+});
+app.delete('/api/e/:code/media/:id', event, guest, async (req, res) => {
+  const m = get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  await dropMedia(m);
+  res.json({ ok: true });
+});
+
+/* ---------- Dateien ----------
+   Bilder bekommt nur, wer dazugehört: Gast, Admin oder verbundener Fernseher, erkannt am Cookie.
+   Wo keine Cookies ankommen (ein Apple TV ruft ein Video selbst ab), gilt eine Unterschrift für höchstens zwei Tage. */
+const member = (req, ev, me) => Boolean(me) || cookies(req)[`kt_${ev.code}`] === ev.tv;
+app.get('/m/:id/:kind', (req, res) => {
+  const { id, kind } = req.params;
+  const m = get('SELECT m.*, g.name FROM media m JOIN guests g ON g.id = m.guest_id WHERE m.id = ?', id);
+  if (!m || !['thumb', 'web', 'poster', 'orig'].includes(kind)) throw new Err(404, 'Nicht gefunden');
+  const ev = evById(m.event_id), t = cookies(req)[`kr_${ev.code}`];
+  const me = t && get('SELECT id, age FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id), own = () => me?.id === m.guest_id;
+  const host = mayEvent(req, ev.id);
+  if (!host && !member(req, ev, me) && !(kind !== 'orig' && signed(m.id, req.query.s))) throw new Err(404, 'Nicht gefunden');
+  if ((expired(ev) && !host) || ((kind === 'orig' || !seenBy(m, me)) && !host && !own())) throw new Err(404, 'Nicht gefunden');
+  if (kind === 'orig') res.attachment(niceName(ev, m, m.name, m.ext));
+  else if (req.query.dl) res.attachment(niceName(ev, m, m.name, m.type === 'video' ? 'mp4' : 'jpg'));
+  else res.type(kind === 'web' && m.type === 'video' ? 'mp4' : 'jpg');
+  sendFile(res, fileOf(m, kind), visible(m) ? 'private, max-age=86400' : 'private, no-store');
+});
+const sendFile = (res, file, cache) => res.sendFile(file, { cacheControl: false, headers: { 'Cache-Control': cache }, dotfiles: 'allow' }, (e) => { if (e && !res.headersSent) res.status(e.status === 416 ? 416 : 404).end(); });
+app.get('/film/:file', (req, res) => {
+  const id = req.params.file.replace(/\.mp4$/, '');
+  const ev = get("SELECT * FROM events WHERE json_extract(film, '$.id') = ?", id);
+  const t = ev && cookies(req)[`kr_${ev.code}`], me = t && get('SELECT id FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id);
+  if (!ev || (!mayEvent(req, ev.id) && (expired(ev) || !(signed(id, req.query.s) || (ev.film_public && member(req, ev, me)))))) throw new Err(404, 'Nicht gefunden');
+  if (req.query.dl) res.attachment(path.basename(filmFile(ev)));
+  sendFile(res, filmFile(ev), 'private, max-age=3600');
+});
+function zip(res, ev, list, kind) {
+  res.attachment(`${prefix(ev)}.zip`);
+  const z = new ZipArchive({ store: true, forceZip64: true });
+  z.on('warning', (e) => console.error('ZIP:', e.message));
+  z.on('error', (e) => { console.error('ZIP:', e.message); res.destroy(); });
+  res.on('close', () => z.abort());
+  z.pipe(res);
+  list.forEach((m) => {
+    const f = fileOf(m, kind);
+    if (fs.existsSync(f)) z.file(f, { name: `${prefix(ev)}/${m.type === 'video' ? 'Videos' : 'Fotos'}/${niceName(ev, m, m.name, path.extname(f).slice(1))}`, date: new Date(m.taken) });
+  });
+  z.finalize();
+}
+// Der ZIP-Schlüssel gilt nur für den Download. In der installierten App öffnet er sich in einem Browser ohne Anmeldung.
+const zipKey = (g) => sha(`zip:${g.hash}`).slice(0, 40);
+const byKey = (req, _res, next) => { if (!req.guest && req.query.k) req.guest = all('SELECT * FROM guests WHERE event_id = ?', req.ev.id).find((g) => zipKey(g) === req.query.k); next(); };
+// Eine Auswahl wird vorgemerkt und über eine kurze Adresse abgeholt
+const picks = new Map();
+function remember(req, res) {
+  const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).slice(0, 5000).map(String);
+  if (!ids.length) throw new Err(400, 'Es ist nichts ausgewählt.');
+  for (const [k, p] of picks) if (p.at < Date.now() - 3600e3) picks.delete(k);
+  if (picks.size > 500) picks.delete(picks.keys().next().value);
+  const sel = token();
+  picks.set(sel, { at: Date.now(), ev: req.ev.id, ids: new Set(ids) });
+  res.json({ sel });
+}
+function picked(req) {
+  const p = picks.get(String(req.query.sel));
+  if (!p || p.ev !== req.ev.id) throw new Err(404, 'Diese Auswahl ist abgelaufen. Bitte wähle die Bilder noch einmal aus.');
+  return (m) => p.ids.has(m.id);
+}
+app.post('/api/e/:code/pick', event, guest, (req, res) => { limit(`pick:${req.guest.id}`, 30, 60e3); remember(req, res); });
+app.get('/api/e/:code/zip', event, byKey, guest, (req, res) => {
+  if (req.query.sel) {
+    const ok = picked(req);
+    return zip(res, req.ev, all(`${MEDIA} WHERE m.event_id = ? AND m.status = 'ready' ORDER BY m.taken`, req.ev.id).filter((m) => ok(m) && (m.guest_id === req.guest.id || (seenBy(m, req.guest) && req.ev.download))), 'web');
+  }
+  const mine = Boolean(req.query.mine);
+  if (!mine && !req.ev.download) throw new Err(403, 'Der Gastgeber hat den Download ausgeschaltet.');
+  zip(res, req.ev, all(`${MEDIA} WHERE ${PUBLIC} ${mine ? `AND m.guest_id = ${req.guest.id}` : ''} ORDER BY m.taken`, req.ev.id), 'web');
+});
+
+/* ---------- Fernseher ---------- */
+const pairs = new Map();
+app.post('/api/tv/pair', (req, res) => {
+  limit('pair', 60, 60e3);
+  for (const [k, p] of pairs) if (p.at < Date.now() - 30 * 60e3) pairs.delete(k);
+  let c; do c = String(crypto.randomInt(1e4, 1e5)); while (pairs.has(c));
+  const p = { at: Date.now(), poll: token(), tv: null };
+  pairs.set(c, p);
+  res.json({ code: c, poll: p.poll });
+});
+app.get('/api/tv/pair/:poll', (req, res) => {
+  const e = [...pairs].find(([, p]) => p.poll === req.params.poll);
+  if (!e) throw new Err(404, 'Abgelaufen');
+  if (e[1].tv) pairs.delete(e[0]);
+  res.json({ tv: e[1].tv });
+});
+const tv = (req, _res, next) => { req.ev = get('SELECT * FROM events WHERE tv = ?', req.params.token); next(req.ev ? undefined : new Err(404, 'Diese Slideshow gibt es nicht mehr.')); };
+const showState = async (req, res) => {
+  const join = `${base(req)}/e/${req.ev.code}`;
+  if (req.params.token) setCookie(req, res, `kt_${req.ev.code}`, req.ev.tv, 400); // damit der Fernseher die Bilder laden darf
+  res.json({
+    now: Date.now(), event: { ...publicEvent(req.ev), settings: settingsOf(req.ev) }, trip: trip(req.ev), join, qr: await qr(join),
+    media: all(`${MEDIA} WHERE ${PUBLIC} ORDER BY m.taken`, req.ev.id).map(view), challenges: challenges(req.ev), ranking: ranking(req.ev.id), playing: nowPlaying(req.ev.id),
+  });
+};
+app.get('/api/tv/:token/state', tv, showState);
+app.get('/api/tv/:token/live', tv, (req, res) => subscribe(req.ev.id, req, res, { role: 'tv' }));
+app.post('/api/tv/:token/now', tv, (req, res) => {
+  const b = req.body || {};
+  report(req.ev.id, str(b.by, 40), {
+    ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 4).map((x) => str(x, 40)), card: ['ranking', 'fleiss', 'tasks', 'wait'].includes(b.card) ? b.card : null,
+    secs: clamp(b.secs, 1, 700, 10), paused: Boolean(b.paused),
+  });
+  res.json({ ok: true });
+});
+// Dieselbe Slideshow für angemeldete Gäste, ohne den Fernseher-Schlüssel herauszugeben
+app.get('/api/e/:code/show/state', event, guest, showState);
+app.get('/api/e/:code/show/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'show', guest: req.guest.id }));
+const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1b1f3b', light: '#0000' } }).then((s) => `data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}`);
+
+/* ---------- Fotobox ---------- */
+// Die Fotobox ist ein eigener Gast mit eigenem Schlüssel. Sie kann Bilder aufnehmen und drucken, aber nichts verwalten.
+const BOX = { mode: 'beide', frame: true, secs: 3, print: 'knopf', max: 36, fit: 'voll' };
+const boxOf = (ev) => (ev?.box ? { ...BOX, ...JSON.parse(ev.box) } : null);
+const saveBox = (ev, b) => run('UPDATE events SET box = ? WHERE id = ?', JSON.stringify(b), ev.id);
+const pin = () => String(crypto.randomInt(1e5, 1e6));
+/** Legt Zugang und Gast an, falls noch nicht da oder vom Gastgeber entfernt */
+function ensureBox(ev) {
+  const b = boxOf(evById(ev.id)) || { ...BOX };
+  if (b.key && get('SELECT 1 x FROM guests WHERE id = ? AND event_id = ?', b.guest, ev.id)) return b;
+  Object.assign(b, { pin: b.pin || pin(), key: token() });
+  let name = 'Fotobox'; for (let i = 2; get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', ev.id, name); i++) name = `Fotobox ${i}`;
+  b.guest = Number(run('INSERT INTO guests (event_id, name, hash, created) VALUES (?, ?, ?, ?)', ev.id, name, sha(b.key), Date.now()).lastInsertRowid);
+  saveBox(ev, b);
+  return b;
+}
+const ipOf = (req) => req.get('cf-connecting-ip') || req.socket.remoteAddress;
+app.post('/api/box/login', (req, res) => {
+  const ev = get('SELECT * FROM events WHERE code = ?', String(req.body?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')), b = ev && boxOf(ev);
+  const wrong = !b?.key || !same(String(req.body?.pin || '').replace(/\D/g, ''), b.pin);
+  failing(`box:${ipOf(req)}`, 10, 10 * 60e3, wrong);
+  failing(`box:${ev?.id || 0}`, 60, 60 * 60e3, wrong);
+  if (wrong) throw new Err(403, 'Code oder PIN stimmt nicht. Beides steht in der Verwaltung unter „Fotobox“.');
+  const f = ensureBox(ev);
+  setCookie(req, res, `kr_${ev.code}`, f.key, 400);
+  res.json({ code: ev.code });
+});
+app.get('/box/:code/:key', event, (req, res) => {
+  const b = boxOf(req.ev);
+  if (!b?.key || !same(req.params.key, b.key)) return res.redirect('/box');
+  setCookie(req, res, `kr_${req.ev.code}`, b.key, 400);
+  res.redirect(`/e/${req.ev.code}/box`);
+});
+const box = (req, _res, next) => { req.box = boxOf(req.ev); next(req.guest && req.guest.id === req.box?.guest ? undefined : new Err(401, 'Bitte melde die Fotobox an.')); };
+const printInfo = (ev) => { const b = boxOf(ev) || BOX, l = get("SELECT COUNT(*) n FROM prints WHERE event_id = ? AND status IN ('wait', 'printing')", ev.id).n; return { on: Boolean(printerConfig()) && b.print !== 'aus', left: Math.max(0, b.max - printed(ev.id)), queue: l, hint: l ? printerHint() : null }; };
+app.get('/api/e/:code/box', event, box, async (req, res) => {
+  const { pin: _p, key: _k, guest: _g, ...b } = req.box;
+  setCookie(req, res, `kr_${req.ev.code}`, req.box.key, 400);
+  res.json({ event: publicEvent(req.ev), box: b, print: printInfo(req.ev) });
+});
+app.get('/api/e/:code/box/live', event, box, (req, res) => subscribe(req.ev.id, req, res, { role: 'box', guest: req.guest.id }));
+app.get('/api/e/:code/box/qr/:mid', event, box, async (req, res) => {
+  // Kurz warten, bis das Bild geprüft ist
+  const read = () => get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.mid, req.guest.id);
+  let m = read();
+  for (let i = 0; i < 40 && m?.status === 'processing' && !req.destroyed; i++) { await new Promise((r) => { setTimeout(r, 300); }); m = read(); }
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  if (held(m)) return res.json({ held: true });
+  res.json({ qr: await qr(`${base(req)}/m/${m.id}/web?s=${sign(m.id, 7)}`) });
+});
+app.post('/api/e/:code/box/print', event, box, (req, res) => {
+  const m = get('SELECT id FROM media WHERE id = ? AND guest_id = ?', String(req.body?.id), req.guest.id), p = printInfo(req.ev);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  if (!p.on) throw new Err(409, 'Drucken ist gerade ausgeschaltet.');
+  if (!p.left) throw new Err(409, 'Das Fotopapier für heute ist aufgebraucht.');
+  if (get("SELECT COUNT(*) n FROM prints WHERE media_id = ? AND status != 'error'", m.id).n >= 5) throw new Err(409, 'Dieses Bild wurde schon oft genug gedruckt.');
+  enqueuePrint(req.ev.id, m.id);
+  res.json(printInfo(req.ev));
+});
+app.post('/api/e/:code/box/exit', event, box, (req, res) => {
+  const wrong = !same(String(req.body?.pin || '').replace(/\D/g, ''), req.box.pin);
+  failing(`box:${ipOf(req)}`, 10, 10 * 60e3, wrong);
+  if (wrong) throw new Err(403, 'Die PIN stimmt nicht.');
+  setCookie(req, res, `kr_${req.ev.code}`, '', 0);
+  res.json({ ok: true });
+});
+setOnPrint(() => { for (const { id } of all('SELECT id FROM events WHERE box IS NOT NULL OR id IN (SELECT event_id FROM prints)')) { const ev = evById(id); send(id, 'druck', printInfo(ev), (c) => c.role === 'box'); send(id, 'druck', printState(ev), (c) => c.role === 'admin'); } });
+
+/* ---------- Admin ---------- */
+app.use('/api/admin/events', admin);
+app.use('/api/admin/drucker', admin);
+const printState = (ev) => ({ list: printList(ev.id), used: printed(ev.id), hint: printerHint() });
+const boxView = async (req, ev) => { const b = ensureBox(ev), link = `${base(req)}/box/${ev.code}/${b.key}`; return { ...b, key: undefined, guest: undefined, link, qr: await qr(link), url: `${base(req)}/box`, printer: isBoss(req) ? printerConfig() : printerConfig() && {}, boss: isBoss(req), prints: printState(ev) }; };
+/** Fragt den Drucker und sagt in Worten, ob er bereit ist */
+async function printerStatus(c) {
+  if (!c) return null;
+  try {
+    const p = await probePrinter(c.address), bad = trouble(p.reasons, p.state);
+    return { ok: p.jpeg && !bad, model: p.model, media: p.media.slice(0, 60), auto: p.auto, note: !p.jpeg ? 'Dieser Drucker nimmt keine JPEG-Bilder an und lässt sich nicht direkt ansteuern.' : bad };
+  } catch (e) { return { ok: false, note: 'Der Drucker antwortet nicht. Ist er eingeschaltet, im WLAN, und stimmt die Adresse?', detail: e.code || e.message }; }
+}
+app.get('/api/admin/drucker', async (req, res) => { const c = printerConfig(); res.json({ config: isBoss(req) ? c : null, status: await printerStatus(c) }); });
+app.put('/api/admin/drucker', boss, async (req, res) => {
+  const b = req.body || {}, address = str(b.address, 200);
+  if (!address) { savePrinter(null); return res.json({ config: null, status: null }); }
+  try { new URL(/^\w+:\/\//.test(address) ? address : `ipp://${address}`); } catch { throw new Err(400, 'Das ist keine gültige Adresse. Beispiel: 192.168.1.50'); }
+  const c = { address, media: /^[\w.-]{1,100}$/.test(b.media || '') ? b.media : '', fit: b.fit === 'ganz' ? 'ganz' : 'voll' }, status = await printerStatus(c);
+  savePrinter(c); work();
+  res.json({ config: c, status });
+});
+app.post('/api/admin/drucker/test', boss, async (_req, res) => {
+  const c = printerConfig(); if (!c) throw new Err(400, 'Trage zuerst die Adresse des Druckers ein.');
+  limit('testdruck', 5, 5 * 60e3);
+  const s = await printerStatus(c); if (!s.ok) throw new Err(409, s.note);
+  await printBuffer(path.join(PUB, 'icon-512.png'), 'Knipsrunde Testdruck').catch((e) => { console.error('Testdruck:', e.message); throw new Err(502, 'Der Drucker hat den Testdruck abgelehnt.'); });
+  res.json({ ok: true });
+});
+// Jede Adresse mit :eid läuft hier durch. Fremde Veranstaltungen sehen aus, als gäbe es sie nicht.
+app.param('eid', (req, _res, next, id) => { req.ev = evById(Number(id)); next(req.ev && mayEvent(req, req.ev.id) ? undefined : new Err(404, 'Diese Veranstaltung gibt es nicht.')); });
+
+function readEvent(b, old) {
+  const v = {};
+  if (!old || 'name' in b) { v.name = str(b.name, 80); if (!v.name) throw new Err(400, 'Der Name fehlt.'); }
+  if ('place' in b) v.place = str(b.place, 80);
+  if ('welcome' in b) v.welcome = str(b.welcome, 400);
+  if ('codeword' in b) v.codeword = str(b.codeword, 40);
+  if (b.invite && typeof b.invite === 'object') {
+    const i = b.invite, t = (x, n) => (typeof x === 'string' ? str(x, n) : null);
+    v.invite = JSON.stringify({
+      layout: str(i.layout, 20), format: i.format === 'handy' ? 'handy' : 'karte', title: t(i.title, 80), text: t(i.text, 200),
+      when: i.when !== false, place: i.place !== false, word: i.word !== false, link: i.link !== false,
+      photos: (Array.isArray(i.photos) ? i.photos : []).slice(0, 6).filter((p) => /^[\w-]{8,40}$/.test(p?.id)).map((p) => ({ id: p.id, x: clamp(p.x, 0, 1, 0.5), y: clamp(p.y, 0, 1, 0.5), z: clamp(p.z, 1, 4, 1) })),
+    });
+  }
+  if (b.color in COLORS) v.color = b.color;
+  if (LOOKS.includes(b.look)) v.look = b.look;
+  if (LEVELS.includes(b.filter)) v.filter = b.filter;
+  if ('trip' in b) v.trip = b.trip ? 1 : 0;
+  if (!old && b.trip) b.settings = { order: 'time', ...b.settings };
+  if ([0, 12, 16, 18].includes(Number(b.age)) && 'age' in b) v.age = Number(b.age);
+  if (!old || 'starts' in b || 'ends' in b) {
+    v.starts = Number(b.starts ?? old?.starts); v.ends = Number(b.ends ?? old?.ends);
+    if (!Number.isFinite(v.starts) || !Number.isFinite(v.ends) || !v.starts) throw new Err(400, 'Bitte Beginn und Ende angeben.');
+    if (v.ends <= v.starts) throw new Err(400, 'Das Ende muss nach dem Beginn liegen.');
+  }
+  if (['auto', 'open', 'closed'].includes(b.uploads)) v.uploads = b.uploads;
+  if ('upload_days' in b) v.upload_days = Math.round(clamp(b.upload_days, 0, 365, 14));
+  if ('gallery_until' in b) v.gallery_until = b.gallery_until ? Number(b.gallery_until) || null : null;
+  if ('quota_gb' in b) v.quota_gb = clamp(b.quota_gb, 0, 100000, 0);
+  if ('guest_max' in b) v.guest_max = Math.round(clamp(b.guest_max, 0, 100000, 0));
+  if (old && 'purge_at' in b && Number(b.purge_at || 0) !== Number(old.purge_at || 0)) {
+    if (!b.boss) throw new Err(403, 'Das darf nur die Hauptverwaltung.');
+    v.purge_at = Number(b.purge_at) || null;
+    if (v.purge_at && v.purge_at < Math.max(Date.now(), v.ends ?? old.ends) + 7 * DAY) throw new Err(400, 'Automatisch löschen geht frühestens sieben Tage nach heute und nach dem Ende der Veranstaltung.');
+  }
+  for (const k of ['moderation', 'download', 'film_public', 'blurry', 'stack']) if (k in b) v[k] = b[k] ? 1 : 0;
+  if (b.settings && typeof b.settings === 'object') {
+    const s = old ? settingsOf(old) : { ...SLIDES };
+    for (const [k, d] of Object.entries(SLIDES)) {
+      if (!(k in b.settings)) continue;
+      const x = b.settings[k];
+      if (ENUMS[k]) { if (ENUMS[k].includes(x)) s[k] = x; } else if (typeof d === 'boolean') s[k] = Boolean(x);
+      else s[k] = clamp(x, k === 'duration' ? 2 : 3, k === 'videoMax' ? 600 : 60, d);
+    }
+    v.settings = JSON.stringify(s);
+  }
+  return v;
+}
+const COLS = ['name', 'place', 'welcome', 'color', 'starts', 'ends', 'uploads', 'upload_days', 'gallery_until', 'moderation', 'download', 'film_public', 'settings', 'codeword', 'invite', 'look', 'filter', 'trip', 'age', 'blurry', 'stack', 'quota_gb', 'guest_max', 'purge_at'];
+app.get('/api/admin/events', (req, res) => res.json(all(`SELECT e.*, (SELECT COUNT(*) FROM guests WHERE event_id = e.id AND id != COALESCE(json_extract(e.box, '$.guest'), 0)) guests, (SELECT COUNT(*) FROM media WHERE event_id = e.id) media,
+  (SELECT id FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 0 ORDER BY fav DESC, (SELECT COUNT(*) FROM hearts WHERE media_id = m.id) DESC, taken DESC LIMIT 1) cover, (SELECT COUNT(*) FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 0 AND m.hidden = 0) wait
+  FROM events e ORDER BY starts DESC`).filter((e) => mayEvent(req, e.id)).map((e) => ({ ...adminEvent(e), guests: e.guests, media: e.media, cover: e.cover, admins: isBoss(req) ? all('SELECT a.name FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', e.id).map((a) => a.name) : [] }))));
+app.post('/api/admin/events', boss, (req, res) => {
+  const v = readEvent(req.body || {});
+  const r = run('INSERT INTO events (code, tv, name, starts, ends, created) VALUES (?, ?, ?, ?, ?, ?)', code(8), token(), v.name, v.starts, v.ends, Date.now());
+  const id = Number(r.lastInsertRowid);
+  patch('events', id, v, COLS);
+  tidy(id);
+  (Array.isArray(req.body.challenges) ? req.body.challenges : []).slice(0, 60).forEach((c, i) => addChallenge(id, c, i));
+  res.json({ id });
+});
+app.get('/api/admin/events/:eid', async (req, res) => {
+  const { ev } = req, join = `${base(req)}/e/${ev.code}`;
+  const host = new URL(join).hostname;
+  res.json({
+    now: Date.now(), boss: isBoss(req), event: adminEvent(ev), join, tv: `${base(req)}/tv`, tvDirect: `${base(req)}/tv/${ev.tv}`, qr: await qr(join),
+    lanOnly: /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(host) || !host.includes('.'),
+    media: all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken DESC`, ev.id).map(adminView), used: used(ev.id), challenges: challenges(ev, true), ranking: ranking(ev.id), claims: openClaims(ev.id),
+  });
+});
+app.patch('/api/admin/events/:eid', (req, res) => {
+  patch('events', req.ev.id, readEvent({ ...req.body, boss: isBoss(req) }, req.ev), COLS);
+  keepTidy(req.ev.id);
+  pushEvent(req.ev.id); pushChallenges(req.ev.id);
+  res.json({ event: adminEvent(evById(req.ev.id)) });
+});
+app.delete('/api/admin/events/:eid', boss, async (req, res) => {
+  if (films.has(req.ev.id)) throw new Err(409, 'Es wird gerade ein Film erstellt. Bitte danach löschen.');
+  if (working() && get("SELECT 1 x FROM media WHERE event_id = ? AND status = 'processing'", req.ev.id)) throw new Err(409, 'Es werden noch Bilder vorbereitet. Bitte kurz warten.');
+  await erase(evById(req.ev.id));
+  res.json({ ok: true });
+});
+async function erase(ev) {
+  for (const m of all('SELECT * FROM media WHERE event_id = ?', ev.id)) fs.rmSync(fileOf(m, 'orig'), { force: true });
+  run('DELETE FROM events WHERE id = ?', ev.id);
+  dropOrphans();
+  kick(ev.id);
+  dropArchive(ev);
+  await fsp.rm(internDir(ev.id), { recursive: true, force: true });
+}
+/** Löschfrist: nur, wenn die Hauptverwaltung ein Datum gesetzt hat, und nie vor Ablauf einer Woche nach dem Ende */
+async function purge() {
+  for (const ev of all('SELECT * FROM events WHERE purge_at IS NOT NULL AND purge_at < ?', Date.now())) {
+    if (ev.ends + 7 * DAY > Date.now() || films.has(ev.id) || get("SELECT 1 x FROM media WHERE event_id = ? AND status = 'processing'", ev.id)) continue;
+    console.log(`Löschfrist erreicht: „${ev.name}“ wird gelöscht.`);
+    await erase(ev);
+  }
+}
+/** Einmal am Tag eine geprüfte Kopie der Datenbank, die letzten drei bleiben liegen */
+async function dailyCopy() {
+  const dir = path.join(DATA, 'sicherung'), f = path.join(dir, `knipsrunde-${dayOf(Date.now())}.db`);
+  await fsp.mkdir(dir, { recursive: true });
+  if (fs.existsSync(f)) return;
+  db.exec(`VACUUM INTO '${`${f}.neu`.replaceAll("'", "''")}'`); await fsp.rename(`${f}.neu`, f);
+  for (const old of (await fsp.readdir(dir)).filter((x) => /^knipsrunde-\d{4}-\d\d-\d\d\.db$/.test(x)).sort().slice(0, -3)) await fsp.rm(path.join(dir, old), { force: true });
+}
+const hourly = async () => { await sweep(); await purge(); await dailyCopy(); };
+/* ---------- Admins einer Veranstaltung ---------- */
+/** Wer keine Veranstaltung mehr hat, braucht auch kein Konto mehr */
+function dropOrphans() {
+  for (const { id } of all('SELECT id FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins)')) {
+    run('DELETE FROM sessions WHERE admin = ?', id); run('DELETE FROM passkeys WHERE admin = ?', id); run('DELETE FROM admins WHERE id = ?', id);
+  }
+}
+const adminsOf = (ev) => ({
+  admins: all('SELECT a.id, a.name, a.email, a.created, (SELECT MAX(seen) FROM sessions s WHERE s.admin = a.id) seen FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', ev.id),
+  invites: all('SELECT rowid id, name, expires, admin_id IS NOT NULL reset FROM invites WHERE event_id = ? AND expires > ? ORDER BY created', ev.id, Date.now()),
+  others: all('SELECT id, name, email FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins WHERE event_id = ?) ORDER BY name', ev.id),
+});
+const invite = async (req, days, name, aid = null) => {
+  const t = token(), link = `${base(req)}/admin#/einladung/${t}`;
+  run('DELETE FROM invites WHERE expires < ? OR (admin_id IS NOT NULL AND admin_id = ?)', Date.now(), aid);
+  run('INSERT INTO invites (hash, event_id, admin_id, name, created, expires) VALUES (?, ?, ?, ?, ?, ?)', sha(t), req.ev.id, aid, name, Date.now(), Date.now() + days * DAY);
+  return { link, qr: await qr(link), days };
+};
+const theirs = (req) => { const a = get('SELECT a.* FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE a.id = ? AND x.event_id = ?', Number(req.params.aid) || 0, req.ev.id); if (!a) throw new Err(404, 'Diesen Admin gibt es nicht mehr.'); return a; };
+app.get('/api/admin/events/:eid/admins', boss, (req, res) => res.set('Cache-Control', 'no-store').json(adminsOf(req.ev)));
+app.post('/api/admin/events/:eid/admins/einladen', boss, fresh, async (req, res) => {
+  const name = str(req.body?.name, 40); if (!name) throw new Err(400, 'Der Name fehlt.');
+  if (get('SELECT COUNT(*) n FROM invites WHERE event_id = ? AND expires > ?', req.ev.id, Date.now()).n >= 20) throw new Err(400, 'Es sind schon viele Einladungen offen. Zieh zuerst eine zurück.');
+  res.json(await invite(req, 7, name));
+});
+app.post('/api/admin/events/:eid/admins', boss, fresh, (req, res) => {
+  const a = get('SELECT id FROM admins WHERE id = ?', Number(req.body?.id) || 0); if (!a) throw new Err(404, 'Diesen Admin gibt es nicht mehr.');
+  run('INSERT OR IGNORE INTO event_admins (event_id, admin_id) VALUES (?, ?)', req.ev.id, a.id);
+  res.json(adminsOf(req.ev));
+});
+app.post('/api/admin/events/:eid/admins/:aid/passwort', boss, fresh, async (req, res) => { const a = theirs(req); res.json(await invite(req, 1, a.name, a.id)); });
+app.delete('/api/admin/events/:eid/admins/:aid', boss, (req, res) => {
+  const a = theirs(req);
+  run('DELETE FROM event_admins WHERE event_id = ? AND admin_id = ?', req.ev.id, a.id);
+  run('DELETE FROM invites WHERE event_id = ? AND admin_id = ?', req.ev.id, a.id);
+  dropOrphans();
+  throwOut(req.ev.id);
+  res.json(adminsOf(req.ev));
+});
+app.delete('/api/admin/events/:eid/einladungen/:iid', boss, (req, res) => { run('DELETE FROM invites WHERE rowid = ? AND event_id = ?', Number(req.params.iid) || 0, req.ev.id); res.json(adminsOf(req.ev)); });
+
+/* Einladung annehmen: Der Link gilt einmal. Wer ihn hat, legt sein eigenes Passwort fest, die Hauptverwaltung erfährt es nie. */
+const invited = (req) => {
+  limit(`einladung:${ipOf(req)}`, 40, 10 * 60e3);
+  const i = get('SELECT * FROM invites WHERE hash = ? AND expires > ?', sha(req.params.token), Date.now());
+  if (!i) throw new Err(404, 'Diese Einladung gilt nicht mehr. Bitte lass dir eine neue schicken.');
+  return i;
+};
+app.get('/api/admin/einladung/:token', (req, res) => {
+  const i = invited(req), a = i.admin_id && get('SELECT email FROM admins WHERE id = ?', i.admin_id);
+  res.set('Cache-Control', 'no-store').json({ event: evById(i.event_id).name, name: i.name, reset: Boolean(a), email: a?.email || null, boss: isBoss(req), me: me(req)?.name || null });
+});
+app.post('/api/admin/einladung/:token', (req, res) => {
+  const i = invited(req), used = () => run('DELETE FROM invites WHERE hash = ?', i.hash);
+  if (i.admin_id) {
+    const pw = hashPw(goodPw(req.body?.password));
+    run('UPDATE admins SET pw = ? WHERE id = ?', pw, i.admin_id); run('DELETE FROM sessions WHERE admin = ?', i.admin_id);
+    used(); recheck();
+    return login(req, res, i.admin_id);
+  }
+  const join = (id) => { run('INSERT OR IGNORE INTO event_admins (event_id, admin_id) VALUES (?, ?)', i.event_id, id); used(); };
+  if (req.body?.mine) { // schon als Admin angemeldet
+    if (!adminId(req)) throw new Err(400, 'Melde dich zuerst an.');
+    join(adminId(req)); return res.json({ ok: true });
+  }
+  const mail = mailOf(req.body?.email), name = str(req.body?.name, 40);
+  if (!mail) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.');
+  const old = get('SELECT id, pw FROM admins WHERE email = ?', mail);
+  if (old) {
+    const wrong = !matches(String(req.body?.password || '').slice(0, 1000), old.pw);
+    failing(`einladung-pw:${old.id}`, 10, 10 * 60e3, wrong);
+    if (wrong) throw new Err(409, 'Für diese E-Mail gibt es schon einen Zugang. Gib das Passwort ein, das du dafür festgelegt hast.');
+    join(old.id); return login(req, res, old.id);
+  }
+  if (!name) throw new Err(400, 'Der Name fehlt.');
+  const pw = hashPw(goodPw(req.body?.password)); freeMail(mail, -1);
+  const id = Number(run('INSERT INTO admins (name, email, pw, uid, created) VALUES (?, ?, ?, ?, ?)', name, mail, pw, crypto.randomBytes(16).toString('base64url'), Date.now()).lastInsertRowid);
+  join(id); login(req, res, id);
+});
+
+app.get('/api/admin/events/:eid/live', (req, res) => subscribe(req.ev.id, req, res, { role: 'admin' }));
+app.post('/api/admin/events/:eid/pick', remember);
+app.get('/api/admin/events/:eid/zip', (req, res) => {
+  const ok = req.query.sel ? picked(req) : () => true;
+  zip(res, req.ev, all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken`, req.ev.id).filter(ok), 'orig');
+});
+/* Bilder auf der Einladung: eigene Datei oder Kopie aus der Galerie */
+const karte = (ev, id) => path.join(internDir(ev.id), `karte-${id}.jpg`);
+app.post('/api/admin/events/:eid/karte', express.raw({ type: () => true, limit: '60mb' }), async (req, res) => {
+  const id = token(), tmp = path.join(TMP, `karte-${id}`);
+  ensureDirs(req.ev);
+  try {
+    if (req.query.from) {
+      const m = get("SELECT * FROM media WHERE id = ? AND event_id = ? AND status = 'ready'", String(req.query.from), req.ev.id);
+      if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+      await fsp.copyFile(fileOf(m, m.type === 'video' ? 'poster' : 'web'), karte(req.ev, id));
+    } else {
+      if (!Buffer.isBuffer(req.body) || !req.body.length) throw new Err(400, 'Die Datei ist leer.');
+      await fsp.writeFile(tmp, req.body);
+      const t = await sniff(tmp);
+      if (t?.type !== 'photo') throw new Err(415, 'Bitte wähle ein Foto aus.');
+      await invitePhoto(tmp, t.ext, karte(req.ev, id)).catch((e) => { console.error('Einladung:', e.message); throw new Err(415, 'Dieses Foto lässt sich nicht lesen.'); });
+    }
+  } finally { await fsp.rm(tmp, { force: true }); }
+  res.json({ id });
+});
+const karteOf = (req) => { if (!/^[\w-]{8,40}$/.test(req.params.pid)) throw new Err(404, 'Nicht gefunden'); return karte(req.ev, req.params.pid); };
+app.get('/api/admin/events/:eid/karte/:pid', (req, res) => sendFile(res, karteOf(req), 'private, max-age=86400'));
+app.delete('/api/admin/events/:eid/karte/:pid', async (req, res) => { await fsp.rm(karteOf(req), { force: true }); res.json({ ok: true }); });
+
+function addChallenge(evId, c, sort) {
+  const title = str(c?.title, 80);
+  if (!title) throw new Err(400, 'Der Titel fehlt.');
+  run('INSERT INTO challenges (event_id, title, info, points, state, sort) VALUES (?, ?, ?, ?, ?, ?)', evId, title, str(c.info, 300), Math.round(clamp(c.points, 1, 100, 10)), c.state === 'draft' ? 'draft' : 'active', sort);
+}
+app.post('/api/admin/events/:eid/challenges', (req, res) => {
+  const list = Array.isArray(req.body?.list) ? req.body.list.slice(0, 60) : [req.body];
+  const { s } = get('SELECT COALESCE(MAX(sort), 0) s FROM challenges WHERE event_id = ?', req.ev.id);
+  list.forEach((c, i) => addChallenge(req.ev.id, c, s + 1 + i));
+  pushChallenges(req.ev.id);
+  res.json({ ok: true });
+});
+const chOf = (req) => { const c = get('SELECT * FROM challenges WHERE id = ? AND event_id = ?', Number(req.params.cid), req.ev.id); if (!c) throw new Err(404, 'Diese Challenge gibt es nicht.'); return c; };
+app.patch('/api/admin/events/:eid/challenges/:cid', (req, res) => {
+  const c = chOf(req), b = req.body || {}, v = {};
+  if ('title' in b) { v.title = str(b.title, 80); if (!v.title) throw new Err(400, 'Der Titel fehlt.'); }
+  if ('info' in b) v.info = str(b.info, 300);
+  if ('points' in b) v.points = Math.round(clamp(b.points, 1, 100, c.points));
+  if (['draft', 'active', 'closed'].includes(b.state)) { v.state = b.state; v.ends = null; }
+  if (b.blitz) { v.state = 'active'; v.ends = Date.now() + clamp(b.blitz, 1, 120, 5) * 60e3; }
+  patch('challenges', c.id, v, ['title', 'info', 'points', 'state', 'ends']);
+  pushChallenges(req.ev.id);
+  if (b.blitz) send(req.ev.id, 'blitz', chView(get('SELECT * FROM challenges WHERE id = ?', c.id)));
+  res.json({ ok: true });
+});
+app.delete('/api/admin/events/:eid/challenges/:cid', (req, res) => {
+  const c = chOf(req);
+  run('DELETE FROM challenges WHERE id = ?', c.id);
+  pushChallenges(req.ev.id);
+  res.json({ ok: true });
+});
+app.patch('/api/admin/events/:eid/media/:mid', (req, res) => {
+  const m = get('SELECT * FROM media WHERE id = ? AND event_id = ?', req.params.mid, req.ev.id);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  const v = {};
+  for (const k of ['hidden', 'approved', 'fav', 'adult']) if (k in req.body) v[k] = req.body[k] ? 1 : 0;
+  if (req.body.single) v.grp = '-';
+  if (v.approved) v.flag = 4;
+  patch('media', m.id, v, ['hidden', 'approved', 'fav', 'flag', 'adult', 'grp']);
+  if (v.flag) work(); // ein zurückgehaltener Ausdruck kann jetzt los
+  pushMedia(m.id); pushRanking(req.ev.id);
+  res.json({ ok: true });
+});
+app.post('/api/admin/events/:eid/claims/:id', (req, res) => {
+  const c = [...claims.values()].find((x) => x.id === req.params.id && x.ev === req.ev.id && x.state === 'offen');
+  if (c) c.state = req.body?.ok === true ? 'ja' : 'nein';
+  pushClaims(req.ev.id); res.json(openClaims(req.ev.id));
+});
+/* Reisetagebuch: Jeder schreibt je Tag eine eigene Notiz, den Ort des Tages teilen sich alle */
+const isTrip = (req, _res, next) => next(req.ev.trip && isDay(req.params.day || '2000-01-01') ? undefined : new Err(404, 'Nicht gefunden'));
+const pushTrip = (id) => send(id, 'reise', trip(evById(id)), (c) => c.role !== 'box');
+app.put('/api/e/:code/day/:day', event, guest, isTrip, (req, res) => {
+  limit(`note:${req.guest.id}`, 60, 60e3);
+  const text = String(req.body?.text ?? '').replace(/\r/g, '').trim().slice(0, 1500);
+  if (text) run('INSERT INTO notes VALUES (?, ?, ?, ?, ?) ON CONFLICT (event_id, guest_id, day) DO UPDATE SET text = excluded.text', req.ev.id, req.guest.id, req.params.day, text, Date.now());
+  else run('DELETE FROM notes WHERE event_id = ? AND guest_id = ? AND day = ?', req.ev.id, req.guest.id, req.params.day);
+  pushTrip(req.ev.id); res.json({ ok: true });
+});
+app.put('/api/e/:code/day/:day/place', event, guest, isTrip, (req, res) => {
+  const p = req.body || {}, lat = Number(p.lat), lon = Number(p.lon), name = str(p.name, 80);
+  if (!name) run('DELETE FROM dayplaces WHERE event_id = ? AND day = ?', req.ev.id, req.params.day);
+  else {
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || !/^[A-Z]{2}$/.test(p.cc || '')) throw new Err(400, 'Bitte wähle einen Ort aus der Liste.');
+    run('INSERT INTO dayplaces VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, day) DO UPDATE SET name = excluded.name, cc = excluded.cc, lat = excluded.lat, lon = excluded.lon', req.ev.id, req.params.day, name, p.cc, lat, lon);
+  }
+  pushTrip(req.ev.id); res.json({ ok: true });
+});
+app.get('/api/e/:code/towns', event, guest, isTrip, (req, res) => { limit(`town:${req.guest.id}`, 200, 60e3); res.json(findTown(str(req.query.q, 60)).map(({ name, cc, lat, lon }) => ({ name, cc, lat, lon }))); });
+app.delete('/api/admin/events/:eid/notes/:gid/:day', (req, res) => { run('DELETE FROM notes WHERE event_id = ? AND guest_id = ? AND day = ?', req.ev.id, Number(req.params.gid), req.params.day); pushTrip(req.ev.id); res.json({ ok: true }); });
+// Kacheln gibt es nur mit dem Schlüssel einer Reise, damit niemand der Server als offenen Kartenserver benutzt
+app.get('/kachel/:key/:z/:x/:y.png', async (req, res) => {
+  const [z, x, y] = [req.params.z, req.params.x, req.params.y].map(Number), max = 2 ** z;
+  if (![z, x, y].every(Number.isInteger) || z < 0 || z > 17 || x < 0 || y < 0 || x >= max || y >= max || !all('SELECT tv FROM events WHERE trip = 1').some((e) => mapKey(e) === req.params.key)) throw new Err(404, 'Nicht gefunden');
+  const f = await tile(z, x, y).catch(() => null);
+  if (!f) return res.status(502).set('Cache-Control', 'no-store').end();
+  sendFile(res, f, 'public, max-age=604800');
+});
+
+// Schon vorhandene Bilder nachträglich prüfen. Was ein Admin freigegeben hat, bleibt frei.
+const scans = new Map();
+app.post('/api/admin/events/:eid/scan', (req, res) => {
+  const id = req.ev.id, level = req.ev.filter;
+  if (level === 'aus') throw new Err(409, 'Der Filter ist ausgeschaltet.');
+  if (scans.has(id)) return res.json({ total: scans.get(id) });
+  const list = all("SELECT id FROM media WHERE event_id = ? AND status = 'ready' AND hidden = 0 AND flag IN (0, 1, 3)", id);
+  scans.set(id, list.length);
+  res.json({ total: list.length });
+  (async () => {
+    let done = 0, found = 0;
+    for (const { id: mid } of list) {
+      const m = get('SELECT * FROM media WHERE id = ?', mid);
+      if (m && evById(id)) {
+        const was = held(m), flag = await check(m, level);
+        setFlag(mid, flag);
+        if (flag !== 1) found++;
+        if (flag !== 1 || was) pushMedia(mid);
+      }
+      done++;
+      if (done % 5 === 0 || done === list.length) send(id, 'scan', { done, total: list.length, found }, (c) => c.role === 'admin');
+    }
+    if (found) pushRanking(id);
+  })().catch((e) => console.error('Filter:', e)).finally(() => scans.delete(id));
+});
+app.delete('/api/admin/events/:eid/media/:mid', async (req, res) => {
+  const m = get('SELECT * FROM media WHERE id = ? AND event_id = ?', req.params.mid, req.ev.id);
+  if (m) await dropMedia(m);
+  res.json({ ok: true });
+});
+app.delete('/api/admin/events/:eid/guests/:gid', async (req, res) => {
+  const gid = Number(req.params.gid);
+  for (const m of all('SELECT * FROM media WHERE guest_id = ? AND event_id = ?', gid, req.ev.id)) await dropMedia(m);
+  run('DELETE FROM guests WHERE id = ? AND event_id = ?', gid, req.ev.id);
+  kick(req.ev.id, (c) => c.guest === gid);
+  pushRanking(req.ev.id);
+  res.json({ ok: true });
+});
+app.post('/api/admin/events/:eid/tv', (req, res) => {
+  limit('tvcode', 20, 60e3);
+  const p = pairs.get(String(req.body?.code || '').replace(/\D/g, ''));
+  if (!p) throw new Err(404, 'Dieser Code passt zu keinem Fernseher. Steht er noch auf dem Bildschirm?');
+  p.tv = req.ev.tv;
+  res.json({ ok: true });
+});
+app.post('/api/admin/events/:eid/tv/reset', (req, res) => {
+  run('UPDATE events SET tv = ? WHERE id = ?', token(), req.ev.id);
+  send(req.ev.id, 'reset', {}, (c) => c.role === 'tv');
+  kick(req.ev.id, (c) => c.role === 'tv');
+  res.json({ ok: true });
+});
+app.post('/api/admin/events/:eid/remote', (req, res) => {
+  if (!['next', 'prev', 'pause', 'play', 'ranking', 'challenges', 'show'].includes(req.body?.cmd)) throw new Err(400, 'Unbekannter Befehl');
+  send(req.ev.id, 'remote', { cmd: req.body.cmd, id: req.body.id }, (c) => c.role === 'tv');
+  res.json({ tvs: tvCount(req.ev.id) });
+});
+
+app.get('/api/admin/events/:eid/box', async (req, res) => res.json(await boxView(req, req.ev)));
+app.patch('/api/admin/events/:eid/box', async (req, res) => {
+  const b = ensureBox(req.ev), x = req.body || {};
+  if (['beide', 'einzel', 'collage'].includes(x.mode)) b.mode = x.mode;
+  if ('frame' in x) b.frame = Boolean(x.frame);
+  if ('secs' in x) b.secs = Math.round(clamp(x.secs, 2, 10, 3));
+  if (['aus', 'knopf', 'auto'].includes(x.print)) b.print = x.print;
+  if ('max' in x) b.max = Math.round(clamp(x.max, 0, 2000, 36));
+  if (x.renew) { b.pin = pin(); b.key = token(); run('UPDATE guests SET hash = ? WHERE id = ?', sha(b.key), b.guest); }
+  saveBox(req.ev, b);
+  if (x.renew) { send(req.ev.id, 'raus', {}, (c) => c.role === 'box'); kick(req.ev.id, (c) => c.role === 'box'); }
+  const { pin: _p, key: _k, guest: _g, ...open } = b;
+  send(req.ev.id, 'box', { box: open, print: printInfo(evById(req.ev.id)) }, (c) => c.role === 'box');
+  res.json(await boxView(req, req.ev));
+});
+app.post('/api/admin/events/:eid/print', (req, res) => {
+  if (!printerConfig()) throw new Err(409, 'Es ist noch kein Drucker eingerichtet.');
+  const m = get("SELECT * FROM media WHERE id = ? AND event_id = ? AND status = 'ready'", String(req.body?.id), req.ev.id);
+  if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
+  if (held(m)) throw new Err(409, 'Gib das Bild zuerst frei.');
+  enqueuePrint(req.ev.id, m.id, Math.round(clamp(req.body.copies, 1, 20, 1)));
+  res.json(printState(req.ev));
+});
+app.post('/api/admin/events/:eid/prints/:pid', (req, res) => { run("UPDATE prints SET status = 'wait', error = NULL WHERE id = ? AND event_id = ? AND status = 'error'", Number(req.params.pid), req.ev.id); work(); res.json(printState(req.ev)); });
+app.delete('/api/admin/events/:eid/prints/:pid', (req, res) => {
+  if (req.params.pid === 'wartende') run("DELETE FROM prints WHERE event_id = ? AND status IN ('wait', 'error')", req.ev.id);
+  else run("DELETE FROM prints WHERE id = ? AND event_id = ? AND status != 'printing'", Number(req.params.pid), req.ev.id);
+  res.json(printState(req.ev));
+});
+
+/* ---------- Erinnerungsfilm ---------- */
+const films = new Map();
+app.post('/api/admin/events/:eid/film', (req, res) => {
+  const { ev } = req, b = req.body || {};
+  if (films.size) throw new Err(409, 'Es wird schon ein Film erstellt.');
+  const opt = { secs: clamp(b.secs, 2, 15, 4), videoMax: clamp(b.videoMax, 3, 300, 15), names: Boolean(b.names), fav: Boolean(b.fav) };
+  let items = all(`${MEDIA} WHERE ${PUBLIC} ${opt.fav ? 'AND m.fav = 1' : ''} ORDER BY m.taken`, ev.id);
+  if (ev.stack) items = bestOf(items);
+  if (!items.length) throw new Err(400, opt.fav ? 'Noch keine Favoriten markiert.' : 'Noch keine Fotos oder Videos da.');
+  films.set(ev.id, 0);
+  pushEvent(ev.id);
+  if (ev.trip) { const days = new Map(dayPlaces(ev.id).map((d) => [d.day, d])); let at = null; for (const m of items) { const p = place(m, days); if (p && (!at || km(at, p) > 30)) { m.flight = [at, p]; at = p; } } }
+  renderFilm(ev, items, opt, COLORS[ev.color], filmFile(ev), (p) => { films.set(ev.id, p); send(ev.id, 'film', { p }, (c) => c.role === 'admin'); })
+    .then((dur) => run('UPDATE events SET film = ? WHERE id = ?', JSON.stringify({ id: token(), at: Date.now(), dur, count: items.length }), ev.id))
+    .catch((e) => { console.error('Film:', e.message); send(ev.id, 'film', { error: 'Der Film konnte nicht erstellt werden. Details stehen im Container-Log.' }, (c) => c.role === 'admin'); })
+    .finally(() => { films.delete(ev.id); keepTidy(ev.id); pushEvent(ev.id); });
+  res.json({ ok: true });
+});
+
+/* ---------- Seiten ---------- */
+// Cloudflare lässt Browser .js und .css stundenlang behalten, egal was die App vorgibt. Deshalb steht der Stand
+// der Dateien in ihrer Adresse (/v/<Stand>/admin.js): Nach einem Update laden alle sofort die neue Fassung.
+const version = () => sha(fs.readdirSync(PUB).filter((f) => /\.(js|css)$/.test(f)).map((f) => { const s = fs.statSync(path.join(PUB, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join()).slice(0, 12);
+const page = (f) => (_req, res) => {
+  const v = version();
+  res.set('Cache-Control', 'no-store').type('html').send(fs.readFileSync(path.join(PUB, f), 'utf8').replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, `$1="/v/${v}/$2"`));
+};
+app.get('/v/:v/:file', (req, res, next) => {
+  if (!/^[\w-]+\.(js|css)$/.test(req.params.file)) return next();
+  res.set('Cache-Control', req.params.v === version() ? 'public, max-age=31536000, immutable' : 'no-store');
+  res.sendFile(path.join(PUB, req.params.file), { cacheControl: false }, (e) => { if (e && !res.headersSent) { res.set('Cache-Control', 'no-store'); next(new Err(404, 'Nicht gefunden')); } });
+});
+app.get('/api/health', (_req, res) => res.json({ ok: Boolean(get('SELECT 1 x')) }));
+const icons = (c) => [
+  { src: `/icons/${c}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `/icons/${c}-512.png`, sizes: '512x512', type: 'image/png' },
+  { src: `/icons/${c}-maske.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+];
+// Jede Veranstaltung ist eine eigene App. Die Startadresse trägt den Gast mit, weil das iPhone
+// der App auf dem Home-Bildschirm die Cookies aus Safari nicht mitgibt.
+app.get('/e/:code/app.webmanifest', event, (req, res) => {
+  const { ev } = req, t = String(req.query.t || ''), home = `/e/${ev.code}`;
+  const known = t && get('SELECT 1 x FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id);
+  res.set('Cache-Control', 'private, no-store').type('application/manifest+json').json({
+    id: home, name: ev.name, short_name: ev.name.slice(0, 14).trim(), lang: 'de', start_url: known ? `${home}?g=${t}` : home, scope: home,
+    display: 'standalone', background_color: COLORS[ev.color], theme_color: COLORS[ev.color], icons: icons(ev.color),
+  });
+});
+app.get('/admin.webmanifest', (_req, res) => res.type('application/manifest+json').json({
+  id: '/admin', name: 'Knipsrunde Verwaltung', short_name: 'Knipsrunde', lang: 'de', start_url: '/admin', scope: '/admin',
+  display: 'standalone', background_color: '#edf0f7', theme_color: '#edf0f7', icons: icons('gelb'),
+}));
+// Seitenaufrufe über die unverschlüsselte Heimnetz-Adresse auf https umleiten. Wer dort schon Gast ist,
+// bleibt derselbe Gast. Notausgang bei Internetausfall: einmal ?lokal=1 anhängen.
+app.get(['/', '/admin', '/box', '/box/:code/:key', '/tv', '/tv/:token', '/e/:code'], (req, res, next) => {
+  if (!SECURE || req.get('host') === SECURE.host || req.get('cf-connecting-ip') || (!ADMIN_PASSWORD && !storedPw())) return next();
+  if (req.query.lokal) { setCookie(req, res, 'kr_lokal', '1', 1); return next(); }
+  if (cookies(req).kr_lokal) return next();
+  const to = new URL(req.originalUrl.replace(/^\/+/, '/'), SECURE);
+  const c = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), t = cookies(req)[`kr_${c}`];
+  if (c && t && !req.query.g) to.searchParams.set('g', t);
+  res.set('Cache-Control', 'no-store').redirect(to.href);
+});
+/* Sprache des Geräts: Fehlende Texte einer Sprache erscheinen auf Englisch */
+const words = (l) => JSON.parse(fs.readFileSync(new URL(`./sprachen/${l}.json`, import.meta.url), 'utf8'));
+const LANGS = ['de', 'en', ...fs.readdirSync(new URL('./sprachen/', import.meta.url)).map((f) => f.replace('.json', '')).filter((l) => l !== 'en')];
+const english = words('en');
+const DICT = new Map(LANGS.map((l) => [l, `export const lang = '${l}', dict = ${JSON.stringify(l === 'de' ? {} : l === 'en' ? english : { ...english, ...words(l) })};`]));
+app.get('/sprache.js', (req, res) => {
+  const wanted = req.get('accept-language') ? req.acceptsLanguages() : ['de'];
+  const l = wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
+  res.set({ 'Cache-Control': 'private, no-store', Vary: 'Accept-Language' }).type('text/javascript').send(DICT.get(l));
+});
+app.get('/api/ueber', (_req, res) => res.json(ABOUT));
+app.get('/ueber', page('ueber.html'));
+app.get('/', page('index.html'));
+app.get('/e/:code', (req, res, next) => {
+  const c = req.params.code.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = String(req.query.g || '');
+  if (!t) return next();
+  if (get('SELECT 1 x FROM guests g JOIN events e ON e.id = g.event_id WHERE g.hash = ? AND e.code = ?', sha(t), c)) setCookie(req, res, `kr_${c}`, t, 400);
+  res.set('Cache-Control', 'no-store').redirect(`/e/${c}`);
+}, page('guest.html'));
+app.get('/e/:code/reise', page('reise.html'));
+app.get('/admin', page('admin.html'));
+app.get(['/tv', '/tv/:token', '/e/:code/live'], page('tv.html'));
+app.get(['/box', '/e/:code/box'], page('box.html'));
+app.get('/box.webmanifest', (_req, res) => res.type('application/manifest+json').json({
+  id: '/box', name: 'Knipsrunde Fotobox', short_name: 'Fotobox', lang: 'de', start_url: '/box', scope: '/',
+  display: 'fullscreen', background_color: '#14172c', theme_color: '#14172c', icons: icons('koralle'),
+}));
+app.use(express.static(PUB, { index: false, setHeaders: (res, f) => res.set('Cache-Control', /fonts|icon/.test(f) ? 'public, max-age=604800' : 'no-cache') }));
+app.use((_req, _res, next) => next(new Err(404, 'Nicht gefunden')));
+app.use((e, req, res, _next) => {
+  if (!e.status || e.status >= 500) if (!(e instanceof Err) && !req.destroyed) console.error(req.method, req.path, e);
+  if (res.headersSent) return res.destroy();
+  res.status(e.status || 500).json({ error: e instanceof Err ? e.message : 'Da ist etwas schiefgegangen. Bitte noch einmal versuchen.', ...e.extra });
+});
+
+migrate(() => { const f = path.join(DATA, 'knipsrunde-vor-1.2.db'); if (!fs.existsSync(f)) db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`); console.log('Archiv wird auf die neue Struktur umgestellt.'); });
+// Einmalig: Aufnahmedatum für Bilder nachtragen, die vor Version 1.5 hochgeladen wurden
+{
+  const moved = new Map(); let n = 0;
+  const safe = path.join(DATA, 'knipsrunde-vor-1.5.db');
+  if (get('SELECT 1 x FROM media WHERE dated = 0') && !fs.existsSync(safe)) db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
+  for (const m of all('SELECT * FROM media WHERE dated = 0')) {
+    const f = fileOf(m, 'orig');
+    if (!fs.existsSync(f)) continue;
+    const taken = await takenAt(f, m.type, m.ext, m.taken, m.created);
+    if (Math.floor(taken / 1000) !== Math.floor(m.taken / 1000)) moved.set(m.event_id, (moved.get(m.event_id) || 0) + 1);
+    run('UPDATE media SET taken = ?, dated = 1 WHERE id = ?', taken, m.id); n++;
+  }
+  for (const id of moved.keys()) try { tidy(id); } catch (e) { console.error('Archiv:', e.message); }
+  if (n) console.log(`Aufnahmedatum geprüft: ${n} Dateien, ${[...moved.values()].reduce((a, b) => a + b, 0)} neu eingeordnet.`);
+}
+for (const d of await fsp.readdir(INTERN)) await fsp.rm(path.join(INTERN, d, 'film-tmp'), { recursive: true, force: true });
+await sweep();
+hourly().catch((e) => console.error('Aufräumen:', e));
+setInterval(() => hourly().catch((e) => console.error(e)), 3600e3).unref();
+resume();
+work();
+backfillGeo(fileOf).then(() => backfill((id) => pushMedia(id))).catch((e) => console.error('Nachrechnen:', e));
+const server = app.listen(PORT, () => console.log(`Knipsrunde läuft auf Port ${PORT}${PUBLIC_URL ? `, öffentlich: ${PUBLIC_URL}` : ''}`));
+server.requestTimeout = 0;
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });

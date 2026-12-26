@@ -1,0 +1,18 @@
+configuration:
+  adresse:
+    name: Public address
+    description: "Address your guests use from outside, for example https://knipsrunde.example.org. Leave empty for home network only."
+  max_upload_mb:
+    name: Largest file in MB
+    description: Larger photos and videos are rejected.
+  min_frei_gb:
+    name: Storage to keep free in GB
+    description: Knipsrunde stops accepting pictures when less than this is free.
+  karten_url:
+    name: Map service
+    description: "Template with {z}, {x} and {y}. Empty uses OpenStreetMap, \"off\" shows only the built-in outline map."
+  karten_hinweis:
+    name: Map attribution
+    description: Required when you use your own map service.
+network:
+  8080/tcp: Knipsrunde
