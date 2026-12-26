@@ -1,5 +1,5 @@
 import { T } from './i18n.js';
-import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, sheet, stack, time, toast, viewer } from './common.js';
+import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, sheet, stack, time, toast, viewer, legal } from './common.js';
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
 import { journal } from './tagebuch.js';
@@ -49,7 +49,7 @@ function join(ev, needsWord, known) {
     try { await api('POST', `${root}/join`, { name: name.value, word: word?.value, age: old ? old.checked : undefined }); await boot(); } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; (x.data?.word ? word : name).focus(); back.hidden = !x.data?.taken; }
   } }, h('div', { class: 'stack' }, h('h1', { lang: 'de' }, ev.name), h('p', {}, when(ev), ev.place && h('br'), ev.place), ev.welcome && h('p', { style: 'white-space:pre-line' }, ev.welcome)),
   h('div', { class: 'stack glass' }, word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
-    h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`))));
+    h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), legal())));
 }
 /** Der Gastgeber bestätigt, dass es wirklich diese Person ist */
 async function claim(name, word) {

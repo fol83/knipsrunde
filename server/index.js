@@ -223,6 +223,12 @@ app.put('/api/admin/konto/password', fresh, (req, res) => {
 const recheck = () => all('SELECT id FROM events').forEach((e) => throwOut(e.id));
 // Offene Fenster prüfen daraufhin selbst, ob sie noch dürfen
 const throwOut = (id) => { send(id, 'raus', {}, (c) => c.role === 'admin'); kick(id, (c) => c.role === 'admin'); };
+// Impressum und Datenschutzhinweise des Betreibers, für alle Besucher lesbar
+const longText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, 20000);
+app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
+  setKv('impressum', longText(req.body?.impressum) || null); setKv('datenschutz', longText(req.body?.datenschutz) || null);
+  res.json({ ok: true });
+});
 app.put('/api/admin/konto/only', boss, fresh, (req, res) => {
   if (req.body?.on && !passkeys(0)) throw new Err(400, 'Lege zuerst einen Passkey an.');
   setKv('only_passkey', req.body?.on ? '1' : null);
@@ -1257,7 +1263,9 @@ app.get('/sprache.js', (req, res) => {
   const l = wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
   res.set({ 'Cache-Control': 'private, no-store', Vary: 'Accept-Language' }).type('text/javascript').send(DICT.get(l));
 });
-app.get('/api/ueber', (_req, res) => res.json(ABOUT));
+app.get('/api/ueber', (_req, res) => res.json({ ...ABOUT, impressum: Boolean(kv('impressum')), datenschutz: Boolean(kv('datenschutz')) }));
+app.get('/api/rechtliches', (_req, res) => res.set('Cache-Control', 'no-store').json({ impressum: kv('impressum') || '', datenschutz: kv('datenschutz') || '' }));
+app.get(['/impressum', '/datenschutz'], page('rechtliches.html'));
 app.get('/ueber', page('ueber.html'));
 app.get('/', page('index.html'));
 app.get('/e/:code', (req, res, next) => {

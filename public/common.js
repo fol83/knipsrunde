@@ -16,6 +16,11 @@ export function h(tag, props = {}, ...kids) {
 export const $ = (s, r = document) => r.querySelector(s);
 export const fill = (el, ...kids) => { el.textContent = ''; el.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false)); return el; };
 
+/** Links zu Impressum und Datenschutz, sobald der Betreiber sie hinterlegt hat */
+export function legal(el = h('p', { class: 'small soft legal' })) {
+  fetch('/api/ueber').then((r) => r.json()).then((a) => { const l = [a.impressum && h('a', { href: '/impressum' }, T`Impressum`), a.datenschutz && h('a', { href: '/datenschutz' }, T`Datenschutz`)].filter(Boolean); if (l.length) fill(el, l); else el.remove(); }).catch(() => el.remove());
+  return el;
+}
 const ICONS = {
   globe: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM3.500 12h17M12 3.500c5 5.500 5 11.500 0 17M12 3.500c-5 5.500-5 11.500 0 17', pin: 'M12 21s6.500-6.200 6.500-11a6.500 6.500 0 0 0-13 0c0 4.800 6.500 11 6.500 11ZM12 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z', book: 'M12 6.500C10 5 7 4.500 4 4.500v14c3 0 6 .5 8 2 2-1.500 5-2 8-2v-14c-3 0-6 .5-8 2ZM12 6.500v14',
   crown: 'M4 18.500h16M4.500 15.500 3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500Z',

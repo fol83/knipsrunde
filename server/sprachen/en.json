@@ -820,7 +820,6 @@
  "Grillfest": "Barbecue",
  "Strand und Pool": "Beach and pool",
  "Erntedank und Herbst": "Harvest and autumn",
- "Oktoberfest": "Oktoberfest",
  "Weinfest": "Wine festival",
  "Halloween": "Halloween",
  "Weihnachten": "Christmas",
@@ -993,5 +992,15 @@
  "Veranstaltung automatisch löschen am": "Delete event automatically on",
  "Löscht an diesem Tag alles endgültig, auch die Originale. Frühestens sieben Tage nach heute und nach dem Ende.": "Permanently deletes everything on that day, including the originals. No earlier than seven days from today and after the end.",
  "Diese Veranstaltung wird am {0} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.": "This event will be deleted automatically on {0}. Download the originals before then or change the date in the settings.",
- "Automatisch löschen geht frühestens sieben Tage nach heute und nach dem Ende der Veranstaltung.": "Automatic deletion is possible no earlier than seven days from today and after the end of the event."
+ "Automatisch löschen geht frühestens sieben Tage nach heute und nach dem Ende der Veranstaltung.": "Automatic deletion is possible no earlier than seven days from today and after the end of the event.",
+ "Impressum": "Legal notice",
+ "Datenschutz": "Privacy",
+ "Impressum und Datenschutz": "Legal notice and privacy",
+ "Datenschutzhinweise": "Privacy notice",
+ "Vorlage einfügen": "Insert template",
+ "Das Feld ist schon ausgefüllt.": "This field is already filled in.",
+ "Bitte fülle zuerst alle Angaben in eckigen Klammern aus.": "Please fill in all details in square brackets first.",
+ "Wichtig, wenn die App über das Internet erreichbar ist und nicht nur Familie und Freunde mitmachen. Beides ist für alle Besucher zu sehen. Die Vorlagen sind eine Hilfe, keine Rechtsberatung.": "Important if the app can be reached from the internet and not only family and friends take part. Both are visible to all visitors. The templates are in German and for guidance only, not legal advice.",
+ "Bayerisches Fest": "Bavarian beer party",
+ "Hier ist noch nichts hinterlegt.": "Nothing has been added here yet."
 }

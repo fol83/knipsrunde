@@ -4,6 +4,8 @@ import { h } from './common.js';
 import * as L from '/karte/leaflet.js';
 import { world } from '/karte/globus.js';
 
+// OpenStreetMap verlangt den Hinweis mit Link auf die Lizenz
+const note = (credit) => { const t = String(credit || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`); return /OpenStreetMap/.test(t) ? `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t}</a>` : t; };
 export function map({ tiles, credit, color, onpick, still = false }) {
   const el = h('div', { class: 'map', role: 'application', 'aria-label': T`Landkarte` });
   let m = null, layer, box, key = '';
@@ -11,7 +13,7 @@ export function map({ tiles, credit, color, onpick, still = false }) {
     m = L.map(el, { zoomControl: !still, attributionControl: true, scrollWheelZoom: false, dragging: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: false, keyboard: !still, fadeAnimation: !still, zoomAnimation: !still, worldCopyJump: true, maxZoom: 17, minZoom: 1 });
     m.attributionControl.setPrefix(false);
     world().then((w) => { L.geoJSON(w.land, { interactive: false, style: { stroke: false, fillColor: '#f1e9cf', fillOpacity: 1 }, pane: 'tilePane' }).addTo(m); }).catch(() => {});
-    if (tiles) L.tileLayer(`${tiles}/{z}/{x}/{y}.png`, { maxZoom: 17, attribution: String(credit || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), zIndex: 5 }).addTo(m);
+    if (tiles) L.tileLayer(`${tiles}/{z}/{x}/{y}.png`, { maxZoom: 17, attribution: note(credit), zIndex: 5 }).addTo(m);
     layer = L.layerGroup().addTo(m);
   };
   const draw = (route) => {

@@ -1,3 +1,9 @@
+# 2.2.1
+
+- Impressum und Datenschutzhinweise lassen sich in der Verwaltung hinterlegen, mit Vorlagen
+- Kartenhinweis verlinkt auf die Lizenz von OpenStreetMap
+- Hinweis zu Marken bei den Lizenzen
+
 # 2.2.0
 
 - Bilder werden nur noch an Gäste, Admins und verbundene Fernseher ausgeliefert

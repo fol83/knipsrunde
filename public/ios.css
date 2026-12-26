@@ -193,3 +193,4 @@ h1, h2, h3, .big { overflow-wrap: break-word; } h1, h2, h3 { hyphens: auto; hyph
 canvas.globe { display: block; width: 100%; height: 100%; }
 /* Rangliste und Aufgaben: Motiv nur angedeutet, damit alles lesbar bleibt */
 #stage .card:not(.red):has(.list) { background: linear-gradient(color-mix(in srgb, var(--wall) 82%, transparent), color-mix(in srgb, var(--wall) 82%, transparent)), var(--motif) right top / auto 100% no-repeat var(--wall); }
+.legal { display: flex; gap: 18px; flex-wrap: wrap; } .legal a { color: inherit; text-decoration: underline; padding: 10px 0; }

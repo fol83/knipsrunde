@@ -16,6 +16,9 @@ ZUR LAUFZEIT / AT RUNTIME
 - Kartenbilder: © OpenStreetMap-Mitwirkende, ODbL, https://www.openstreetmap.org/copyright
 - FFmpeg, libheif, libde265, Inter (Debian-Pakete im Container): LGPL/GPL bzw. OFL, Texte unter /usr/share/doc im Container
 
+MARKEN / TRADEMARKS
+Die Knipsrunde ist ein unabhängiges Freizeitprojekt und mit keinem der genannten Unternehmen verbunden. Apple, AirPlay, AirPrint, iPhone und iPad sind Marken der Apple Inc., Android ist eine Marke von Google LLC, Home Assistant ist eine Marke der Open Home Foundation, Docker eine Marke der Docker, Inc. Sie werden nur genannt, um zu beschreiben, womit die App zusammenarbeitet. / All trademarks belong to their owners and are used for identification only.
+
 LIZENZTEXTE DER MITGELIEFERTEN BROWSER-BAUSTEINE
 
 MIT (onnxruntime-web)

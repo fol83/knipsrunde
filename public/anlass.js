@@ -42,7 +42,7 @@ export const OCCASIONS = {
   grillen: o(T`Grillfest`, 'minze', 'Sommer und Garten', 'grill,grillen,bbq,barbecue,angrillen,spanferkel'),
   strand: o(T`Strand und Pool`, 'koralle', 'Sommer und Garten', 'strand,beach,pool,poolparty,hawaii,karibik'),
   ernte: o(T`Erntedank und Herbst`, 'himmel', 'Nachbarschaft und Straßenfest', 'ernte,erntedank,herbst,kuerbisfest,kartoffelfest'),
-  oktoberfest: o(T`Oktoberfest`, 'himmel', 'Party', 'oktoberfest,wiesn,weisswurst,bayerisch,fruehschoppen,bierfest'),
+  oktoberfest: o(T`Bayerisches Fest`, 'himmel', 'Party', 'oktoberfest,wiesn,weisswurst,bayerisch,fruehschoppen,bierfest'),
   wein: o(T`Weinfest`, 'gelb', 'Sommer und Garten', 'wein,weinfest,weinprobe,winzer,federweisser,sektempfang'),
   halloween: o(T`Halloween`, 'gelb', 'Halloween', 'halloween,grusel,gespenst'),
   winter: o(T`Weihnachten`, 'gelb', 'Weihnachten und Silvester', 'weihnacht,advent,nikolaus,heiligabend,wichteln,gluehwein,christmas,xmas,winterfest'),

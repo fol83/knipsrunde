@@ -176,6 +176,10 @@ Dieselbe Person kann mehrere Veranstaltungen verwalten. Passwort vergessen: der 
 
 Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlich. Die App schickt keine Nutzungsdaten an den Entwickler. Nach außen geht nur, was du einrichtest, und bei Reisen der Abruf von Kartenbildern (`KARTEN_URL: "aus"` schaltet ihn ab).
 
+**Impressum und Datenschutzhinweise:** Ist die App über das Internet erreichbar und machen nicht nur Familie und Freunde mit, brauchst du meist beides. In der Verwaltung unter „Konto und Sicherheit“ kannst du sie hinterlegen, Vorlagen sind dabei. Hol dir bei öffentlichen oder geschäftlichen Veranstaltungen Rat. Diese Hinweise sind keine Rechtsberatung.
+
+Alles, was die Seiten brauchen, liefert dein eigener Server aus, auch die Schriften. Die App lädt nichts von Google oder anderen Diensten nach und setzt nur technisch notwendige Cookies.
+
 ## Mitmachen
 
 Fehler und Ideen gern als Issue, Sicherheitslücken bitte [vertraulich](SECURITY.md). Zum Entwickeln: Node 24, `ffmpeg` und `libheif` installieren, dann `npm ci`, `npm test` und `DATA_DIR=./data PORT=8430 npm start`.
@@ -183,6 +187,8 @@ Fehler und Ideen gern als Issue, Sicherheitslücken bitte [vertraulich](SECURITY
 ## Lizenz
 
 [GNU AGPL-3.0](LICENSE). Du darfst die App nutzen, weitergeben und verändern. Wer eine veränderte Fassung über das Netz anbietet, muss deren Quellcode offenlegen. Verwendete Bausteine stehen in [DRITTE.txt](DRITTE.txt).
+
+Die Knipsrunde ist ein unabhängiges Freizeitprojekt. Genannte Marken wie Apple, AirPlay, Home Assistant oder Docker gehören ihren Inhabern, es besteht keine Verbindung.
 
 <a name="english"></a>
 ## English

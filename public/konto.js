@@ -1,6 +1,7 @@
 // Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
 import { T } from './i18n.js';
 import { api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, sheet, toast } from './common.js';
+import { IMPRINT, PRIVACY } from './vorlagen-recht.js';
 
 const A = '/api/admin', K = `${A}/konto`;
 const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -83,6 +84,16 @@ export async function accountView(app, logout) {
   const about = h('div', { class: 'panel' });
   api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`),
     h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+  /* Impressum und Datenschutz */
+  const law = h('form', { class: 'panel' });
+  api('GET', '/api/admin/me').then((m) => { if (!m.boss) law.remove(); }).catch(() => {});
+  api('GET', '/api/rechtliches').then((r) => {
+    const imp = h('textarea', { rows: 6, maxlength: 20000 }, r.impressum), dat = h('textarea', { rows: 8, maxlength: 20000 }, r.datenschutz);
+    law.addEventListener('submit', attempt(async (e) => { e.preventDefault(); if (/\[[^\]]+\]/.test(imp.value + dat.value)) throw new Error(T`Bitte fülle zuerst alle Angaben in eckigen Klammern aus.`); await api('PUT', `${K}/rechtliches`, { impressum: imp.value, datenschutz: dat.value }); toast(T`Gespeichert`); }));
+    const put = (el, text) => () => { if (!el.value.trim()) el.value = text; else toast(T`Das Feld ist schon ausgefüllt.`, true); };
+    fill(law, h('h2', {}, T`Impressum und Datenschutz`), h('p', { class: 'small soft' }, T`Wichtig, wenn die App über das Internet erreichbar ist und nicht nur Familie und Freunde mitmachen. Beides ist für alle Besucher zu sehen. Die Vorlagen sind eine Hilfe, keine Rechtsberatung.`),
+      h('label', { class: 'f' }, T`Impressum`, imp), btn(T`Vorlage einfügen`, put(imp, IMPRINT), { cls: 'small' }), h('label', { class: 'f' }, T`Datenschutzhinweise`, dat), btn(T`Vorlage einfügen`, put(dat, PRIVACY), { cls: 'small' }), btn(T`Speichern`, null, { type: 'submit', cls: 'main' }));
+  }).catch(() => law.remove());
   function draw() {
     const mail = h('input', { type: 'email', required: !c.boss, value: c.email, autocomplete: 'username', maxlength: 200, inputmode: 'email' }), pw = newPassword(), others = c.devices.length - 1;
     fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' },
@@ -99,7 +110,7 @@ export async function accountView(app, logout) {
         c.boss && c.passkeys.length > 0 && h('label', { class: 'switch' }, h('span', {}, T`Über das Internet nur mit Passkey`, h('small', {}, T`Das Passwort gilt dann nur noch im Heimnetz über die IP-Adresse des Servers mit ?lokal=1 am Ende.`)), h('input', { type: 'checkbox', checked: c.only, onchange: async (e) => { const on = e.target.checked; await act(() => api('PUT', `${K}/only`, { on }), T`Gespeichert`)(); e.target.checked = c.only; } }))),
       h('div', { class: 'panel' }, h('h2', {}, T`Angemeldete Geräte`), h('div', {}, c.devices.map((d) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, d.agent || T`Unbekanntes Gerät`), h('p', { class: 'small soft' }, d.me ? T`Dieses Gerät` : d.seen ? T`Zuletzt aktiv: ${dayTime(d.seen)} Uhr` : T`Vor dem Update angemeldet`)),
         !d.me && btn(T`Abmelden`, act(() => api('DELETE', `${K}/devices/${d.id}`), T`Abgemeldet`), { cls: 'small' })))),
-      h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), btn(T`Hier abmelden`, logout, { cls: 'danger' }))), about)));
+      h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), btn(T`Hier abmelden`, logout, { cls: 'danger' }))), c.boss && law, about)));
   }
   await again();
 }
