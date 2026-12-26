@@ -22,8 +22,8 @@ const STATE = path.join(DATA, 'tailscale');
 export const available = Boolean(BIN || (process.platform === 'linux' && ARCH));
 
 /* Schritte: aus, start, anmelden, warten (Admin des Tailscale-Netzes muss zustimmen), freigeben, pruefen, an, fehler */
-const s = { step: 'aus', url: '', link: '', error: '', expiry: null, listed: false };
-let on = false, daemon = null, login = null, funnel = null, door = null, timer = null, sock = '', busy = false, fails = 0, since = 0, app = null, save = () => {}, changed = () => {};
+const s = { step: 'aus', url: '', link: '', error: '', expiry: null, listed: false, reason: '' };
+let on = false, daemon = null, login = null, funnel = null, door = null, timer = null, sock = '', busy = false, fails = 0, since = 0, app = null, save = () => {}, changed = () => {}, cert = null, certTries = 0, certNext = 0, proven = '';
 export const state = () => ({ available: available && !FIXED_URL, fixed: FIXED_URL, locked: LOCKED_URL, on, ...s, since, known: fs.existsSync(STATE) });
 /** Unter diesem Namen dürfen Aufrufe am äußeren Eingang ankommen */
 export const outHost = () => (s.url ? new URL(s.url).host : '');
@@ -77,6 +77,18 @@ async function listed(host) {
   const r = new Resolver({ timeout: 4000, tries: 1 }); r.setServers((process.env.DNS_PRUEFUNG || '1.1.1.1,8.8.8.8').split(','));
   try { return (await r.resolve4(host)).length > 0; } catch (e) { return !['ENOTFOUND', 'ENODATA'].includes(e.code); }
 }
+/** Holt das Zertifikat gezielt und selten. Zu viele Fehlversuche sperrt die Zertifikatsstelle für Stunden. */
+async function certificate(name) {
+  if (cert === name) return true;
+  if (cert === 'läuft' || Date.now() < certNext) return false;
+  cert = 'läuft';
+  run(['cert', '--cert-file=-', name], 180e3).then((r) => {
+    if (r.ok) { cert = name; certTries = 0; s.reason = ''; console.log('Zertifikat ist da.'); return; }
+    cert = null; certNext = Date.now() + [2, 5, 15, 60][Math.min(certTries++, 3)] * 60e3;
+    s.reason = r.err.replace(/^Command failed:.*\n/, '').trim().split('\n').pop().slice(0, 300); console.error('Zertifikat:', r.err.trim());
+  });
+  return false;
+}
 /** Fragt an der öffentlichen Adresse nach, ob wirklich diese App antwortet */
 async function reachable(url) {
   try { const r = await fetch(`${url}/api/health`, { redirect: 'error', signal: AbortSignal.timeout(10000) }); return r.ok && (await r.json()).i === PROOF; } catch { return false; }
@@ -120,8 +132,12 @@ async function tick() {
     }
     const known = s.url === url && s.step === 'an';
     s.url = url; openDoor();
-    if (!known) { s.listed = await listed(name); if (!on) return; if (!s.listed) { set('pruefen'); return later(8000); } }
-    if (await reachable(url)) { fails = 0; if (!on) return; set('an'); if (!known) { setPublicUrl(url); save(url); changed(); console.log(`Von außen erreichbar: ${url}`); } return later(5 * 60e3); }
+    if (!known && proven !== url) { s.listed = await listed(name); if (!on) return; if (!s.listed) { set('pruefen'); return later(8000); }
+      // Ohne die Freigabe „HTTPS Certificates“ stellt Tailscale kein Zertifikat aus
+      if (Array.isArray(st.CertDomains) && !st.CertDomains.includes(name)) { set('zertifikat', { link: 'https://login.tailscale.com/admin/dns' }); return later(5000); }
+      if (!(await certificate(name))) { set('pruefen'); return later(5000); }
+    }
+    if (await reachable(url)) { fails = 0; if (!on) return; proven = url; set('an'); if (!known) { setPublicUrl(url); save(url); changed(); console.log(`Von außen erreichbar: ${url}`); } return later(5 * 60e3); }
     // Eine bekannte Adresse nicht wegen einer kurzen Störung verwerfen
     if (known && ++fails < 3) return later(20e3);
     set('pruefen'); return later(8000);
@@ -132,7 +148,7 @@ async function tick() {
 export function init(o) {
   ({ app, save, changed } = o);
   if (!o.on || !available || FIXED_URL) return;
-  if (/^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(o.url || '')) { s.url = o.url; setPublicUrl(o.url); changed(); openDoor(); }
+  if (/^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(o.url || '')) { proven = s.url = o.url; setPublicUrl(o.url); changed(); openDoor(); }
   on = true; set('start'); tick();
 }
 export function start() { if (on || !available || FIXED_URL) return; on = true; fails = 0; set('start'); tick(); }
@@ -144,7 +160,8 @@ export async function stop(forget = false) {
   if (daemon) { await run(['funnel', 'reset']); if (forget) await run(['logout']); }
   quit();
   if (forget) { fs.rmSync(STATE, { recursive: true, force: true }); if (BIN === OWN) { fs.rmSync(OWN, { recursive: true, force: true }); BIN = ''; } }
-  set('aus', { url: '', expiry: null, listed: false }); setPublicUrl(''); save(''); changed();
+  cert = null; proven = ''; certTries = certNext = 0;
+  set('aus', { url: '', expiry: null, listed: false, reason: '' }); setPublicUrl(''); save(''); changed();
 }
 /** Beim Beenden der App: Tailscale mitnehmen, die Freigabe bleibt gespeichert */
 export function quit() { const p = daemon; daemon = null; p?.kill(); door?.closeAllConnections(); door?.close(); door = null; }

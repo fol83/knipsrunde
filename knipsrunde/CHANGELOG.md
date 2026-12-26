@@ -1,6 +1,7 @@
 # 2.4.2
 
 - Beim Einrichten von Tailscale steht die spätere Adresse sofort da, mit klarem Hinweis, worauf noch gewartet wird
+- Fehlt bei Tailscale die Freigabe „HTTPS Certificates“ oder klappt das Zertifikat nicht, nennt die App den Grund
 - Anleitungen für Home Assistant mit Cloudflared und Nginx Proxy Manager
 
 # 2.4.1

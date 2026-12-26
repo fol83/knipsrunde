@@ -1146,9 +1146,14 @@
  "Im Reiter „SSL“ ein neues Zertifikat anfordern und „Force SSL“ einschalten.": "Request a new certificate on the “SSL” tab and turn on “Force SSL”.",
  "Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy": "Other ways: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, your own proxy",
  "Fast fertig. Deine Adresse für Gäste steht schon fest, du musst keine anlegen:": "Almost done. Your address for guests is already set, you don’t need to create one:",
- "Sie ist im Internet eingetragen. Jetzt kommt noch das Zertifikat.": "It is registered on the internet. Now it only needs its certificate.",
  "Tailscale trägt sie gerade im Internet ein. Beim ersten Mal dauert das oft zehn Minuten, manchmal deutlich länger.": "Tailscale is registering it on the internet. The first time this often takes ten minutes, sometimes much longer.",
  "Du musst nichts weiter tun und kannst die Seite schließen. Sobald sie antwortet, zeigen QR-Codes und Links von selbst dorthin.": "There is nothing else to do and you can close this page. As soon as it answers, QR codes and links point there automatically.",
  "{0}, wird gerade freigeschaltet": "{0}, being activated",
- "Anzeigen": "Show"
+ "Anzeigen": "Show",
+ "Noch ein Schritt: ": "One more step: ",
+ "Schalte bei Tailscale auf dieser Seite ganz unten „HTTPS Certificates“ ein. Ohne das gibt es keine Verschlüsselung.": "Turn on “HTTPS Certificates” at the bottom of this Tailscale page. Without it there is no encryption.",
+ "Bei Tailscale einschalten": "Turn on in Tailscale",
+ "Das Zertifikat ließ sich noch nicht ausstellen. Die App versucht es von selbst weiter, mit wachsenden Pausen.": "The certificate could not be issued yet. The app keeps trying by itself, with growing pauses.",
+ "Meldung von Tailscale: ": "Message from Tailscale: ",
+ "Sie ist im Internet eingetragen. Jetzt kommt noch das Zertifikat, das dauert etwa eine Minute.": "It is registered on the internet. Now it only needs its certificate, which takes about a minute."
 }
