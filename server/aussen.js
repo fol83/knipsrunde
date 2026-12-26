@@ -1,24 +1,29 @@
 // Zugang von außen über Tailscale Funnel: https-Adresse ohne eigene Domain und ohne Portfreigabe.
 // Tailscale läuft ohne Sonderrechte neben der App. Besucher von außen kommen über einen eigenen Eingang (OUT_PORT),
 // der nur im Container selbst erreichbar ist. Daran erkennt die App sie sicher, egal was im Aufruf steht.
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { DATA, FIXED_URL, setPublicUrl } from './config.js';
+import { DATA, FIXED_URL, LOCKED_URL, setPublicUrl } from './config.js';
 
 export const PROOF = crypto.randomBytes(9).toString('base64url');
 export const OUT_PORT = Number(process.env.AUSSEN_PORT || 8099);
-const BIN = process.env.TAILSCALE_BIN || '/usr/local/bin', CLI = path.join(BIN, 'tailscale'), DAEMON = path.join(BIN, 'tailscaled');
+// Im fertigen Image liegt Tailscale bei. Fehlt es, holt die App es beim Einschalten von Tailscale selbst.
+const OWN = path.join(DATA, 'tailscale-programm'), SHOP = process.env.TAILSCALE_QUELLE || 'https://pkgs.tailscale.com/stable/', ARCH = { x64: 'amd64', arm64: 'arm64' }[process.arch];
+const has = (d) => ['tailscale', 'tailscaled'].every((f) => fs.existsSync(path.join(d, f)));
+let BIN = [process.env.TAILSCALE_BIN || '/usr/local/bin', OWN].find(has) || '', CLI = '', DAEMON = '';
+const use = (d) => { BIN = d; CLI = path.join(d, 'tailscale'); DAEMON = path.join(d, 'tailscaled'); };
+if (BIN) use(BIN);
 const STATE = path.join(DATA, 'tailscale');
-export const available = fs.existsSync(CLI) && fs.existsSync(DAEMON);
+export const available = Boolean(BIN || (process.platform === 'linux' && ARCH));
 
 /* Schritte: aus, start, anmelden, warten (Admin des Tailscale-Netzes muss zustimmen), freigeben, pruefen, an, fehler */
 const s = { step: 'aus', url: '', link: '', error: '', expiry: null };
 let on = false, daemon = null, login = null, funnel = null, door = null, timer = null, sock = '', busy = false, fails = 0, since = 0, app = null, save = () => {}, changed = () => {};
-export const state = () => ({ available: available && !FIXED_URL, fixed: FIXED_URL, on, ...s, since, known: fs.existsSync(STATE) });
+export const state = () => ({ available: available && !FIXED_URL, fixed: FIXED_URL, locked: LOCKED_URL, on, ...s, since, known: fs.existsSync(STATE) });
 /** Unter diesem Namen dürfen Aufrufe am äußeren Eingang ankommen */
 export const outHost = () => (s.url ? new URL(s.url).host : '');
 export const active = () => on;
@@ -28,6 +33,29 @@ const good = (u) => (/^https:\/\/login\.tailscale\.com\/[\w./?=&%-]+$/.test(u ||
 const run = (args, ms = 15000) => new Promise((ok) => { execFile(CLI, [`--socket=${sock}`, ...args], { timeout: ms, maxBuffer: 4e6 }, (e, out, err) => ok({ ok: !e, out: String(out), err: String(err || e?.message || '') })); });
 const json = async (args) => { const r = await run(args); try { return JSON.parse(r.out); } catch { return null; } };
 const later = (ms) => { clearTimeout(timer); if (on) timer = setTimeout(tick, ms); };
+
+/** Lädt das aktuelle Programmpaket über https und vergleicht die Prüfsumme, bevor es ausgepackt wird */
+async function fetchProgram() {
+  const load = async (n, ms) => { const r = await fetch(SHOP + n, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${n}: ${r.status}`); return r; };
+  const name = (await (await load('?mode=json', 20e3)).json()).Tarballs?.[ARCH];
+  if (!/^tailscale_[\d.]+_(amd64|arm64)\.tgz$/.test(name || '')) throw new Error('Unbekanntes Paket');
+  const want = (await (await load(`${name}.sha256`, 20e3)).text()).trim().slice(0, 64), data = Buffer.from(await (await load(name, 300e3)).arrayBuffer());
+  if (crypto.createHash('sha256').update(data).digest('hex') !== want) throw new Error('Die Prüfsumme stimmt nicht');
+  const tmp = `${OWN}-neu`; fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(tmp, 'paket.tgz'), data);
+  execFileSync('tar', ['xzf', 'paket.tgz', '--strip-components=1', '--no-same-owner'], { cwd: tmp }); fs.rmSync(path.join(tmp, 'paket.tgz'));
+  if (!has(tmp)) throw new Error('Das Paket ist unvollständig');
+  fs.rmSync(OWN, { recursive: true, force: true }); fs.renameSync(tmp, OWN); use(OWN);
+  console.log(`Tailscale geladen: ${name}`);
+}
+/** Prüft eine eigene Adresse: Antwortet dort wirklich diese App? */
+export async function probe(url) {
+  try {
+    const r = await fetch(`${url}/api/health`, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return r.status >= 300 && r.status < 500 ? 'anders' : 'nicht';
+    return (await r.json().catch(() => ({}))).i === PROOF ? 'gut' : 'anders';
+  } catch { return 'nicht'; }
+}
 
 function startDaemon() {
   fs.mkdirSync(STATE, { recursive: true, mode: 0o700 }); fs.chmodSync(STATE, 0o700);
@@ -52,6 +80,7 @@ async function tick() {
   if (!on || busy) return;
   busy = true;
   try {
+    if (!BIN) { set('laden'); try { await fetchProgram(); } catch (e) { console.error('Tailscale laden:', e.message); if (on) set('fehler', { error: 'laden' }); return later(60e3); } if (!on) return; }
     if (!daemon) { set('start'); startDaemon(); return later(1500); }
     const st = await json(['status', '--json', '--peers=false']);
     if (!on) return;
@@ -104,10 +133,10 @@ export function start() { if (on || !available || FIXED_URL) return; on = true; 
 export async function stop(forget = false) {
   on = false; clearTimeout(timer);
   login?.kill(); funnel?.kill(); login = funnel = null;
-  if (forget && !daemon && fs.existsSync(STATE)) { startDaemon(); await new Promise((r) => { setTimeout(r, 1500); }); }
+  if (forget && BIN && !daemon && fs.existsSync(STATE)) { startDaemon(); await new Promise((r) => { setTimeout(r, 1500); }); }
   if (daemon) { await run(['funnel', 'reset']); if (forget) await run(['logout']); }
   quit();
-  if (forget) fs.rmSync(STATE, { recursive: true, force: true });
+  if (forget) { fs.rmSync(STATE, { recursive: true, force: true }); if (BIN === OWN) { fs.rmSync(OWN, { recursive: true, force: true }); BIN = ''; } }
   set('aus', { url: '', expiry: null }); setPublicUrl(''); save(''); changed();
 }
 /** Beim Beenden der App: Tailscale mitnehmen, die Freigabe bleibt gespeichert */

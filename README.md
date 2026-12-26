@@ -41,12 +41,19 @@ Im Heimnetz läuft alles ohne weitere Einrichtung. Sollen Gäste mobil hochladen
 
 Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Tailscale leitet die Daten verschlüsselt weiter und kann sie nicht mitlesen, begrenzt aber die Geschwindigkeit. Viele Videos auf einmal können deshalb unterwegs länger brauchen als im WLAN.
 
-**Mit eigener Domain:**
+**Andere Wege:** Unter **Server**, **Von unterwegs erreichbar**, **Andere Wege** wählst du dein Gerät aus und bekommst die passenden Schritte. Danach trägst du dort die Adresse ein. Die App prüft sie und verwendet sie sofort.
 
-- **Cloudflare-Tunnel:** eine veröffentlichte Anwendung mit dem Ziel `http://<IP-des-Servers>:8430` anlegen.
-- **Eigener Reverse Proxy:** Ziel ist `<IP-des-Servers>:8430`. Er muss `Host` und `X-Forwarded-Proto` weitergeben und Uploads bis 10 MB erlauben.
+| Weg | Du brauchst | Router |
+|---|---|---|
+| Tailscale (eingebaut) | kostenloses Konto | nichts |
+| Cloudflare-Tunnel | eigene Domain bei Cloudflare | nichts |
+| Synology: DDNS und Reverse Proxy des NAS | kostenlose Adresse `name.synology.me` | Port 443 an das NAS |
+| UGREEN, Raspberry Pi, Mini-PC: [`docker-compose.https.yml`](docker-compose.https.yml) | Namen aus DDNS (Router, NAS oder DuckDNS) | Port 443 an Port 8443 |
+| Vorhandener Reverse Proxy | Domain | wie bisher |
 
-Dann die Adresse als `PUBLIC_URL` eintragen und neu starten. QR-Codes und Links zeigen dann dorthin. Fällt das Internet aus, geht es im Heimnetz weiter: einmal `?lokal=1` anhängen, z. B. `http://<IP-des-Servers>:8430/admin?lokal=1`.
+Portfreigaben funktionieren nur mit eigener öffentlicher IPv4-Adresse. Fehlt sie, nimm Tailscale oder Cloudflare. QuickConnect und UGREENlink öffnen nur die eigenen Dienste des NAS und reichen nicht. Der Raspberry Pi braucht ein 64-Bit-System.
+
+Ein eigener Proxy muss `Host` und `X-Forwarded-Proto` weitergeben und Uploads bis 10 MB erlauben. Statt in der Verwaltung kannst du die Adresse auch als `PUBLIC_URL` in die Compose-Datei schreiben. Fällt das Internet aus, geht es im Heimnetz weiter: einmal `?lokal=1` anhängen, z. B. `http://<IP-des-Servers>:8430/admin?lokal=1`.
 
 Port 8430 nicht direkt am Router freigeben, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 

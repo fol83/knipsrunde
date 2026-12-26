@@ -1,0 +1,17 @@
+# Nur nötig, wenn dein NAS keinen eigenen Reverse Proxy hat (UGREEN, Raspberry Pi, Mini-PC).
+# Holt ein Zertifikat von Let's Encrypt und erneuert es selbst. Zwei Angaben anpassen:
+#   name.duckdns.org    dein Name aus DDNS (Router, NAS oder DuckDNS)
+#   192.168.1.10:8430   Adresse und Port der Knipsrunde
+# Im Router Port 443 von außen an Port 8443 dieses Geräts weiterleiten, sonst nichts.
+services:
+  knipsrunde-https:
+    image: caddy:2
+    container_name: knipsrunde-https
+    restart: unless-stopped
+    command: caddy reverse-proxy --from name.duckdns.org --to 192.168.1.10:8430
+    ports:
+      - "8443:443"
+    volumes:
+      - knipsrunde-https:/data
+volumes:
+  knipsrunde-https:

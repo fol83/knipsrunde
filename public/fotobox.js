@@ -13,7 +13,7 @@ export async function printNow(url, m) {
   const n = h('input', { type: 'number', min: 1, max: 20, value: 1 });
   const d = sheet(T`Drucken`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', url('/print'), { id: m.id, copies: n.value }); d.close(); toast(T`Ist in der Druckwarteschlange`); }) }, m.type === 'video' && h('p', { class: 'soft' }, T`Von einem Video wird das Vorschaubild gedruckt.`), h('label', { class: 'f' }, T`Wie oft?`, n), btn(T`Drucken`, null, { type: 'submit', ic: 'printer', cls: 'main wide' })));
 }
-function printerSheet(cur, status, after) {
+export function printerSheet(cur, status, after) {
   const adr = h('input', { maxlength: 200, value: cur?.address || '', placeholder: '192.168.1.50', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), out = h('div', { class: 'stack' });
   let media = cur?.media || '', fit = cur?.fit || 'voll';
   const show = (s) => fill(out, s && [h('div', { class: 'note' }, h('p', {}, h('b', {}, s.ok ? T`${s.model} ist bereit` : s.model || T`Noch nicht bereit`)), s.note && h('p', { class: 'small' }, T(s.note))),

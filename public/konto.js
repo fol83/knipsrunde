@@ -1,7 +1,8 @@
 // Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
 import { homeNav, shell } from './rahmen.js';
+import { printerSheet } from './fotobox.js';
 import { T } from './i18n.js';
-import { api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
+import { $, api, ApiError, ask, attempt, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
 import { IMPRINT, PRIVACY } from './vorlagen-recht.js';
 
 const A = '/api/admin', K = `${A}/konto`;
@@ -56,6 +57,12 @@ export async function sure(fn, hasKey = true) {
   return fn();
 }
 
+let WAY = 'cloudflare';
+/** Docker-Projekt mit Caddy: holt das Zertifikat selbst und erneuert es */
+const caddyFile = (raw, target) => {
+  const name = raw.trim().replace(/^[a-z]+:\/\//i, '').replace(/[/:].*$/, '').toLowerCase().replace(/[^a-z0-9.-]/g, '') || 'name.duckdns.org';
+  return `services:\n  knipsrunde-https:\n    image: caddy:2\n    container_name: knipsrunde-https\n    restart: unless-stopped\n    command: caddy reverse-proxy --from ${name} --to ${target.replace(/^http:\/\//, '')}\n    ports:\n      - "8443:443"\n    volumes:\n      - knipsrunde-https:/data\nvolumes:\n  knipsrunde-https:\n`;
+};
 export async function accountView(app, part, ME, logout) {
   let c;
   const again = async () => { c = await api('GET', K); draw(); };
@@ -85,6 +92,7 @@ export async function accountView(app, part, ME, logout) {
   const about = h('div', { class: 'panel' });
   api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`),
     h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+  let refresh = () => {};
   /* Von unterwegs erreichbar: ein Knopf, dann höchstens zwei Bestätigungen bei Tailscale */
   const out = h('div', { class: 'panel', 'aria-live': 'polite' });
   let seen = '';
@@ -96,13 +104,33 @@ export async function accountView(app, part, ME, logout) {
   const flip = (body) => attempt(async () => { await sure(() => api('POST', `${K}/aussen`, body), c.can && c.passkeys.length > 0); seen = ''; await outside(); });
   function showOut(a) {
     const title = h('h2', {}, T`Von unterwegs erreichbar`), ext = (href, text) => h('a', { class: 'btn main', href, target: '_blank', rel: 'noopener' }, text), wait = (t) => h('div', { class: 'row' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), h('p', { class: 'grow' }, t));
-    if (a.fixed) return fill(out, title, h('p', {}, T`Eingerichtet über eine eigene Adresse:`), h('p', { class: 'link' }, c.address || ''));
-    if (!a.available) return fill(out, title, h('p', {}, T`Dafür braucht die App eine https-Adresse. Mit dem fertigen Docker-Image oder in Home Assistant richtest du sie hier mit einem Knopf ein.`), h('p', { class: 'small soft' }, T`Mit eigener Domain oder eigenem Tunnel: die Adresse als PUBLIC_URL eintragen und neu starten.`));
+    // Eigene Domain oder eigener Tunnel
+    const target = `http://${/^[\d.]+$/.test(location.hostname) && !c.ha ? location.hostname : T`<IP-des-Servers>`}:${location.port && !c.ha ? location.port : '8430'}`;
+    const own = () => {
+      const u = h('input', { type: 'text', inputmode: 'url', required: true, maxlength: 200, value: a.fixed ? c.address || '' : '', placeholder: 'https://knipsrunde.example.org', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), err = h('p', { class: 'note small', role: 'alert', hidden: true }), any = h('div', {});
+      const b = btn(T`Prüfen und speichern`, null, { type: 'submit', cls: 'main' });
+      const put = async (force) => { b.disabled = true; err.hidden = true; fill(any); try { const r = await sure(() => api('PUT', `${K}/adresse`, { url: u.value, force }), c.can && c.passkeys.length > 0); c.address = r.address; toast(T`Gespeichert. QR-Codes und Links zeigen jetzt auf diese Adresse.`); seen = ''; await outside(); refresh(); } catch (e) { err.textContent = e.message; err.hidden = false; if (e.data?.force) fill(any, btn(T`Trotzdem speichern`, () => put(true), { cls: 'small' })); } b.disabled = false; };
+      const li = (...x) => h('li', {}, ...x), goal = () => h('b', { class: 'link' }, target), last = () => li(T`Trage die Adresse unten ein. Die App prüft, ob sie dort wirklich antwortet.`), guide = h('div', { class: 'stack', style: 'gap:10px' });
+      const port = () => h('p', { class: 'note small' }, T`Dafür braucht dein Anschluss eine eigene öffentliche IPv4-Adresse. Fehlt sie (oft bei Glasfaser und Kabel), klappt die Portfreigabe nicht. Nimm dann Tailscale oder Cloudflare.`);
+      const WAYS = {
+        cloudflare: [T`Cloudflare-Tunnel`, () => [h('p', { class: 'small soft' }, T`Eigene Domain bei Cloudflare nötig, keine Änderung am Router.`), h('ol', { class: 'steps small' }, li(T`Im Tunnel bei Cloudflare eine veröffentlichte Anwendung anlegen, zum Beispiel knipsrunde.deine-domain.de.`), li(T`Als Ziel eintragen: `, goal()), last())]],
+        synology: [T`Synology-NAS`, () => [h('p', { class: 'small soft' }, T`Mit kostenloser Adresse von Synology. QuickConnect reicht dafür nicht aus.`), h('ol', { class: 'steps small' }, li(T`Systemsteuerung, Externer Zugriff, DDNS: eine Adresse wie name.synology.me anlegen und das Zertifikat von Let’s Encrypt gleich mit anfordern.`), li(T`Systemsteuerung, Anmeldeportal, Erweitert, Reverse Proxy: Quelle https, name.synology.me, Port 443. Ziel: `, goal()), li(T`Im Router nur Port 443 an das NAS weiterleiten.`), last()), port()]],
+        caddy: [T`UGREEN, Raspberry Pi oder anderer Server`, () => { const pre = h('pre', { class: 'code' }), text = () => caddyFile(u.value, target); pre.textContent = text(); u.addEventListener('input', () => { pre.textContent = text(); });
+          return [h('p', { class: 'small soft' }, T`Ein kleiner zweiter Container kümmert sich um https und das Zertifikat. UGREENlink reicht dafür nicht aus.`), h('ol', { class: 'steps small' }, li(T`Einen Namen besorgen, der immer auf deinen Anschluss zeigt: DDNS im Router (bei der FRITZ!Box die MyFRITZ!-Adresse), im NAS oder kostenlos bei DuckDNS.`), li(T`Den Namen unten eintragen. Er erscheint dann in dieser Vorlage. Lege damit ein weiteres Docker-Projekt an.`, pre, btn(T`Vorlage kopieren`, () => copy(text()), { ic: 'copy', cls: 'small' })), li(T`Im Router Port 443 von außen an Port 8443 dieses Geräts weiterleiten.`), li(T`Eine Minute warten, dann unten prüfen und speichern.`)), port()]; }],
+        proxy: [T`Ich habe schon einen Reverse Proxy`, () => h('ol', { class: 'steps small' }, li(T`Neue Adresse anlegen, Ziel: `, goal()), li(T`Der Proxy muss Host und X-Forwarded-Proto weitergeben und Uploads bis 10 MB erlauben.`), last())],
+      };
+      const way = h('select', { onchange: () => { WAY = way.value; fill(guide, WAYS[WAY][1]()); } }, Object.entries(WAYS).map(([k, [n]]) => h('option', { value: k, selected: k === WAY }, n))); fill(guide, WAYS[WAY][1]());
+      return h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); put(); } }, h('label', { class: 'f' }, T`Womit?`, way), guide, h('label', { class: 'f' }, T`Öffentliche Adresse`, u), err, any, b);
+    };
+    if (a.fixed) return fill(out, title, h('p', {}, h('b', {}, T`Läuft.`), T` Eigene Adresse:`), h('p', { class: 'link' }, c.address || ''), a.locked ? h('p', { class: 'small soft' }, T`Sie steht in der Compose-Datei oder in Home Assistant und lässt sich nur dort ändern.`)
+      : [h('details', {}, h('summary', {}, T`Adresse ändern`), h('div', { style: 'padding-top:12px' }, own())), btn(T`Adresse entfernen`, attempt(async () => { if (!await ask(T`Adresse entfernen?`, T`Schon verteilte Links und QR-Codes mit dieser Adresse funktionieren weiter, solange dein Tunnel läuft. Neue zeigen ins Heimnetz.`, T`Entfernen`)) return; await sure(() => api('PUT', `${K}/adresse`, { url: '' }), c.can && c.passkeys.length > 0); c.address = null; seen = ''; await outside(); refresh(); }), { cls: 'small' })]);
+    const domain = (open) => h('details', { open }, h('summary', {}, T`Andere Wege: Cloudflare, Synology, UGREEN, Raspberry Pi, eigener Proxy`), h('div', { style: 'padding-top:12px' }, own()));
+    if (!a.available) return fill(out, title, h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen können, braucht die App eine https-Adresse.`), own());
     const off = btn(T`Ausschalten`, flip({ on: false }), { cls: 'small' }), step = (n, t) => h('p', {}, h('b', {}, T`Schritt ${n} von 2: `), t);
     fill(out, title, a.step === 'aus' ? [
       h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen und die Bilder später ansehen können. Du brauchst nur ein kostenloses Konto bei Tailscale, keine eigene Domain und keine Änderung am Router.`),
       h('p', { class: 'small soft' }, T`Verschlüsselt bis zu deinem Server. Freigegeben wird nur die Knipsrunde, nichts anderes in deinem Netz.`, ' ', T`Für private Feiern ist das kostenlos. Gäste brauchen kein Konto bei Tailscale.`),
-      btn(T`Einschalten`, flip({ on: true }), { ic: 'globe', cls: 'main' }), a.known && btn(T`Verbindung zu Tailscale ganz löschen`, flip({ on: false, forget: true }), { cls: 'small' })]
+      btn(T`Einschalten`, flip({ on: true }), { ic: 'globe', cls: 'main' }), a.known && btn(T`Verbindung zu Tailscale ganz löschen`, flip({ on: false, forget: true }), { cls: 'small' }), domain(false)]
       : a.step === 'anmelden' ? [step(1, T`Melde dich bei Tailscale an oder lege dort ein kostenloses Konto an. Danach auf „Connect“ tippen.`), ext(a.link, T`Bei Tailscale anmelden`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'freigeben' ? [step(2, T`Erlaube Tailscale, diese eine App im Internet erreichbar zu machen.`), ext(a.link, T`Bei Tailscale erlauben`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'warten' ? [h('p', {}, T`Der Verwalter deines Tailscale-Netzes muss diesem Gerät noch zustimmen.`), ext(a.link, T`Tailscale öffnen`), off]
@@ -110,6 +138,8 @@ export async function accountView(app, part, ME, logout) {
       : a.step === 'an' ? [h('p', {}, h('b', {}, T`Läuft.`), T` QR-Codes und Links zeigen ab jetzt auf diese Adresse:`), h('p', { class: 'link' }, a.url), h('div', { class: 'row' }, btn(T`Kopieren`, () => copy(a.url), { ic: 'copy', cls: 'small' }), h('a', { class: 'btn small', href: `${a.url}/admin` }, T`Dort öffnen`), off),
         !c.only && h('p', { class: 'note small' }, T`Tipp: Öffne die Verwaltung einmal unter dieser Adresse und lege einen Passkey an. Das ist sicherer als ein Passwort.`),
         a.expiry && h('p', { class: 'note small' }, T`Tailscale trennt die Verbindung am ${day(a.expiry)}. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, dann bleibt sie bestehen.`, ' ', h('a', { href: 'https://login.tailscale.com/admin/machines', target: '_blank', rel: 'noopener' }, T`Tailscale öffnen`))]
+      : a.step === 'laden' ? [wait(T`Tailscale wird geladen, etwa 30 MB. Das passiert nur einmal.`), off]
+      : a.step === 'fehler' && a.error === 'laden' ? [h('p', { class: 'note' }, T`Tailscale lässt sich nicht laden. Hat der Server Internet? In einer Minute wird es noch einmal versucht.`), off]
       : a.step === 'fehler' ? [h('p', { class: 'note' }, T`Tailscale startet nicht. Schalte es aus und wieder ein. Hilft das nicht, starte die App neu.`), off]
       : [wait(T`Einen Moment, die Verbindung wird vorbereitet.`), off]);
   }
@@ -146,9 +176,15 @@ export async function accountView(app, part, ME, logout) {
     c = await api('GET', K);
     const state = h('div', { class: 'panel' });
     fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, law, about)));
-    const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 }), s = await api('GET', '/api/admin/server');
-    const line = (ic, n, v) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)));
-    fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))), line('globe', T`Adresse für Gäste`, s.address || T`Nur im Heimnetz`), line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Einrichten kannst du ihn in einer Veranstaltung unter „Fotobox“.`)));
+    const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 });
+    const line = (ic, n, v, act) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)), act);
+    refresh = attempt(async () => {
+      const s = await api('GET', '/api/admin/server'), printer = attempt(async () => { const p = await api('GET', '/api/admin/drucker'); printerSheet(p.config, p.status, refresh); });
+      fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))),
+        line('globe', T`Adresse für Gäste`, s.address || T`Nur im Heimnetz`, btn(s.address ? T`Ändern` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
+        line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' }))));
+    });
+    await refresh();
     return;
   }
   await again();

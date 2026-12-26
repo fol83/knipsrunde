@@ -26,7 +26,7 @@ Im Heimnetz läuft alles sofort. Für Gäste mit mobilem Internet und für die K
 
 Deine Gäste brauchen kein Konto und keine App. Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Tailscale leitet die Daten verschlüsselt weiter und kann sie nicht mitlesen, begrenzt aber die Geschwindigkeit. Viele Videos auf einmal können deshalb unterwegs länger brauchen als im WLAN.
 
-**Eigene Domain:** Mit einem Cloudflare-Tunnel geht es auch. Lege eine Adresse mit dem Ziel `http://<IP-von-Home-Assistant>:8430` an, trage sie mit `https://` unter **Öffentliche Adresse** ein und starte die App neu. Der eingebaute Zugang ist dann abgeschaltet.
+**Eigene Domain:** Mit einem Cloudflare-Tunnel geht es auch. Lege eine Adresse mit dem Ziel `http://<IP-von-Home-Assistant>:8430` an, trage sie in der Verwaltung unter **Server**, **Andere Wege** ein. Oder schreibe sie in die Konfiguration der App unter **Öffentliche Adresse** und starte neu. Der eingebaute Zugang ist dann abgeschaltet.
 
 **Nabu Casa:** Home Assistant Cloud macht nur Home Assistant selbst erreichbar. Die Verwaltung kannst du darüber auch von unterwegs öffnen. Für Gäste eignet es sich nicht, denn sie bräuchten einen Zugang zu deinem Smart Home.
 

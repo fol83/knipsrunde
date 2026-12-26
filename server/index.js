@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
 import { ZipArchive } from 'archiver';
-import { ADMIN_PASSWORD, DATA, INTERN, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP, onPublicUrl } from './config.js';
+import { ADMIN_PASSWORD, DATA, FIXED_URL, INTERN, LOCKED_URL, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP, onPublicUrl, saveOwnUrl } from './config.js';
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
@@ -263,9 +263,24 @@ app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
 // Zugang von außen über Tailscale: nur die Hauptverwaltung, und nur frisch bestätigt
 app.get('/api/admin/konto/aussen', boss, (_req, res) => res.set('Cache-Control', 'no-store').json(aussen.state()));
 app.post('/api/admin/konto/aussen', boss, fresh, async (req, res) => {
-  if (req.body?.on) { if (!aussen.available) throw new Err(409, 'Das geht nur mit dem fertigen Docker-Image oder in Home Assistant.'); setKv('tunnel', '1'); aussen.start(); }
+  if (req.body?.on) { if (!aussen.available) throw new Err(409, 'Dieses Gerät wird von Tailscale nicht unterstützt.'); setKv('tunnel', '1'); aussen.start(); }
   else { setKv('tunnel', null); await aussen.stop(Boolean(req.body?.forget)); }
   res.json(aussen.state());
+});
+// Eigene Domain oder eigener Tunnel: erst prüfen, dann gilt die Adresse sofort
+app.put('/api/admin/konto/adresse', boss, fresh, async (req, res) => {
+  if (LOCKED_URL) throw new Err(409, 'Die Adresse steht in der Compose-Datei oder in Home Assistant und lässt sich nur dort ändern.');
+  const raw = str(req.body?.url, 200), done = () => { for (const e of all('SELECT id FROM events')) pushEvent(e.id); res.json({ ok: true, address: PUBLIC_URL || null }); };
+  if (!raw) { if (FIXED_URL) saveOwnUrl(''); return done(); }
+  let u; try { u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `https://${raw}`); } catch { /* unten */ }
+  if (!u || u.protocol !== 'https:' || !u.hostname.includes('.') || u.username) throw new Err(400, 'Das ist keine gültige https-Adresse. Beispiel: https://knipsrunde.example.org');
+  if (aussen.active()) throw new Err(409, 'Schalte zuerst den Zugang über Tailscale aus.');
+  if (req.body?.force !== true) {
+    const p = await aussen.probe(u.origin);
+    if (p === 'anders') throw new Err(409, 'Unter dieser Adresse antwortet etwas anderes, nicht diese Knipsrunde. Prüfe das Ziel im Tunnel oder Proxy.', { force: true });
+    if (p !== 'gut') throw new Err(409, 'Unter dieser Adresse antwortet die Knipsrunde noch nicht. Richte zuerst den Tunnel oder Proxy ein.', { force: true });
+  }
+  saveOwnUrl(u.origin); done();
 });
 app.put('/api/admin/konto/only', boss, fresh, (req, res) => {
   if (req.body?.on && !passkeys(0)) throw new Err(400, 'Lege zuerst einen Passkey an.');

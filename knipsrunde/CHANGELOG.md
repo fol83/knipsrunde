@@ -1,3 +1,10 @@
+# 2.4.1
+
+- Behoben: Die Adresse für unterwegs ließ sich in der Verwaltung nicht einstellen, wenn Tailscale nicht beilag
+- Eigene Adresse direkt unter „Server“ eintragen, mit Prüfung und Anleitungen für Cloudflare, Synology, UGREEN, Raspberry Pi und vorhandene Proxys
+- Fehlt Tailscale, holt die App es beim Einschalten selbst und vergleicht die Prüfsumme
+- Fotodrucker auch unter „Server“ einrichten
+
 # 2.4.0
 
 - Die Verwaltung läuft jetzt in der Seitenleiste von Home Assistant. Wer dort Admin ist, ist auch hier gleich angemeldet. Dafür braucht es einen aktuellen Supervisor (geprüft mit 2026.12)

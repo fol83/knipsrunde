@@ -18,12 +18,20 @@ export let PUBLIC_URL = (() => {
   console.error(`Die öffentliche Adresse „${raw}“ ist ungültig und wird ignoriert. Beispiel: https://knipsrunde.example.org`);
   return '';
 })();
-/** Von Hand eingetragen? Dann bleibt der Zugang über Tailscale aus. */
-export const FIXED_URL = Boolean(PUBLIC_URL);
+/** Eigene Adresse eingetragen? Dann bleibt der Zugang über Tailscale aus. */
+export let FIXED_URL = Boolean(PUBLIC_URL);
+/** Steht sie in der Compose-Datei oder in Home Assistant, lässt sie sich nur dort ändern */
+export const LOCKED_URL = Boolean(PUBLIC_URL && (env.PUBLIC_URL || '').trim());
 const listeners = [];
 /** Meldet jede Änderung der öffentlichen Adresse, auch den Wert zum Start */
 export const onPublicUrl = (fn) => { listeners.push(fn); fn(PUBLIC_URL); };
 export const setPublicUrl = (u) => { PUBLIC_URL = u; for (const fn of listeners) fn(u); };
+/** Eigene Adresse aus der Verwaltung, gilt sofort und nach jedem Neustart */
+export function saveOwnUrl(u) {
+  const f = path.join(DATA, 'adresse.txt');
+  if (u) fs.writeFileSync(f, `${u}\n`); else fs.rmSync(f, { force: true });
+  FIXED_URL = Boolean(u); setPublicUrl(u);
+}
 export const ADMIN_PASSWORD = env.ADMIN_PASSWORD || '';
 export const MAX_UPLOAD = Number(env.MAX_UPLOAD_MB || 2000) * 1024 * 1024;
 export const MIN_FREE = Number(env.MIN_FREE_GB || 5) * 1024 ** 3;
