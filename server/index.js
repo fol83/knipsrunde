@@ -1,5 +1,5 @@
 import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch } from './protokoll.js';
-import { endless, MASTER, piece, playlist, steer, streaming } from './strom.js';
+import { endless, MASTER, piece, playlist, reel, reelFile, steer, streaming } from './strom.js';
 import * as schirm from './bildschirme.js';
 import { airplayReady } from './airplay.js';
 import { shrink, small } from './kompakt.js';
@@ -929,6 +929,7 @@ app.get(['/strom/:tv/:file', '/strom/:tv/geraet/:dev/:file'], async (req, res) =
   if (req.params.dev) schirm.fetched(req.params.dev, Boolean(n));
   if (req.params.dev) { const k = n ? 'Stück' : f; schirm.trace(req.params.dev, k, `${req.method} ${k} ${String(req.get('user-agent') || '').slice(0, 60)}${req.get('range') ? ` ${req.get('range')}` : ''}`, res); }
   if (n) { const p = piece(ev.id, Number(n[1])); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); return res.type('video/mp2t').set('Cache-Control', 'private, max-age=60').sendFile(p, { cacheControl: false }); }
+  if (req.params.dev && /^film-\d{1,6}\.mp4$/.test(f)) { const p = reelFile(req.params.dev, f); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); schirm.fetched(req.params.dev, true); return res.type('video/mp4').set('Cache-Control', 'no-store').sendFile(p, { cacheControl: false }); }
   if (f === 'live.mp4') return endless(ev.id, () => program(ev), req, res, () => req.params.dev && schirm.fetched(req.params.dev, true));
   res.set('Cache-Control', 'no-store').type('application/vnd.apple.mpegurl');
   if (f === 'index.m3u8') return res.send(MASTER);
@@ -1615,7 +1616,7 @@ app.post('/api/admin/events/:eid/tv/reset', (req, res) => {
 function sendTo(ev, id, here = PUBLIC_URL) {
   const home = [homeNow(), ha.home()].find((u) => /^http:\/\/\d/.test(u || '')), links = [...new Set([home, PUBLIC_URL].filter(Boolean))]; if (!links.length) links.push(here);
   playlist(ev.id, () => program(ev)).catch(() => {}); // rechnet schon die ersten Bilder, während das Gerät startet
-  schirm.start(id, ev.id, ev.name, links.map((u) => `${u}/strom/${ev.tv}/geraet/${id}/`), home ? new URL(home).hostname : undefined);
+  schirm.start(id, ev.id, ev.name, links.map((u) => `${u}/strom/${ev.tv}/geraet/${id}/`), home ? new URL(home).hostname : undefined, (dev) => reel(dev, ev.id, () => program(ev)));
 }
 const screenList = (req, ev) => ({ boss: isBoss(req), airplay: airplayReady(), list: schirm.screens(ev.id) });
 schirm.setOnBoot((id, evId) => { const ev = evById(evId); if (ev) sendTo(ev, id); });

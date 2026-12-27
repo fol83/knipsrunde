@@ -52,11 +52,11 @@ export const pairPin = (id, pin) => new Promise((ok, no) => { const p = pairing.
 
 /* ---------- Senden ---------- */
 /** Das Gerät holt den Strom unter einer eigenen Adresse ab. Daran sieht der Server, ob wirklich etwas läuft. */
-export function fetched(id, piece) { const s = live.get(id); if (!s) return; s.alive = Date.now(); if (!piece) return; s.seen = Date.now(); if (s.state !== 'laeuft') { s.state = 'laeuft'; s.since ??= Date.now(); notify(s.ev); } }
+export function fetched(id, piece) { const s = live.get(id); if (!s) return; s.alive = Date.now(); if (!piece) return; s.seen = Date.now(); if (!s.trial && s.state !== 'laeuft') { s.state = 'laeuft'; s.since ??= Date.now(); notify(s.ev); } }
 /** Schreibt die ersten Abrufe eines Geräts mit, damit sich Störungen finden lassen */
 export function trace(id, kind, text, res) { const s = live.get(id); if (!s) return; const t = (s.trace ??= {}); if ((t[kind] = (t[kind] || 0) + 1) > 2) return; res.on('close', () => console.log('Abruf:', text, res.statusCode, res.writableFinished ? '' : 'abgebrochen')); }
 export function stop(id, why) {
-  const s = live.get(id); if (!s) return; s.off = true; live.delete(id); remember(); s.j?.stop();
+  const s = live.get(id); if (!s) return; s.off = true; live.delete(id); remember(); s.j?.stop(); s.film?.close();
   if (s.c) { const c = s.c; c.onEnd = () => {}; (async () => { if (!c.s?.destroyed) await c.stop(); })().catch(() => {}).finally(() => c.close()); }
   if (why) fails.set(id, why); notify(s.ev);
 }
@@ -66,9 +66,9 @@ export const stopEvent = (ev) => { for (const [id, s] of live) if (s.ev === ev) 
 /** Laufende Sendungen übersteht ein Neustart oder Update: Sie beginnen danach von selbst wieder. */
 const remember = () => run("INSERT INTO kv VALUES ('sendungen', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify({ at: Date.now(), l: [...live].map(([id, s]) => [id, s.ev]) }));
 export const setOnBoot = (fn) => { let o = null; try { o = JSON.parse(get("SELECT v FROM kv WHERE k = 'sendungen'")?.v || 'null'); } catch { /* egal */ } if (o?.l?.length && Date.now() - o.at < 12 * 36e5) setTimeout(() => { for (const [id, ev] of o.l) if (!live.has(id) && load().some((x) => x.id === id)) { console.log('Sendung wird fortgesetzt.'); fn(id, ev); } }, 4000); };
-export function start(id, ev, title, links, address) {
+export function start(id, ev, title, links, address, film) {
   const d = load().find((x) => x.id === id); if (!d) throw new Error('fehlt'); stop(id); fails.delete(id);
-  const s = { ev, state: 'startet' }; live.set(id, s); remember(); notify(ev);
+  const s = { ev, state: 'startet', make: film }; live.set(id, s); remember(); notify(ev);
   (d.kind === 'cast' ? cast : air)(s, d, title, links, address).catch((e) => { if (!s.off) { console.error(`${d.kind === 'cast' ? 'Chromecast' : 'AirPlay'}:`, e.message); stop(id, ['koppeln', 'weg', 'abgelehnt'].includes(e.message) ? e.message : /ECONN|EHOST|ENET|ETIMEDOUT|getrennt|keine Antwort/.test(`${e.code} ${e.message}`) ? 'weg' : 'fehler'); } });
 }
 /** Wartet, bis das Gerät Bilder abholt */
@@ -85,17 +85,38 @@ async function cast(s, d, title, links) {
 async function air(s, d, title, links, address) {
   let last = 'fehler';
   // Apple spielt den Strom in Stücken, manche Fernseher nur einen Film ohne Ende. Was geklappt hat, kommt beim nächsten Mal zuerst.
-  const ways = [[0, 'index.m3u8', false], [0, 'live.mp4', false], [1, 'index.m3u8', false], [1, 'live.mp4', false], [0, 'index.m3u8', true]].filter(([n, f]) => links[n] && !(f === 'live.mp4' && /^AppleTV/.test(d.model))), same = (a) => String(a) === String(d.way);
+  const ways = [[0, 'index.m3u8', false], [0, 'live.mp4', false], [0, 'film', false], [1, 'index.m3u8', false], [1, 'film', false], [0, 'index.m3u8', true]].filter(([n, f]) => links[n] && !(f !== 'index.m3u8' && /^AppleTV/.test(d.model))), same = (a) => String(a) === String(d.way);
   for (const w of ways.sort((a, b) => same(b) - same(a))) {
-    const url = links[w[0]] + w[1]; if (s.off) return; const ok = await airOnce(s, d, url, address, w[2]);
-    if (ok === true) { if (!same(w)) save(load().map((x) => (x.id === d.id ? { ...x, way: w } : x))); return watch(s, d, () => airOnce(s, d, url, address, w[2])); }
+    const url = links[w[0]] + w[1]; if (s.off) return; const keep = () => { if (!same(w)) save(load().map((x) => (x.id === d.id ? { ...x, way: w } : x))); };
+    if (w[1] === 'film') { last = await films(s, d, links[w[0]], address, keep); if (last === true) return; if (['koppeln', 'weg'].includes(last)) break; continue; }
+    const ok = await airOnce(s, d, url, address, w[2]);
+    if (ok === true) { keep(); return watch(s, d, () => airOnce(s, d, url, address, w[2])); }
     last = ok; if (ok === 'koppeln' || ok === 'weg') break;
   }
   throw new Error(last);
 }
+/** Ein fertiger Film nach dem anderen. Während der eine läuft, entsteht der nächste mit den neuesten Bildern. */
+async function films(s, d, base, address, keep) {
+  s.film?.close(); s.film = s.make(d.id); const { r } = s.film; let f = await r.make(180, 15e3), next = null, first = true;
+  while (!s.off) {
+    r.kick = false; r.playing(f); const ok = await airOnce(s, d, base + f.name, address, false); if (s.off) return true;
+    if (ok !== true) { if (first) { s.film.close(); return ok; } stop(d.id, ok); return true; }
+    if (first) keep(); first = false; const end = s.seen0 + f.len * 1000;
+    while (!s.off && !s.gone && !r.kick && Date.now() < end + 3000) { if (!next && Date.now() > end - 45e3) next = r.make(300, 30e3); await wait(300); }
+    if (s.off) return true; if (s.gone && !r.kick && Date.now() < end - 10e3) { stop(d.id); return true; } // am Fernseher beendet
+    if (r.kick) { r.kick = false; next = r.make(180, 5e3); }
+    f = await (next || r.make(180, 5e3)); next = null; s.j.stop();
+  }
+  return true;
+}
 async function airOnce(s, d, url, address, ntp) {
+  const mp4 = url.endsWith('.mp4'); s.trial = mp4 && s.state !== 'laeuft';
   let over = null; s.begun = Date.now(); s.gone = false; const j = s.j = job({ do: 'senden', ip: d.ip, port: d.port, credentials: d.key, url, ntp }, { address, onLine: (r) => { if (r.log) console.log('AirPlay:', d.model, r.log); if (r.error) { over = r.error; console.error('AirPlay:', r.detail); } }, onClose: () => { over ??= 'ende'; if (s.j === j) s.gone = true; } });
-  if (await arrives(s, () => over, 20)) return true; j.stop(); return over && over !== 'ende' ? over : 'fehler';
+  if (await arrives(s, () => over, 20)) {
+    // Einen Film holen manche Geräte an und lehnen ihn dann ab. Erst wenn er ein paar Sekunden steht, zählt er als laufend.
+    s.seen0 = s.seen; for (let i = 0; mp4 && i < 20 && !over && !s.off; i++) await wait(300); if (!over) { s.trial = false; fetched(d.id, true); return true; }
+  }
+  j.stop(); return over && over !== 'ende' ? over : 'fehler';
 }
 /** Beobachtet, ob das Gerät noch Bilder abholt. Einen Abbruch meldet es nicht immer selbst.
  * Manche Fassungen von tvOS hören nach knapp einer halben Minute auf. Dann geht es gleich weiter. */

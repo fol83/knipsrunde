@@ -402,7 +402,7 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 2. Apple TV und AirPlay-Geräte koppelst du einmal: Tippe auf „Koppeln und senden“ und gib die PIN ein, die auf dem Bildschirm steht.
 3. Danach genügt „Senden“. Das Bild kommt meist nach wenigen Sekunden, beim ersten Mal kann es länger dauern. „Stoppen“ beendet es wieder.
 
-- **Fernbedienung:** Sie wirkt auch hier, nur etwa 15 Sekunden später, weil der Fernseher vorlädt.
+- **Fernbedienung:** Sie wirkt auch hier, nur etwa 15 Sekunden später, weil der Fernseher vorlädt. Manche Fernseher, zum Beispiel mit Fire TV, spielen nur fertige Filme ab. Sie bekommen alle paar Minuten einen neuen, dazwischen ist das Bild kurz weg. Neue Bilder erscheinen dort im nächsten Film. Beim ersten Mal dauert der Start bis zu einer halben Minute, weil die Knipsrunde erst ausprobiert, was der Fernseher kann.
 - **Nach einem Neustart** des Servers läuft die Übertragung von selbst weiter.
 - **Nicht dabei** sind der laufende Countdown und die Fotowand. Die Bilder wechseln mit einer weichen Blende.
 - **Mehrere Fernseher zugleich** zeigen dieselbe Slideshow. Direkt senden geht für höchstens zwei Veranstaltungen gleichzeitig, im Browser gibt es keine feste Grenze.

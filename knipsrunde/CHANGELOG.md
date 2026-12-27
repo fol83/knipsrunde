@@ -1,3 +1,8 @@
+# 3.2.1
+
+- Behoben: Manche Fernseher, zum Beispiel mit Fire TV, blieben beim Senden auf der Ladeanzeige stehen. Sie bekommen jetzt fertige Filme von einigen Minuten, die nacheinander laufen. Neue Bilder erscheinen dort im nächsten Film
+- „Slideshow läuft“ erscheint erst, wenn der Fernseher die Übertragung wirklich annimmt
+
 # 3.2.0
 
 Fasst alles seit 3.0.1 zusammen:

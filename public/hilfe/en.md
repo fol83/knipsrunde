@@ -402,7 +402,7 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 2. Pair Apple TV and AirPlay devices once: tap “Pair and send” and enter the PIN shown on the screen.
 3. After that, “Send” is enough. The picture usually appears within a few seconds, the first time may take longer. “Stop” ends it again.
 
-- **Remote control:** It works here too, just about 15 seconds later, because the TV loads ahead.
+- **Remote control:** It works here too, just about 15 seconds later, because the TV loads ahead. Some TVs, for example with Fire TV, only play finished films. They get a new one every few minutes, with a short gap in between. New pictures appear there in the next film. The first start can take up to half a minute, because Knipsrunde first tries out what the TV can do.
 - **After a restart** of the server, the transfer carries on by itself.
 - **Not included** are the running countdown and the photo wall. Pictures change with a soft fade.
 - **Several TVs at once** show the same slideshow. Sending directly works for two events at a time at most, in the browser there is no fixed limit.

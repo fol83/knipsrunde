@@ -116,14 +116,53 @@ export async function playlist(id, source) {
 export function piece(id, n) { const s = senders.get(id); if (!s) return null; s.last = Date.now(); return path.join(s.dir, `${n}.ts`); }
 export const streaming = (id) => senders.has(id);
 /** Befehl der Fernbedienung für alle Geräte, an die der Server selbst sendet */
-export const steer = (id, cmd, target) => { const s = senders.get(id); if (s) s.cmd = { cmd, id: target }; return Boolean(s); };
+export const steer = (id, cmd, target) => { const s = senders.get(id); if (s) s.cmd = { cmd, id: target }; const r = [...reels.values()].filter((x) => x.ev === id); for (const x of r) x.command(cmd, target); return Boolean(s || r.length); };
 
+/* ---------- Fertige Filme: für Fernseher, die nur eine abgeschlossene Datei abspielen ---------- */
+const reels = new Map();
+class Reel extends Sender {
+  constructor(dev, ev, source) { super(`film-${dev}`, source); this.ev = ev; this.no = 0; this.kick = false; this.queue = Promise.resolve(); }
+  async run() { await fsp.mkdir(this.dir, { recursive: true }); while (!this.done) await wait(500); }
+  close() { this.done = true; }
+  /** Rechnet den nächsten Film. Nach limit Millisekunden genügt ihm auch ein kürzerer. */
+  make(secs, limit) { const r = this.queue.then(() => this.build(secs, limit)); this.queue = r.catch(() => {}); return r; }
+  async build(secs, limit) {
+    await fsp.mkdir(this.dir, { recursive: true }); const no = ++this.no, t = Date.now(), marks = [], own = []; let len = 0, fails = 0;
+    while (len < secs && !this.done && !(len >= 40 && Date.now() - t > limit)) {
+      const x = await this.scene(); if (!x?.secs) { if (++fails > 20) throw new Error('Keine Szene lässt sich erstellen'); continue; }
+      let f = x.f; if (/(karte|halt)\.mp4$/.test(f)) { f = path.join(this.dir, `eigen-${no}-${marks.length}.mp4`); await fsp.copyFile(x.f, f); own.push(f); }
+      marks.push({ at: len, f, m: x.m }); len += x.secs;
+    }
+    const list = path.join(this.dir, 'liste.txt'), name = `film-${no}.mp4`; await fsp.writeFile(list, marks.map((x) => `file '${x.f}'`).join('\n'));
+    await ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', '-f', 'mp4', path.join(this.dir, name)]);
+    for (const f of own) await fsp.rm(f, { force: true }); fsp.rm(path.join(this.dir, `film-${no - 2}.mp4`), { force: true }).catch(() => {});
+    return { name, len, marks };
+  }
+  playing(film) { this.film = film; this.began = Date.now(); }
+  async command(cmd, id) {
+    const at = (Date.now() - (this.began || Date.now())) / 1000, i = this.film ? this.film.marks.findLastIndex((x) => x.at <= at) : -1;
+    if (cmd === 'pause') { const x = this.film?.marks[i]; if (!x || this.held) return; try { const jpg = path.join(this.dir, 'halt.jpg'), f = path.join(this.dir, 'halt.mp4'); await ffmpeg(['-ss', String(Math.min(x.at + 1, this.film.len - 0.5)), '-i', path.join(this.dir, this.film.name), '-frames:v', '1', '-q:v', '2', jpg]); this.held = { f, secs: await still(jpg, 20, f, false) }; } catch (e) { return console.error('Videostrom:', e.message); } } else if (cmd === 'prev') { this.held = null; const m = this.film?.marks.slice(0, Math.max(0, i)).findLast((x) => x.m)?.m; if (m) this.wish = { m }; } else await this.order({ cmd, id });
+    this.kick = true;
+  }
+}
+export function reel(dev, ev, source) { reels.get(dev)?.close(); const r = new Reel(dev, ev, source); reels.set(dev, r); return { r, close: () => { r.close(); if (reels.get(dev) === r) reels.delete(dev); } }; }
+export const reelFile = (dev, name) => { const r = reels.get(dev); return r ? path.join(r.dir, name) : null; };
+
+const SIZE = 8e9, HOURS = 6, boxes = (b, from = 0, to = b.length) => { const l = []; for (let i = from; i + 8 <= to;) { const n = b.readUInt32BE(i); if (n < 8) break; l.push({ t: b.toString('latin1', i + 4, i + 8), i, end: i + n }); i += n; } return l; };
+const moovEnd = (b) => { const x = boxes(b).find((y) => y.t === 'moov'); return x && x.end <= b.length ? x.end : 0; };
+/** Trägt die angenommene Dauer in den Kopf des Films ein */
+function longer(b) {
+  const go = (from, to) => { for (const x of boxes(b, from, to)) { if (['moov', 'trak', 'mdia'].includes(x.t)) go(x.i + 8, x.end); else if (['mvhd', 'mdhd'].includes(x.t) && !b[x.i + 8]) b.writeUInt32BE(b.readUInt32BE(x.i + 20) * HOURS * 3600, x.i + 24); else if (x.t === 'tkhd' && !b[x.i + 8]) b.writeUInt32BE(HOURS * 36e5, x.i + 28); } }; go(0, b.length);
+}
 /** Derselbe Strom als ein Film ohne Ende, für Fernseher, die mit Stücken nichts anfangen können */
 export async function endless(id, source, req, res, onData = () => {}) {
   await playlist(id, source); const own = senders.get(id), p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-probesize', '500000', '-f', 'mpegts', '-i', 'pipe:0', '-map', '0', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1'], { stdio: ['pipe', 'pipe', 'ignore'] });
-  let off = false; const end = () => { if (off) return; off = true; p.kill('SIGKILL'); res.end(); };
+  let off = false; const end = () => { if (off) return; off = true; p.kill('SIGKILL'); res.destroy(); };
   res.on('close', end); res.on('error', end); p.on('error', end); p.on('close', end); p.stdin.on('error', end); p.stdout.on('data', onData);
-  res.set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store', 'Accept-Ranges': 'none' }); if (req.method === 'HEAD') return end(); p.stdout.pipe(res);
+  // Manche Fernseher verlangen Länge und Dauer. Beides ist beim laufenden Programm offen, deshalb steht dort ein hoher Wert (sechs Stunden).
+  const range = req.get('range'), part = /^bytes=0-(\d*)$/.exec(range || ''); if (range && !part) { res.status(416).set('Content-Range', `bytes */${SIZE}`).end(); off = true; return p.kill('SIGKILL'); }
+  res.status(part ? 206 : 200).set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': String(SIZE), ...(part ? { 'Content-Range': `bytes 0-${SIZE - 1}/${SIZE}` } : {}) }); if (req.method === 'HEAD') { off = true; p.kill('SIGKILL'); return res.end(); }
+  let head = Buffer.alloc(0); const first = (d) => { head = Buffer.concat([head, d]); const n = moovEnd(head); if (!n) return; p.stdout.off('data', first); p.stdout.pause(); longer(head.subarray(0, n)); res.write(head); p.stdout.pipe(res); }; p.stdout.on('data', first);
   // Drei Stücke Vorlauf genügen, sonst hinkt der Fernseher unnötig hinterher
   let next = own.parts.filter((x) => x < own.edge()).at(-3) ?? own.parts[0];
   while (!off && !own.over) {
