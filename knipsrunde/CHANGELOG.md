@@ -1,3 +1,10 @@
+# 3.1.7
+
+- Behoben: Aktuelle Apple TVs (ab tvOS 26.6) koppelten sich, zeigten aber kein Bild
+- Neu: Fernseher wie Fire TV, die den Live-Strom ablehnen, bekommen einen durchgehenden Film. Die Knipsrunde merkt sich je Gerät, was funktioniert
+- Laufende Übertragungen gehen nach einem Neustart oder Update von selbst weiter
+- Meldungen am Bildschirm nennen den wahren Grund, das Protokoll zeigt jeden Schritt
+
 # 3.1.2
 
 - Behoben: Fire TV und andere AirPlay-Fernseher brachen die Übertragung sofort ab

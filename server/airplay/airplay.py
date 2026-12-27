@@ -7,6 +7,7 @@ Endet die Eingabe, endet auch die Wiedergabe.
 import asyncio
 import json
 import logging
+import os
 import plistlib
 import sys
 from ipaddress import IPv4Address
@@ -38,7 +39,7 @@ async def info(ip, port=7000, timeout=4):
     s = d.get("statusFlags", 0)
     return {
         "ip": ip, "port": port, "name": str(d.get("name") or ip)[:80], "model": str(d.get("model", ""))[:40],
-        "features": f, "flags": s if isinstance(s, str) else hex(s), "version": str(d.get("osVersion", "") or d.get("sourceVersion", ""))[:20], "id": str(d.get("deviceID", "") or ip)[:40],
+        "features": f, "flags": s if isinstance(s, str) else hex(s), "version": str(d.get("osVersion", "") or d.get("sourceVersion", ""))[:20], "id": str(d.get("deviceID", "") or ip)[:40], "psi": str(d.get("psi") or "")[:60],
     }
 
 
@@ -98,10 +99,54 @@ async def pair(job):
         await p.close()
 
 
+def trace():
+    """Schreibt mit, was der Fernseher auf jeden Schritt antwortet, ohne Inhalte und Adressen"""
+    from pyatv.support import http
+
+    left = [40]
+
+    def note(text):
+        if left[0] > 0:
+            left[0] -= 1
+            say(log=text[:160])
+
+    real = http.HttpConnection.send_and_receive
+
+    async def logged(self, method, uri, *a, **kw):
+        name = f"{method} {uri.split('?')[0]}" if uri.startswith("/") else method
+        if uri in ("/feedback", "/playback-info"):
+            return await real(self, method, uri, *a, **kw)
+        try:
+            resp = await real(self, method, uri, *a, **kw)
+            note(f"{name} {resp.code}")
+            return resp
+        except Exception as ex:
+            note(f"{name} {type(ex).__name__} {ex}")
+            raise
+
+    http.HttpConnection.send_and_receive = logged
+
+    class Out(logging.Handler):
+        def emit(self, record):
+            note(record.getMessage())
+
+    log = logging.getLogger("pyatv.protocols.raop.protocols.airplayv2")
+    log.setLevel(logging.INFO)
+    log.propagate = False
+    log.addHandler(Out())
+
+
 async def send(job):
     import pyatv
 
-    c = config(await info(job["ip"], job["port"]), job.get("credentials"))
+    trace()
+    d = await info(job["ip"], job["port"])
+    if job.get("ntp"):
+        os.environ["AIRPLAY_TIMING"] = "NTP"
+    if d["psi"]:
+        os.environ["AIRPLAY_PSI"] = d["psi"]
+    say(log=f"{d['model']} {d['version']} {d['features']}{' psi' if d['psi'] else ''}")
+    c = config(d, job.get("credentials"))
     atv = await pyatv.connect(c, asyncio.get_running_loop(), storage=await quiet_storage(c))
     play = asyncio.ensure_future(atv.stream.play_url(job["url"]))
     end = asyncio.ensure_future(line())
@@ -123,11 +168,9 @@ async def main():
         await {"suche": search, "koppeln": pair, "senden": send}[job["do"]](job)
     except Exception as e:  # pylint: disable=broad-except
         n = type(e).__name__
-        say(error="koppeln" if n in ("AuthenticationError", "InvalidCredentialsError", "NoCredentialsError", "PairingError") else "weg" if isinstance(e, (OSError, asyncio.TimeoutError)) or n in ("ConnectionFailedError", "ConnectionLostError") else "fehler", detail=f"{n}: {e}"[:200])
+        say(error="koppeln" if n in ("AuthenticationError", "InvalidCredentialsError", "NoCredentialsError", "PairingError") else "weg" if isinstance(e, (OSError, asyncio.TimeoutError)) or n in ("ConnectionFailedError", "ConnectionLostError") else "abgelehnt" if "status code" in str(e) or n == "HttpError" else "fehler", detail=f"{n}: {e}"[:200])
 
 
 asyncio.run(main())
 sys.stdout.flush()
-import os  # noqa: E402
-
 os._exit(0)  # der wartende Lese-Thread soll das Ende nicht aufhalten

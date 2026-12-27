@@ -1,5 +1,6 @@
 // Slideshow als Videostrom (HLS): AirPlay-Fernseher und Apple TV holen ihn selbst ab, das Handy muss nichts spiegeln.
 // Jedes Bild wird nur einmal zu einer kurzen Szene gerechnet. Danach kostet das Abspielen fast keine Leistung.
+import { spawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
@@ -93,3 +94,19 @@ export async function playlist(id, source) {
 }
 export function piece(id, n) { const s = senders.get(id); if (!s) return null; s.last = Date.now(); return path.join(s.dir, `${n}.ts`); }
 export const streaming = (id) => senders.has(id);
+
+/** Derselbe Strom als ein Film ohne Ende, für Fernseher, die mit Stücken nichts anfangen können */
+export async function endless(id, source, req, res, onData = () => {}) {
+  await playlist(id, source); const own = senders.get(id), p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-probesize', '500000', '-f', 'mpegts', '-i', 'pipe:0', '-map', '0', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1'], { stdio: ['pipe', 'pipe', 'ignore'] });
+  let off = false; const end = () => { if (off) return; off = true; p.kill('SIGKILL'); res.end(); };
+  res.on('close', end); res.on('error', end); p.on('error', end); p.on('close', end); p.stdin.on('error', end); p.stdout.on('data', onData);
+  res.set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store', 'Accept-Ranges': 'none' }); if (req.method === 'HEAD') return end(); p.stdout.pipe(res);
+  // Drei Stücke Vorlauf genügen, sonst hinkt der Fernseher unnötig hinterher
+  let next = own.parts.at(-3) ?? own.parts[0];
+  while (!off && !own.over) {
+    own.last = Date.now(); if (next >= own.n) { await wait(200); continue; }
+    const b = await fsp.readFile(path.join(own.dir, `${next}.ts`)).catch(() => null); if (!b) { next = Math.max(next + 1, own.parts[0] ?? next + 1); continue; } // zu langsam, Stück ist schon weg
+    next++; if (!p.stdin.write(b)) await new Promise((ok) => { p.stdin.once('drain', ok); p.once('close', ok); });
+  }
+  end();
+}

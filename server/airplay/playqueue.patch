@@ -75,7 +75,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/airplay/channels.py b/pyatv/protocols
      """Listener interface for DataStreamChannel."""
 diff -ruN -x __pycache__ a/pyatv/protocols/airplay/player.py b/pyatv/protocols/airplay/player.py
 --- a/pyatv/protocols/airplay/player.py	2026-12-27 19:56:08.285008980 +0100
-+++ b/pyatv/protocols/airplay/player.py	2026-12-27 19:56:08.366509564 +0100
++++ b/pyatv/protocols/airplay/player.py	2026-12-27 20:20:22.798472880 +0100
 @@ -12,7 +12,6 @@
  _LOGGER = logging.getLogger(__name__)
  
@@ -84,6 +84,15 @@ diff -ruN -x __pycache__ a/pyatv/protocols/airplay/player.py b/pyatv/protocols/a
  HEADERS = {
      "User-Agent": "AirPlay/550.10",
      "Content-Type": "application/x-apple-binary-plist",
+@@ -63,7 +62,7 @@
+ 
+                 # TODO: Should be more fine-grained
+                 if 400 <= resp.code < 600:
+-                    raise exceptions.AuthenticationError(f"status code: {resp.code}")
++                    raise exceptions.PlaybackError(f"status code: {resp.code}")
+ 
+                 await self._wait_for_media_to_end()
+                 return
 @@ -73,28 +72,31 @@
      # Poll playback-info to find out if something is playing. It might take
      # some time until the media starts playing, give it 5 seconds (attempts)
@@ -170,7 +179,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/__init__.py b/pyatv/pr
      """Basic timing server responding to timing requests."""
 diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/protocols/raop/protocols/airplayv2.py
 --- a/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 19:56:08.294680211 +0100
-+++ b/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 19:56:08.366129613 +0100
++++ b/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 20:38:31.803546086 +0100
 @@ -2,18 +2,19 @@
  
  import asyncio
@@ -215,7 +224,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
      """Stream protocol used for AirPlay v1 support."""
  
      def __init__(self, context: StreamContext, rtsp: RtspSession) -> None:
-@@ -45,13 +57,23 @@
+@@ -45,13 +57,27 @@
          self._verifier: Optional[PairVerifyProcedure] = None
          self._cipher: Optional[Chacha20Cipher] = None
          self._feedback_task: Optional[asyncio.Task] = None
@@ -226,8 +235,12 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +        # The receiver reports playback state on the event channel rather than
 +        # answering GET /playback-info, so end of media is signalled here.
 +        self._media_ended: asyncio.Event = asyncio.Event()
++        self._media_error: Any = None
  
          self.uuid = str(uuid4())
++        sender = bytearray(uuid4().bytes[:6])
++        sender[0] = (sender[0] & 0xFC) | 0x02
++        self._sender_id = ":".join(f"{byte:02X}" for byte in sender)
  
      async def _setup_base(self, timing_server_port: int) -> None:
 -        self._verifier = await verify_connection(
@@ -242,7 +255,16 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
  
          setup_resp = await self.rtsp.setup(
              body={
-@@ -157,6 +179,7 @@
+@@ -63,7 +89,7 @@
+                 "groupContainsGroupLeader": False,
+                 "macAddress": "AA:BB:CC:DD:EE:FF",
+                 "model": "iPhone14,3",
+-                "name": "pyatv",
++                "name": "Knipsrunde",
+                 "osBuildVersion": "20F66",
+                 "osName": "iPhone OS",
+                 "osVersion": "16.5",
+@@ -157,6 +183,7 @@
  
      def teardown(self) -> None:
          """Teardown resources allocated by setup efter streaming finished."""
@@ -250,7 +272,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
          if self._feedback_task:
              self._feedback_task.cancel()
              self._feedback_task = None
-@@ -207,12 +230,239 @@
+@@ -207,12 +234,241 @@
  
          return self.context.rtpseq, packet
  
@@ -287,8 +309,8 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +                "updateSessionRequest": False,
 +                "statsCollectionEnabled": False,
 +                "isMultiSelectAirPlay": False,
-+                "deviceID": "AA:BB:CC:DD:EE:FF",
-+                "macAddress": "AA:BB:CC:DD:EE:FF",
++                "deviceID": self._sender_id,
++                "macAddress": self._sender_id,
 +                "model": "iPhone14,3",
 +                "name": "Knipsrunde",
 +                "osName": "iPhone OS",
@@ -321,33 +343,30 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +        dataPort, so nothing is ever connected -- asking for the channel is the
 +        entire purpose of this request.
 +        """
-+        try:
-+            info = decode_bplist_from_body(await self.rtsp.connection.get("/info"))
-+            psi = info.get("psi")
-+        except Exception:  # pylint: disable=broad-except
-+            _LOGGER.debug("Failed to read /info", exc_info=True)
-+            return False
-+
-+        if not psi:
-+            _LOGGER.debug("Receiver did not report psi, cannot set up RCS")
-+            return False
-+
-+        try:
-+            setup_resp = await self.rtsp.setup(
-+                body={
-+                    "streams": [
-+                        {
-+                            "type": 130,
-+                            "controlType": 1,
-+                            "channelID": f"{psi}-RCS-1",
-+                            "clientUUID": str(uuid4()).upper(),
-+                            "clientTypeUUID": RCS_CLIENT_TYPE_UUID,
-+                        }
-+                    ]
-+                }
-+            )
-+        except exceptions.HttpError:
-+            _LOGGER.debug("Receiver rejected remote control session", exc_info=True)
++        # tvOS 26.6 and later refuse /info inside a session. The channel does not
++        # have to carry the receiver's id, the sender's own id works as well.
++        setup_resp = None
++        for channel in (os.environ.get("AIRPLAY_PSI"), self._sender_id):
++            if not channel:
++                continue
++            try:
++                setup_resp = await self.rtsp.setup(
++                    body={
++                        "streams": [
++                            {
++                                "type": 130,
++                                "controlType": 1,
++                                "channelID": f"{channel}-RCS-1",
++                                "clientUUID": str(uuid4()).upper(),
++                                "clientTypeUUID": RCS_CLIENT_TYPE_UUID,
++                            }
++                        ]
++                    }
++                )
++                break
++            except exceptions.HttpError as ex:
++                _LOGGER.info("Receiver rejected remote control session: %s", ex)
++        if setup_resp is None:
 +            return False
 +
 +        resp = decode_bplist_from_body(setup_resp)
@@ -380,13 +399,16 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +        kind = event.get("type")
 +        if kind == "playbackState":
 +            state = event.get("name")
-+            _LOGGER.debug("Playback state: %s", state)
++            _LOGGER.info("Playback state: %s", state)
 +            # A replacement goes playing -> loading -> playing, so "stopped" is
 +            # only reported when nothing is playing any more.
 +            if state == "stopped":
 +                self._media_ended.set()
++        elif kind == "error":
++            self._media_error = (event.get("error") or {}).get("code", "unknown")
++            self._media_ended.set()
 +        elif kind == "notification":
-+            _LOGGER.debug("Playback notification: %s", event.get("name"))
++            _LOGGER.info("Playback notification: %s", event.get("name"))
 +
 +    async def wait_for_media_end(self) -> bool:
 +        """Wait until the receiver reports that playback finished."""
@@ -394,6 +416,8 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +            return False
 +
 +        await self._media_ended.wait()
++        if self._media_error is not None:
++            raise exceptions.PlaybackError(f"receiver error {self._media_error}")
 +        return True
 +
      async def play_url(self, timing_server_port: int, url: str, position: float = 0.0):
@@ -413,16 +437,16 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +            self.context.credentials, self.rtsp.connection
 +        )
 +
-+        try:
-+            await self._setup_video_session()
-+        except exceptions.HttpError as ex:
-+            # Receivers that predate PTP timed video sessions reject this setup.
-+            # Fall back to the audio style setup, which is what /play expects.
-+            _LOGGER.debug("Video session setup rejected (%s), using legacy setup", ex)
++        ntp = os.environ.get("AIRPLAY_TIMING") == "NTP"
++        if not ntp:
++            try:
++                await self._setup_video_session()
++            except exceptions.HttpError as ex:
++                # Receivers that predate PTP timed video sessions reject this setup.
++                _LOGGER.info("Video session rejected (%s), using NTP", ex)
++                ntp = True
++        if ntp:
 +            await self._setup_base(timing_server_port)
-+            await self.start_feedback()
-+            await self.rtsp.record()
-+            return await self._play_url_legacy(url, position)
 +
          await self.rtsp.record()
 +        use_command = await self._setup_remote_control_session()
@@ -436,7 +460,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +            await self.start_feedback()
 +            return resp
 +
-+        _LOGGER.debug("No remote control session, falling back to POST /play")
++        _LOGGER.info("No remote control session, falling back to POST /play")
 +        resp = await self._play_url_legacy(url, position)
 +        await self.start_feedback()
 +        return resp
@@ -493,7 +517,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
          # Most fields are not needed here, but keeping them for reference
          body = {
              "Content-Location": url,
-@@ -248,26 +498,14 @@
+@@ -248,26 +504,14 @@
              allow_error=True,
          )
  

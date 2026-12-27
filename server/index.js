@@ -1,5 +1,5 @@
 import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch } from './protokoll.js';
-import { MASTER, piece, playlist, streaming } from './strom.js';
+import { endless, MASTER, piece, playlist, streaming } from './strom.js';
 import * as schirm from './bildschirme.js';
 import { airplayReady } from './airplay.js';
 import { shrink, small } from './kompakt.js';
@@ -920,7 +920,9 @@ app.get(['/strom/:tv/:file', '/strom/:tv/geraet/:dev/:file'], async (req, res) =
   if (!ev) throw new Err(404, 'Nicht gefunden');
   res.set('Access-Control-Allow-Origin', '*').set('Cross-Origin-Resource-Policy', 'cross-origin'); // Chromecast lädt den Strom aus einer fremden Seite heraus
   if (req.params.dev) schirm.fetched(req.params.dev, Boolean(n));
+  if (req.params.dev) { const k = n ? 'Stück' : f; schirm.trace(req.params.dev, k, `${req.method} ${k} ${String(req.get('user-agent') || '').slice(0, 60)}${req.get('range') ? ` ${req.get('range')}` : ''}`, res); }
   if (n) { const p = piece(ev.id, Number(n[1])); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); return res.type('video/mp2t').set('Cache-Control', 'private, max-age=60').sendFile(p, { cacheControl: false }); }
+  if (f === 'live.mp4') return endless(ev.id, () => program(ev), req, res, () => req.params.dev && schirm.fetched(req.params.dev, true));
   res.set('Cache-Control', 'no-store').type('application/vnd.apple.mpegurl');
   if (f === 'index.m3u8') return res.send(MASTER);
   if (f === 'seite') { res.removeHeader('Content-Type'); return page('strom.html')(req, res); }
@@ -1603,7 +1605,13 @@ app.post('/api/admin/events/:eid/tv/reset', (req, res) => {
   res.json({ ok: true });
 });
 /* Fernseher, die der Server selbst ansteuert: Google Cast und AirPlay */
+function sendTo(ev, id, here = PUBLIC_URL) {
+  const home = [homeNow(), ha.home()].find((u) => /^http:\/\/\d/.test(u || '')), links = [...new Set([home, PUBLIC_URL].filter(Boolean))]; if (!links.length) links.push(here);
+  playlist(ev.id, () => program(ev)).catch(() => {}); // rechnet schon die ersten Bilder, während das Gerät startet
+  schirm.start(id, ev.id, ev.name, links.map((u) => `${u}/strom/${ev.tv}/geraet/${id}/`), home ? new URL(home).hostname : undefined);
+}
 const screenList = (req, ev) => ({ boss: isBoss(req), airplay: airplayReady(), list: schirm.screens(ev.id) });
+schirm.setOnBoot((id, evId) => { const ev = evById(evId); if (ev) sendTo(ev, id); });
 schirm.setOnScreens((id) => send(id, 'schirme', {}, (c) => c.role === 'admin'));
 const nearby = (req) => { const l = [homeNow(), ha.home(), PUBLIC_URL].map((u) => { try { return new URL(u).hostname; } catch { return ''; } }); if (!foreign(req)) l.push(String(clientIp(req)).replace(/^::ffff:/, '')); for (const [n, a] of Object.entries(os.networkInterfaces())) if (!/^(docker|br-|veth|hassio|tailscale|utun)/.test(n)) l.push(...a.filter((x) => !x.internal && !x.address.startsWith('172.')).map((x) => x.address)); return [...new Set(l)].filter(schirm.homeIp); };
 app.get('/api/admin/events/:eid/schirme', (req, res) => { res.json(screenList(req, req.ev)); });
@@ -1625,9 +1633,7 @@ app.post('/api/admin/events/:eid/schirme/:id', (req, res) => {
   limit('senden', 30, 60e3); const { ev } = req, id = screenId(req), l = DICT.has(String(req.body?.lang)) ? String(req.body.lang) : 'de', x = schirm.screens(ev.id).find((y) => y.id === id);
   if (x.state === 'andere' && !isBoss(req)) throw new Err(409, 'Dort läuft gerade eine andere Veranstaltung.');
   speech.set(ev.id, l === 'de' ? {} : { ...english, ...words(l) }); speech.set(`${ev.id}:url`, base(req));
-  const home = [homeNow(), ha.home()].find((u) => /^http:\/\/\d/.test(u || '')), links = [...new Set([home, PUBLIC_URL].filter(Boolean))]; if (!links.length) links.push(base(req));
-  playlist(ev.id, () => program(ev)).catch(() => {}); // rechnet schon die ersten Bilder, während das Gerät startet
-  schirm.start(id, ev.id, ev.name, links.map((u) => `${u}/strom/${ev.tv}/geraet/${id}/index.m3u8`), home ? new URL(home).hostname : undefined);
+  sendTo(ev, id, base(req));
   res.json(screenList(req, ev));
 });
 app.post('/api/admin/events/:eid/schirme/:id/ende', (req, res) => { const id = screenId(req); if (schirm.screens(req.ev.id).find((y) => y.id === id).state !== 'andere' || isBoss(req)) schirm.stop(id); res.json(screenList(req, req.ev)); });
