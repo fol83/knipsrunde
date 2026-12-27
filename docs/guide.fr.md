@@ -84,8 +84,9 @@ L’espace d’administration existe en allemand et en anglais. Les visites guid
 <a name="tour-fernseher"></a>
 ### Diaporama sur grand écran
 1. Ouvre l’adresse sur un téléviseur, un projecteur ou un moniteur avec navigateur et saisis ici le code affiché. Ou lance le diaporama sur un ordinateur portable et branche-le.
-2. Commande l’écran depuis ton téléphone : pause, image suivante ou classement.
-3. Règle ici la durée des images et ce qui s’affiche. L’écran l’applique aussitôt.
+2. Tu trouves Chromecast, Apple TV et les télévisions AirPlay avec « Search for screens ». Associe Apple TV et AirPlay une fois avec un code PIN, ensuite « Send » suffit.
+3. Commande l’écran depuis ton téléphone : pause, image suivante ou classement.
+4. Règle ici la durée des images et ce qui s’affiche. L’écran l’applique aussitôt.
 
 <a name="tour-challenges"></a>
 ### Défis à heure fixe

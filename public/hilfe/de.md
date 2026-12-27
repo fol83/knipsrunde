@@ -104,7 +104,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 **Bildschirm**
 
 - **AirPlay:** Die Slideshow geht direkt an AirPlay-Fernseher und Apple TV, dein Handy bleibt frei.
-- **Chromecast und Google TV:** ebenso, vom Server aus und mit jedem Browser, auch Chrome und Edge unter Windows (seit 3.1).
+- **Direkt senden (seit 3.2):** Der Server steuert Apple TV, AirPlay-Fernseher, Chromecast und Google TV selbst an, aus jedem Browser. Koppeln per PIN, Suche im Heimnetz, Fernbedienung und Fortsetzen nach einem Neustart sind dabei.
 - **Raspberry Pi 5:** als Anzeige, Server oder beides, mit fertigen Dateien aus der App.
 - **Der Bildschirm merkt sich seine Feier** und macht nach einem Stromausfall ohne neuen Code weiter.
 
@@ -394,13 +394,18 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 | Beamer oder Monitor | Laptop oder Raspberry Pi per HDMI anschließen |
 | Mac oder iPad | Slideshow starten und den Bildschirm spiegeln |
 
-**Direkt an Chromecast, Apple TV und AirPlay-Fernseher senden:** Der Server rechnet die Slideshow als Video und schickt sie selbst hin. Es ist egal, welches Gerät und welchen Browser du dafür benutzt.
+**Direkt an Chromecast, Apple TV und AirPlay-Fernseher senden:** Der Server rechnet die Slideshow als Video und schickt sie selbst hin. Es ist egal, welches Gerät und welchen Browser du dafür benutzt, auch Chrome und Edge unter Windows gehen.
+
+![Bildschirme suchen, koppeln und senden](bilder/de/a-senden.webp)
 
 1. Tippe unter „Slideshow“ auf „Bildschirme suchen“. Wird nichts gefunden, trage die IP-Adresse des Fernsehers ein.
 2. Apple TV und AirPlay-Geräte koppelst du einmal: Tippe auf „Koppeln und senden“ und gib die PIN ein, die auf dem Bildschirm steht.
-3. Danach genügt „Senden“. Nach höchstens einer halben Minute läuft es. „Stoppen“ beendet es wieder.
+3. Danach genügt „Senden“. Das Bild kommt meist nach wenigen Sekunden, beim ersten Mal kann es länger dauern. „Stoppen“ beendet es wieder.
 
-Die Fernbedienung wirkt auch hier, nur etwa 15 Sekunden später. Mehrere Geräte zugleich sind kein Problem. Den laufenden Countdown und die Fotowand gibt es nicht, die Bilder wechseln mit einer weichen Blende. Steht der Fernseher in einem anderen Netz als der Server, muss die Firewall Verbindungen in beide Richtungen erlauben.
+- **Fernbedienung:** Sie wirkt auch hier, nur etwa 15 Sekunden später, weil der Fernseher vorlädt.
+- **Nach einem Neustart** des Servers läuft die Übertragung von selbst weiter.
+- **Nicht dabei** sind der laufende Countdown und die Fotowand. Die Bilder wechseln mit einer weichen Blende.
+- **Mehrere Fernseher zugleich** zeigen dieselbe Slideshow. Direkt senden geht für höchstens zwei Veranstaltungen gleichzeitig, im Browser gibt es keine feste Grenze.
 
 **Aus Safari:** Auf iPhone, iPad und Mac kannst du auch ohne Koppeln senden. Der Link „Über dieses Gerät per AirPlay senden“ steht unter der Liste. Gerät und Fernseher müssen dafür im selben Netz sein.
 
@@ -454,6 +459,8 @@ Der Server druckt selbst, ohne Treiber. Der Drucker braucht AirPrint oder IPP, m
 **WLAN:** Das ist bei Feiern meist die Engstelle, nicht der Server. Ein eigener Zugangspunkt im Festraum bringt mehr als ein schnellerer Computer. Im Saal ohne WLAN laden Gäste über Mobilfunk hoch, dann zählt der Upload deines Internetanschlusses zu Hause.
 
 **Bildschirm:** Full HD genügt. Beim Beamer sind Helligkeit und ein dunkler Platz wichtiger als die Auflösung. Schalte Energiesparen und Bildschirmschoner ab.
+
+**Wie viele Bildschirme zugleich?** Im Test liefen 50 simulierte Abnehmer gleichzeitig ohne Aussetzer. In der Praxis begrenzt das WLAN: Rechne mit etwa 3 Mbit/s je direkt angesteuertem Fernseher, bei Videos kurz mit bis zu 8. Jedes AirPlay-Gerät braucht auf dem Server zusätzlich etwas Arbeitsspeicher. Über das Internet zählt der Upload deines Anschlusses.
 
 **Fotobox:** ein Tablet ab 10 Zoll mit guter Frontkamera, Ständer, Dauerstrom und eine Lampe neben dem Tablet.
 
@@ -582,6 +589,7 @@ Feierst du ohne Internetadresse, müssen deine Gäste im selben Netz sein wie de
 - Nutze die IP-Adresse. Namen wie „nas.local“ funktionieren über Netzgrenzen hinweg meist nicht.
 - Lass die Trennung der Gäste untereinander eingeschaltet. Sie stört nicht, wenn der Server per Kabel angeschlossen ist.
 - Steht der Fotodrucker in einem anderen Netz als der Server, braucht er eine eigene Regel: vom Server zum Drucker, meist TCP 631.
+- Steht ein Fernseher in einem anderen Netz als der Server, erlaube beide Richtungen. Vom Server zum Fernseher: für Chromecast TCP 8009, für AirPlay alle TCP-Ports, denn AirPlay nutzt neben 7000 wechselnde. Vom Fernseher zum Server: TCP 8430. Trage dann seine IP-Adresse von Hand ein, die Suche schaut nur im eigenen Netz.
 - Viele einfache Router, auch die FRITZ!Box, kennen für ihr Gäste-WLAN keine solche Ausnahme. Nimm dann Weg 1.
 
 **Teste es vor der Feier:** Handy ins Gäste-WLAN, mobile Daten aus, QR-Code scannen. Danach prüfen, dass andere Geräte wie dein NAS von dort nicht erreichbar sind.
@@ -704,6 +712,8 @@ Die Knipsrunde kommt als Ganzes. Alle Bausteine wie Bilderfilter, Videotechnik u
 | Von außen „gerade geschlossen“ | Es steht keine Veranstaltung an oder die Galerie ist geschlossen. Unter „Server“, „Wann ist der Zugang offen?“ ändern |
 | Fernseher wird nicht gefunden | Einschalten, dann die IP-Adresse von Hand eintragen. Der Server muss im selben Netz sein oder den Fernseher erreichen dürfen |
 | Apple TV lässt sich nicht koppeln | Am Apple TV unter „AirPlay und HomeKit“ den Zugriff für alle im selben Netzwerk erlauben |
+| Fernseher ist gekoppelt, zeigt aber nichts | Einmal „Stoppen“ und „Senden“. Hilft das nicht, ihn aus der Liste entfernen, neu suchen und neu koppeln. „Protokoll und Diagnose“ nennt den Grund |
+| Fernbedienung wirkt verspätet | Beim direkten Senden sind etwa 15 Sekunden normal. Im Browser des Bildschirms geht es sofort |
 | Hochladen ist langsam | Im WLAN der Feier geht es schneller. Unterwegs zählt der Upload deines Anschlusses zu Hause |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 

@@ -177,7 +177,7 @@ The question mark at the top right helps you on every page: it shows you around 
 **Screen**
 
 - **AirPlay:** The slideshow goes straight to AirPlay TVs and Apple TV, your phone stays free.
-- **Chromecast and Google TV:** the same, sent by the server and with any browser, including Chrome and Edge on Windows (since 3.1).
+- **Send directly (since 3.2):** The server controls Apple TV, AirPlay TVs, Chromecast and Google TV by itself, from any browser. Pairing by PIN, searching the home network, the remote control and carrying on after a restart are included.
 - **Raspberry Pi 5:** as display, server or both, with ready-made files from the app.
 - **The screen remembers its party** and carries on after a power cut without a new code.
 
@@ -369,8 +369,9 @@ Using Mia’s 30th birthday as an example. Names, address and pictures are made 
 <a name="tour-fernseher"></a>
 ### Slideshow on the big screen
 1. Open the address on a TV, projector or monitor with a web browser and enter the code shown there here. Or start the slideshow on a laptop and connect it.
-2. Control the screen from your phone: pause, skip pictures or show the ranking.
-3. Set how long a picture stays and what is displayed. The screen picks it up right away.
+2. You find Chromecast, Apple TV and AirPlay TVs with “Search for screens”. Pair Apple TV and AirPlay once with a PIN, after that “Send” is enough.
+3. Control the screen from your phone: pause, skip pictures or show the ranking.
+4. Set how long a picture stays and what is displayed. The screen picks it up right away.
 
 <a name="tour-challenges"></a>
 ### Timed challenges
@@ -582,13 +583,20 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 | Projector or monitor | connect a laptop or Raspberry Pi via HDMI |
 | Mac or iPad | start the slideshow and mirror the screen |
 
-**Send straight to Chromecast, Apple TV and AirPlay TVs:** The server turns the slideshow into a video and sends it there by itself. It doesn’t matter which device or browser you use.
+**Send straight to Chromecast, Apple TV and AirPlay TVs:** The server turns the slideshow into a video and sends it there by itself. It doesn’t matter which device or browser you use, Chrome and Edge on Windows work too.
+
+<p>
+<a href="../public/hilfe/bilder/en/a-senden.webp"><img src="../public/hilfe/bilder/en/a-senden.webp" alt="Search for screens, pair and send" title="Search for screens, pair and send" width="400"></a>
+</p>
 
 1. Under “Slideshow”, tap “Search for screens”. If nothing is found, enter the TV’s IP address.
 2. Pair Apple TV and AirPlay devices once: tap “Pair and send” and enter the PIN shown on the screen.
-3. After that, “Send” is enough. It runs within half a minute. “Stop” ends it again.
+3. After that, “Send” is enough. The picture usually appears within a few seconds, the first time may take longer. “Stop” ends it again.
 
-The remote control works here too, just about 15 seconds later. Several devices at once are no problem. The running countdown and the photo wall are not included, and pictures change with a soft fade. If the TV is on a different network from the server, the firewall must allow connections in both directions.
+- **Remote control:** It works here too, just about 15 seconds later, because the TV loads ahead.
+- **After a restart** of the server, the transfer carries on by itself.
+- **Not included** are the running countdown and the photo wall. Pictures change with a soft fade.
+- **Several TVs at once** show the same slideshow. Sending directly works for two events at a time at most, in the browser there is no fixed limit.
 
 **From Safari:** On iPhone, iPad and Mac you can also send without pairing. The link “Send via AirPlay from this device” is below the list. Device and TV must be on the same network.
 
@@ -646,6 +654,8 @@ The server prints by itself, without a driver. The printer needs AirPrint or IPP
 **Wi-Fi:** This is usually the bottleneck at parties, not the server. An access point in the party room helps more than a faster computer. In a venue without Wi-Fi, guests upload over the mobile network, and then the upload speed of your internet connection at home matters.
 
 **Screen:** Full HD is enough. For a projector, brightness and a dark spot matter more than resolution. Turn off power saving and screen savers.
+
+**How many screens at once?** In a test, 50 simulated devices ran at the same time without a hitch. In practice the Wi-Fi is the limit: allow about 3 Mbit/s per TV the server sends to, briefly up to 8 for videos. Each AirPlay device also needs a little memory on the server. Over the internet, the upload speed of your connection counts.
 
 **Photo booth:** a tablet of 10 inches or more with a good front camera, a stand, permanent power and a lamp next to the tablet.
 
@@ -789,6 +799,7 @@ If you celebrate without an internet address, your guests must be on the same ne
 - Use the IP address. Names like “nas.local” usually don’t work across networks.
 - Keep guests isolated from each other. That does no harm if the server is connected by cable.
 - If the photo printer is on a different network than the server, it needs its own rule: from the server to the printer, usually TCP 631.
+- If a TV is on a different network from the server, allow both directions. From server to TV: TCP 8009 for Chromecast, all TCP ports for AirPlay, because AirPlay uses changing ports besides 7000. From TV to server: TCP 8430. Then enter its IP address by hand, the search only looks at its own network.
 - Many simple routers, including the FRITZ!Box, have no such exception for their guest Wi-Fi. Use option 1 then.
 
 **Test it before the party:** put a phone on the guest Wi-Fi, turn off mobile data, scan the QR code. Then check that other devices such as your NAS can’t be reached from there.
@@ -927,6 +938,8 @@ Knipsrunde comes as one piece. All components such as the picture filter, video 
 | Can’t be reached from outside | No event is coming up or the gallery is closed. Change it under “Server” in the access settings |
 | TV isn’t found | Switch it on, then enter its IP address by hand. The server must be on the same network or be allowed to reach the TV |
 | Apple TV won’t pair | On the Apple TV, under “AirPlay and HomeKit”, allow access for everyone on the same network |
+| TV is paired but shows nothing | “Stop” and “Send” once. If that doesn’t help, remove it from the list, search again and pair again. “Log and diagnostics” gives the reason |
+| Remote control reacts late | About 15 seconds are normal when sending directly. In the screen’s own browser it is instant |
 | Uploads are slow | It is faster on the party’s Wi-Fi. On the move, the upload speed of your home connection counts |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 

@@ -84,8 +84,9 @@ Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol g
 <a name="tour-fernseher"></a>
 ### Büyük ekranda slayt gösterisi
 1. Adresi tarayıcısı olan bir televizyonda, projektörde veya monitörde aç ve orada görünen kodu buraya gir. Ya da gösteriyi bir dizüstü bilgisayarda başlatıp bağla.
-2. Ekranı telefonundan yönet: duraklat, ilerlet veya sıralamayı göster.
-3. Bir görüntünün ne kadar kalacağını ve nelerin gösterileceğini burada ayarlarsın. Ekran hemen uygular.
+2. Chromecast, Apple TV ve AirPlay televizyonlarını “Search for screens” ile bulursun. Apple TV ve AirPlay’i bir kez PIN ile eşleştir, sonra “Send” yeterlidir.
+3. Ekranı telefonundan yönet: duraklat, ilerlet veya sıralamayı göster.
+4. Bir görüntünün ne kadar kalacağını ve nelerin gösterileceğini burada ayarlarsın. Ekran hemen uygular.
 
 <a name="tour-challenges"></a>
 ### Saatli görevler

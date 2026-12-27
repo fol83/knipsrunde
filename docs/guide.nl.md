@@ -84,8 +84,9 @@ Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Neder
 <a name="tour-fernseher"></a>
 ### Diavoorstelling op het grote scherm
 1. Open het adres op een tv, beamer of monitor met browser en vul de code die daar verschijnt hier in. Of start de diavoorstelling op een laptop en sluit die aan.
-2. Bedien het scherm met je telefoon: pauzeren, verder bladeren of de ranglijst tonen.
-3. Hier stel je in hoe lang een beeld blijft en wat er wordt getoond. Het scherm neemt het meteen over.
+2. Chromecast, Apple TV en AirPlay-tv’s vind je met “Search for screens”. Koppel Apple TV en AirPlay één keer met een pincode, daarna is “Send” genoeg.
+3. Bedien het scherm met je telefoon: pauzeren, verder bladeren of de ranglijst tonen.
+4. Hier stel je in hoe lang een beeld blijft en wat er wordt getoond. Het scherm neemt het meteen over.
 
 <a name="tour-challenges"></a>
 ### Challenges op een vast tijdstip

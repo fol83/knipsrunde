@@ -61,6 +61,10 @@ Sobald eine eigene Adresse eingetragen ist, ist der Zugang über Tailscale abges
 
 Gib Port 8430 nicht direkt am Router frei, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 
+## Slideshow auf dem Fernseher
+
+Unter **Slideshow** findet „Bildschirme suchen“ Apple TV, AirPlay-Fernseher, Chromecast und Google TV in deinem Heimnetz. Die App sendet direkt dorthin, egal in welchem Browser du sie bedienst. Apple TV und AirPlay koppelst du einmal mit einer PIN. Der Fernseher holt sich das Video über Port 8430, er muss Home Assistant im Netz also erreichen dürfen. Alle anderen Bildschirme, auch Fire TV Sticks, öffnen im Browser die Adresse mit `/tv`.
+
 ## Wo liegen die Bilder?
 
 Im freigegebenen Ordner unter `share/knipsrunde`. Die Originale stehen nach Jahr und Veranstaltung sortiert in `archiv`. Benenne dort nichts um.

@@ -30,6 +30,7 @@ export const tours = (T) => ({
   ] },
   fernseher: { ic: 'tv', name: T`Slideshow auf dem Bildschirm`, info: T`Verbinden und steuern`, steps: [
     { go: 'e/*/slideshow', hit: 'verbinden', text: T`Öffne die Adresse auf einem Bildschirm, Beamer oder Monitor mit Browser und gib den Code, der dort erscheint, hier ein. Oder starte die Slideshow auf einem Laptop und schließe ihn an.` },
+    { go: 'e/*/slideshow', hit: 'verbinden', text: T`Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.` },
     { go: 'e/*/slideshow', hit: 'fernbedienung', text: T`Damit steuerst du den Bildschirm vom Handy aus: anhalten, weiterblättern oder die Rangliste zeigen.` },
     { go: 'e/*/slideshow', hit: 'aussehen', text: T`Wie lange ein Bild bleibt und was eingeblendet wird, stellst du hier ein. Der Bildschirm übernimmt es sofort.` },
   ] },

@@ -1,3 +1,13 @@
+# 3.2.0
+
+Fasst alles seit 3.0.1 zusammen:
+
+- Neu: Der Server sendet die Slideshow selbst an Apple TV, AirPlay-Fernseher, Chromecast und Google TV. Das geht aus jedem Browser, auch Chrome und Edge unter Windows
+- Neu: Bildschirme im Heimnetz suchen, einmal mit PIN koppeln, danach genügt ein Tipp
+- Neu: Fernbedienung auch für direkt angesteuerte Fernseher
+- Neu: Übertragungen gehen nach einem Neustart oder Update von selbst weiter
+- Handbuch, README, Touren und die Anleitung für Home Assistant sind auf diesem Stand, mit neuen Bildern
+
 # 3.1.9
 
 - Neu: Die Fernbedienung wirkt auch auf Chromecast, Apple TV und AirPlay-Fernseher: blättern, anhalten, Rangliste, Challenges und einzelne Bilder zeigen

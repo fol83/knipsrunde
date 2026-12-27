@@ -84,8 +84,9 @@ Panel zarządzania jest po niemiecku i angielsku. Przewodniki prowadzą cię po 
 <a name="tour-fernseher"></a>
 ### Pokaz slajdów na dużym ekranie
 1. Otwórz adres na telewizorze, projektorze lub monitorze z przeglądarką i wpisz tutaj kod, który się tam pojawi. Albo uruchom pokaz na laptopie i podłącz go.
-2. Steruj ekranem z telefonu: wstrzymaj, przewiń dalej lub pokaż ranking.
-3. Tutaj ustawiasz, jak długo widać zdjęcie i co się wyświetla. Ekran przejmuje to od razu.
+2. Chromecast, Apple TV i telewizory AirPlay znajdziesz przez „Search for screens”. Apple TV i AirPlay sparuj raz kodem PIN, potem wystarczy „Send”.
+3. Steruj ekranem z telefonu: wstrzymaj, przewiń dalej lub pokaż ranking.
+4. Tutaj ustawiasz, jak długo widać zdjęcie i co się wyświetla. Ekran przejmuje to od razu.
 
 <a name="tour-challenges"></a>
 ### Wyzwania o stałej godzinie

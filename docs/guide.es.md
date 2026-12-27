@@ -84,8 +84,9 @@ El área de administración está en alemán e inglés. Las visitas guiadas te a
 <a name="tour-fernseher"></a>
 ### Presentación en la pantalla grande
 1. Abre la dirección en un televisor, proyector o monitor con navegador e introduce aquí el código que aparece. O inicia la presentación en un portátil y conéctalo.
-2. Controla la pantalla desde el móvil: pausar, pasar imágenes o mostrar la clasificación.
-3. Aquí ajustas cuánto dura una imagen y qué se muestra. La pantalla lo aplica enseguida.
+2. Encuentras Chromecast, Apple TV y televisores AirPlay con «Search for screens». Vincula Apple TV y AirPlay una vez con un PIN; después basta con «Send».
+3. Controla la pantalla desde el móvil: pausar, pasar imágenes o mostrar la clasificación.
+4. Aquí ajustas cuánto dura una imagen y qué se muestra. La pantalla lo aplica enseguida.
 
 <a name="tour-challenges"></a>
 ### Retos con hora

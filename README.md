@@ -168,6 +168,18 @@ Port 8430 nicht direkt am Router freigeben, denn dann wären Passwort und Bilder
 
 Feierst du nur im WLAN, lies vorher im Handbuch das Kapitel [WLAN, Gäste-WLAN, VLAN und Firewall](docs/handbuch.md#netzwerk).
 
+## Slideshow auf dem Fernseher
+
+- **Apple TV, AirPlay-Fernseher, Chromecast, Google TV:** Der Server sucht sie im Heimnetz und sendet direkt dorthin, aus jedem Browser. Apple TV und AirPlay koppelst du einmal mit einer PIN.
+- **Jeder andere Bildschirm mit Browser,** auch Fire TV Stick mit Silk: die Adresse mit `/tv` öffnen und den Code eingeben.
+- **Beamer und Monitor:** Laptop oder Raspberry Pi per HDMI.
+
+Der Fernseher holt sich das Video vom Server über Port 8430 oder die https-Adresse. Welche Ports bei getrennten Netzen nötig sind, steht im [Handbuch](docs/handbuch.md#netzwerk).
+
+<img src="public/hilfe/bilder/de/a-senden.webp" alt="Bildschirme suchen, koppeln und senden" width="400">
+
+Getestet mit einem Apple TV 4K. Chromecast, Samsung und andere Fernseher sind bisher nur mit nachgebauten Geräten geprüft. Rückmeldungen sind willkommen.
+
 ## Daten, Sicherung, Aktualisierung
 
 - Alles liegt im Datenordner (`data`, bei Home Assistant `share/knipsrunde`). Für ein vollständiges Backup die App kurz stoppen und den ganzen Ordner sichern. Einmal am Tag legt die App zusätzlich eine Kopie der Datenbank in `sicherung` ab.
@@ -240,7 +252,7 @@ Bausteine anderer behalten ihre eigenen Lizenzen:
 
 Die vollständige Liste mit Lizenztexten steht in [DRITTE.txt](DRITTE.txt) und in der App unter `/ueber`.
 
-Genannte Marken wie Apple, AirPlay, Home Assistant oder Docker gehören ihren Inhabern, es besteht keine Verbindung.
+Genannte Marken wie Apple, AirPlay, Chromecast, Home Assistant oder Docker gehören ihren Inhabern, es besteht keine Verbindung.
 
 <a name="english"></a>
 ## English
