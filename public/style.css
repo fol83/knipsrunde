@@ -150,9 +150,10 @@ div.f { display: grid; gap: 5px; } .whenrow { display: grid; grid-template-colum
 @media (min-width: 760px) { .viewcols { grid-template-columns: 390px minmax(0, 1fr); align-items: start; } } @media (max-width: 759px) { .device { height: 62vh; } }
 .sendto { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr)); gap: 8px; } .chips2 { display: grid; gap: 8px; } .chips2 .btn { justify-content: flex-start; text-align: left; border-radius: 16px; font-weight: 500; } .ruletable { width: 100%; border-collapse: collapse; } .ruletable td { padding: 7px 10px 7px 0; border-top: 1px solid var(--line); vertical-align: top; } .ruletable td:last-child { font-weight: 600; overflow-wrap: anywhere; }
 /* Zeitplan der Challenges */
+.plan .ibtn { flex: none; }
 .plan { list-style: none; margin: 0; padding: 0; } .plan li { border-bottom: 1px solid var(--line); display: flex; align-items: center; } .plan li:last-child { border: 0; }
-.plan li:not(:has(> button)), .plan button { display: flex; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 10px 0; text-align: left; }
-.plan button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; } .plan .at { flex: none; min-width: 3.4em; font-size: 1.15rem; font-weight: 700; } .plan small { display: block; color: var(--soft); font-weight: 400; } .plan .at small { font-size: .8rem; }
+.plan li:not(:has(> button)), .plan li > button:first-child { display: flex; gap: 14px; align-items: center; width: 100%; min-height: 56px; padding: 10px 0; text-align: left; }
+.plan li > button:first-child { background: none; flex: 1; min-width: 0; border: 0; color: inherit; font: inherit; cursor: pointer; } .plan .at { flex: none; min-width: 3.4em; font-size: 1.15rem; font-weight: 700; } .plan small { display: block; color: var(--soft); font-weight: 400; } .plan .at small { font-size: .8rem; }
 .plan .closed, .plan .draft { opacity: .6; } .plan .timed .at { color: #c9252b; }
 .idea { display: flex; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); } .idea:last-child { border: 0; } .idea input[type=time] { width: 9em; flex: none; } .idea .switch { min-width: 0; }
 .blitz.soon { background: #2b2f55; } .task b.num { color: #c9252b; }
