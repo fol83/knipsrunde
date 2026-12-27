@@ -50,7 +50,7 @@ export function svg(world, from, to, t, color, w, h, font, esc) {
 }
 let ready;
 /** Weltkarte einmal laden */
-export const world = () => (ready ??= fetch('/karte/welt.json').then((r) => { if (!r.ok) throw new Error('Karte fehlt'); return r.json(); }).then(prepare).catch((e) => { ready = null; throw e; }));
+export const world = () => (ready ??= fetch(new URL('./welt.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('Karte fehlt'); return r.json(); }).then(prepare).catch((e) => { ready = null; throw e; }));
 /** Spielt den Flug ab. Liefert ein Versprechen, das am Ende eingelöst wird. */
 export async function fly(canvas, from, to, { secs = 4, color = '#ffcb1f', alive = () => true } = {}) {
   const w = await world(), ctx = canvas.getContext('2d');

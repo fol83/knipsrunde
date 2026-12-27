@@ -2,6 +2,8 @@
 
 **Alle knipsen, alle sehen es.** Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einer gemeinsamen Galerie bei dir zu Hause, auf Wunsch live auf dem Fernseher. Ohne App-Store, ohne Konto, ohne fremde Cloud.
 
+**[Handbuch mit allen Funktionen und Sicherheitsregeln](docs/handbuch.md)**, in der App unter „Hilfe“
+
 *[English summary below](#english)*
 
 - **Für Feiern:** Einladungskarten, Challenges mit Rangliste, Slideshow, Fotobox mit Ausdruck, Erinnerungsfilm
@@ -59,6 +61,10 @@ Ein eigener Proxy muss `Host` und `X-Forwarded-Proto` weitergeben und Uploads bi
 
 Port 8430 nicht direkt am Router freigeben, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 
+## Nur im WLAN feiern
+
+Ohne Internetadresse müssen alle Gäste im selben Netz sein wie der Server. Ein Gäste-WLAN trennt sie davon. Welche Firewallregel hilft und was sicherer ist, steht im [Handbuch](docs/handbuch.md#netzwerk).
+
 ## Reihenfolge der Bilder
 
 Es zählt das Aufnahmedatum aus der Datei, auch bei Bildern aus der Mediathek. Fehlt es (z. B. bei Bildern aus WhatsApp oder Screenshots), gilt das Dateidatum des Handys.
@@ -72,7 +78,7 @@ In der Verwaltung **Anmeldung** öffnen. Dort gibt es E-Mail als Login, Passwort
 ## Codewort, Einladung und Sprachen
 
 - **Codewort:** freiwillig je Veranstaltung. Neue Gäste geben es einmal ein. Es steckt nicht im Link, kann aber auf die Einladung gedruckt werden.
-- **Einladungskarte:** sechs Layouts mit eigenen Fotos, als Bild zum Teilen oder als Ausdruck in A4, A5 und A6.
+- **Einladungskarte:** 19 Layouts für Feste und 8 für Reisen, passend zum Motto. Verschicken per WhatsApp, E-Mail oder Messenger. Drucken von QR-Kärtchen bis A3, auch beidseitig und als Tischaufsteller. Ein Foto-Hinweis bittet um Rücksicht.
 - **Slideshow in der App:** Gäste sehen auf dem Handy dieselben Bilder wie auf dem Fernseher. Ohne Fernseher läuft sie von selbst.
 - **Sprachen:** Die App folgt der Sprache des Geräts. Gäste: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türkisch. Verwaltung: Deutsch und Englisch. Alle anderen Geräte sehen Englisch. Die Texte liegen in `server/sprachen/`; nach Änderungen neu starten.
 
@@ -164,7 +170,7 @@ Unter „Einstellungen“ gilt eine Veranstaltung auf Wunsch erst ab 12, 16 oder
 
 ## Reise mit Tagebuch
 
-Bei allen Anlässen im Bereich „Urlaub und Ferien“ oder mit dem Schalter „Reise mit Tagebuch“ trägst du ersten und letzten Tag ein und lädst die Familie wie gewohnt ein. In der App gibt es dann den Reiter „Reise“:
+Unter „Reisen“, getrennt von den Veranstaltungen, trägst du ersten und letzten Tag ein und lädst die Familie wie gewohnt ein. In der App gibt es dann den Reiter „Reise“:
 
 - Jeder ergänzt Tag für Tag Bilder, eine eigene Notiz und den Ort. Fotos mit Standort ordnen sich selbst zu.
 - Die Landkarte zeigt die Route. Der Server holt die Kartenbilder einmal bei OpenStreetMap und hebt sie in `data/karte` auf. Die Handys der Mitreisenden fragen nur der Server.
@@ -172,6 +178,10 @@ Bei allen Anlässen im Bereich „Urlaub und Ferien“ oder mit dem Schalter „
 - Das Reisebuch fasst alles zusammen und lässt sich als PDF sichern. Es ist jederzeit abrufbar.
 - Standorte sehen Gäste nur bei einer Reise. In heruntergeladenen Bildern stecken sie weiterhin nicht.
 - Fehlt der Standort: Auf dem iPhone muss er beim Auswählen unter „Optionen“ eingeschaltet sein. Android entfernt ihn oft, dann den Ort des Tages eintragen.
+
+## Fotobuch
+
+Unter „Bilder“, „Fotobuch“ stellt die App die besten Fotos als Paket für gängige Fotobuch-Anbieter zusammen: JPEG in voller Größe, nummeriert, mit Aufnahmedatum und ohne Standort, dazu die Texte. Hochladen und bestellen musst du dort selbst.
 
 ## Aussehen nach Anlass
 
@@ -219,6 +229,7 @@ Knipsrunde is a self-hosted photo sharing app for parties and trips. Guests scan
 - **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password. A setup assistant guides you through the rest.
 - **Home Assistant:** add `https://github.com/fol83/knipsrunde` as an app repository and install “Knipsrunde”.
 - **Access from anywhere:** turn on “Reachable from anywhere” on the “Server” page. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
+- **Manual:** all features and security rules are in the [manual](docs/manual.md), also in the app under “Help”.
 - The guest interface is available in 8 languages, the admin interface in German and English.
 
 Licensed under the GNU AGPL-3.0, provided without warranty.

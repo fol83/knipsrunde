@@ -79,7 +79,7 @@ export async function accountView(app, part, ME, logout) {
   const act = (fn, done) => attempt(async () => { await sure(fn, c.can && c.passkeys.length > 0); if (done) toast(done); await again(); });
   const server = part === 'server', name = server ? T`Server` : ME.boss ? T`Anmeldung` : T`Mein Konto`;
   const main = shell(app, { groups: homeNav(ME.boss), cur: part, go: (k) => `#/${k}`, title: name, role: ME.boss ? T`Hauptverwaltung` : T`Admin` });
-  document.title = name;
+  document.title = name; document.body.classList.remove('travel');
 
   const addKey = async () => { await createPasskey(c.can && c.passkeys.length > 0); await again(); };
   function rename(p) {

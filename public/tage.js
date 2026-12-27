@@ -1,7 +1,7 @@
 // Eine Reise nach Tagen geordnet: Bilder, Orte, Notizen, Route und Zahlen
 import { locale } from './i18n.js';
 import { stack } from './common.js';
-import { km } from '/karte/globus.js';
+import { km } from '../../karte/globus.js';
 
 const utc = (d) => Date.parse(`${d}T12:00:00Z`);
 export const nextDay = (d, n = 1) => new Date(utc(d) + n * 864e5).toISOString().slice(0, 10);

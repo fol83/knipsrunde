@@ -1,0 +1,336 @@
+# Getting started
+
+## [ueberblick] What Knipsrunde does
+Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared album on your own server, live on the TV if you like. Nobody needs an app from a store or an account.
+
+The admin area of an event has five sections:
+
+| Section | What you find there |
+|---|---|
+| Overview | key numbers, next steps and all features |
+| Guests | invite, invitation card, guest list, admins |
+| Pictures | gallery with approval, memory film, photo book |
+| Program | slideshow, challenges, photo booth |
+| Settings | date, look, protection, storage |
+
+Holidays have their own section, see “Trip with diary”.
+
+The question mark at the top right always opens the help for the page you are on.
+
+## [einrichtung] First setup
+1. Open `http://<server-ip>:8430/admin` on your home network and set a password. In Home Assistant, open Knipsrunde in the sidebar and you are signed in right away.
+2. The assistant guides you through name, access, passkeys, protection and legal texts. You can skip any step.
+3. Plan your first event.
+
+You will find the assistant later under “Server”.
+
+> Set the password before you make Knipsrunde reachable from the internet. The first password can’t be set from the internet.
+
+## [ablauf] Party checklist
+**One week before**
+
+- Plan the event and choose the occasion
+- Decide on access: internet address or Wi-Fi only
+- Design and send the invitation card
+
+**The day before**
+
+- Test with your own phone: open “Guest view” and scan the code
+- Connect the TV and check the slideshow
+- Print cards for the tables
+- With a photo booth: sign in the tablet, print a test picture
+
+**Afterwards**
+
+- Approve or delete held-back pictures
+- Create the memory film and share it with guests
+- Download everything as a ZIP and back it up
+
+# Event
+
+## [planen] Plan an event
+Tap “Plan” and enter name, date and place. The app recognises the occasion from the name. There are 51 occasions for parties and 10 for trips. The occasion sets background, colour and matching tasks, and you can change all of it.
+
+Guests can upload from 12 hours before the start and, by default, until 14 days after the end.
+
+## [einladen] Invite guests
+Under “Guests”, “Invite” you find the QR code and link. “Send” opens a ready-made message with date, place and link. Change it if you like, then send it:
+
+- **Share:** opens your phone’s share menu with all messengers. This needs an https address.
+- **WhatsApp, email, SMS, Telegram:** opens that app with the message. On a computer, “Email” starts your mail program.
+- **Copy:** the text or just the link, for any other app.
+
+**Code word:** If you set a code word, new guests enter it once. It is not part of the link, so passing on the link does not automatically pass on access.
+
+## [einladungskarte] Invitation card
+There are 19 layouts for parties and 8 for trips. Those that suit your theme come first, for example string lights for a summer party, a leaf wreath for a wedding, baubles for Christmas or fireworks for New Year’s Eve. “Occasion picture” shows the picture of your occasion. Under “Theme” you can choose a different one for the card. Every theme comes with suggested texts.
+
+**Photo notice:** The bottom of the card says that photos and videos are taken. Anyone who doesn’t want to be in them should say so directly or ask an admin to delete pictures. You can change the text or turn it off. For trips it is off at first.
+
+**Send:** On a phone, “Share card and text” sends the picture along with the message. The buttons for WhatsApp, email and Telegram only pass on text and link. Save the card and attach it there.
+
+**Print:**
+
+| Format | Use |
+|---|---|
+| A4 | notice |
+| A5, two per sheet | stand |
+| A5 double-sided | clear table stands |
+| A6, four per sheet | postcards |
+| A6 double-sided | small stands, flyers |
+| A6 table tent | stands by itself, fold once |
+| A5 folding stand | stands like an open book |
+| QR cards, ten per sheet | for every seat |
+| Photo notice | sign for the entrance |
+| A3 | poster |
+
+For two-sided formats you choose the back: instructions with a large QR code, or the same card again. The instructions can also carry a Wi-Fi code that connects phones without typing.
+
+> In the print window, set margins to “None” and scale to 100 %. You can also save as PDF there, for example for a copy shop.
+
+## [vorschau] Test the guest view
+“Guest view” at the top right shows the app in a window, just as your guests see it. Next to it is a QR code for trying everything on your own phone. If you join, you appear as a guest. You can remove yourself in the guest list.
+
+In Home Assistant the preview does not work in a window. Use the QR code or “Large window” there.
+
+## [gaesteliste] Guest list
+It shows how many pictures and points everyone has. Most pictures wins the crown. If you remove a guest, all their pictures are permanently deleted too.
+
+**A guest can’t get back in:** If someone cleared their browser data, they enter their old name and tap “Yes, that’s me”. You receive the request and confirm it. If in doubt, ask before you tap “Yes”.
+
+## [einstellungen] Event settings
+- **Uploads:** automatic by date, always open or closed
+- **Gallery open until:** after that guests see nothing, you still do
+- **Downloads:** allow or forbid for guests
+- **Storage limit** and **pictures per guest:** limit new pictures
+- **Delete automatically on:** deletes the whole event with all originals on that day. Only the main administrator can set it, at the earliest seven days after the end. If you move the event to a later date, the deadline moves too.
+
+# Pictures and program
+
+## [bilder-freigeben] View and approve pictures
+In the gallery you can filter by flagged, blurry, waiting, favourites, 18+ and hidden. In the large view you can approve, hide, delete, print or send a picture to the TV.
+
+With “Approve photos first” in the settings, nobody sees a new picture before you agree.
+
+**Order:** The date taken from the file counts. If it is missing, for example in pictures from WhatsApp, the file date is used.
+
+## [bilderfilter] Filter for offensive pictures
+Every new photo and video is checked on your server, no picture goes to the internet. If the filter detects nudity, the picture stays invisible everywhere until an admin approves it. If the check fails, new pictures are held back.
+
+- **On:** detects nudity
+- **Strict:** bare chests too, with more false alarms
+- **Off:** no check
+
+> No filter is perfect. It does not detect violence, gestures, text or symbols. To be sure, also turn on “Approve photos first”.
+
+## [doppelte] Duplicate and blurry pictures
+The same picture exists only once, no matter who sends it. Similar shots are stacked in the gallery with the best on top. Slideshow and film only show that one. Blurry photos wait for your okay under “Blurry”.
+
+## [altersfreigabe] Age rating
+An event can be rated 12, 16 or 18. Guests confirm their age themselves, this is not a real check. Single pictures marked 18+ only appear for guests who confirmed 18, and never on the TV or in the film.
+
+## [slideshow] Slideshow on the TV
+1. On the TV, or the device you mirror, open the Knipsrunde address with `/tv` at the end.
+2. Enter the code shown there in the admin area under “Slideshow”.
+
+Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
+
+## [challenges] Challenges
+Small photo tasks with points, for example “Selfie with the host”. Use a template or write your own. Drafts are only visible to admins. As a flash challenge, a task runs against the clock and appears large on the TV.
+
+## [fotobox] Photo booth
+A tablet becomes a photo booth with a countdown. Scan the QR code under “Photo booth” with the tablet, or open `/box` there and enter code and PIN. Leaving requires the PIN.
+
+- The camera only works over an https address.
+- To keep people on the page: use Guided Access on iPad, pin the app on Android.
+- “New PIN” signs out all tablets.
+
+## [drucker] Photo printer
+The server prints by itself, without a driver. The printer needs AirPrint or IPP, must accept JPEG and be reachable on the same network. Enter its IP address under “Server”, check the connection and print a test page. If the paper runs out, the pictures wait.
+
+## [film] Memory film and download
+The film joins photos and videos in the right order. You choose the time per picture and whether to use favourites only. Guests only see it once you share it.
+
+“Download photos” gives you everything as a ZIP or just a selection.
+
+## [fotobuch] Order a printed photo book
+Under “Pictures”, “Photo book”, Knipsrunde puts together a package of your best pictures that any provider accepts.
+
+1. **Choose the size.** Favourites and pictures with hearts are chosen, spread well over time. Duplicate, blurry and held-back ones stay out. You can add or remove any picture.
+2. **Download the package.** You get a ZIP file with full-size JPEG photos, numbered in order, and a text file with captions, for trips also with places and notes.
+3. **Design it with the provider.** Unpack the ZIP, choose a photo book there and upload the “Photos” folder. The provider’s assistant places the pictures on the pages.
+
+
+**Why no “order directly” button?** We did not find an openly available interface from the providers for this. This way you also stay in control of which pictures leave your server.
+
+**Order safely:**
+
+- Location and device data are removed from the photos in the package.
+- Ask everyone who is shown prominently before you give away or sell books. For children, ask the parents.
+- Only download software from the provider’s website or the app store.
+- Delete your project at the provider once the book has arrived.
+
+## [reise] Trip with diary
+You find holidays under “Trips”, separate from the events and with their own look. Tap “Plan” there and choose the first and last day. Everyone adds pictures, notes and places day by day. A map shows the route, and in the end you get a travel book you can save as a PDF. In the app of your fellow travellers, the trip comes first. There are special invitation cards such as boarding pass, route and luggage tag.
+
+If you created a trip as an event by mistake, turn on “Run as a trip with a diary” in its settings.
+
+> On a trip, everyone taking part can see where photos were taken. At other events guests see no locations.
+
+# Access and network
+
+## [zugang] Reachable from anywhere
+Without an internet address everything works only on your Wi-Fi. Under “Server” you choose the way out:
+
+| Way | You need | Router changes |
+|---|---|---|
+| Tailscale, built in | free account | none |
+| Cloudflare Tunnel | your own domain at Cloudflare | none |
+| Synology NAS | free address from Synology | open port 443 |
+| UGREEN, Raspberry Pi, mini PC | free DDNS name | open port 443 |
+| Home Assistant | Cloudflared or Nginx Proxy Manager | depends |
+
+Step-by-step instructions for each way are shown there. “Check now” tests address, encryption and target. “Test with your phone” shows whether it works over the mobile network.
+
+Tailscale’s free plan is for non-commercial use only. Turn on “Disable key expiry” once for the device “knipsrunde” there, otherwise the connection ends after about half a year.
+
+**Internet down?** On your home network, add `?lokal=1` once, for example `http://<server-ip>:8430/admin?lokal=1`.
+
+## [netzwerk] Wi-Fi, guest Wi-Fi, VLAN and firewall
+If you celebrate without an internet address, your guests must be on the same network as the server. Mobile data is not enough.
+
+**Guest Wi-Fi:** It deliberately separates guests from your home network, including the server. There are three solutions:
+
+1. **Set up an internet address.** The easiest and safest way. Guests stay on the guest Wi-Fi and your home network stays closed.
+2. **An exception in the firewall.** For routers with VLANs and custom rules, for example UniFi, OPNsense or MikroTik.
+3. **Put the server on the guest network.** Only with a separate small computer for Knipsrunde. A NAS with private data does not belong there.
+
+**The rule for option 2:**
+
+| Field | Value |
+|---|---|
+| Action | Allow |
+| From | guest network (guest VLAN) |
+| To | IP address of the server, only this one device |
+| Protocol and port | TCP 8430 |
+| Order | before the rule that blocks guests from the home network |
+| Return direction | only replies to existing connections |
+
+- Give the server a fixed IP address in the router.
+- Use the IP address. Names like “nas.local” usually don’t work across networks.
+- Keep guests isolated from each other. That does no harm if the server is connected by cable.
+- If the photo printer is on a different network than the server, it needs its own rule: from the server to the printer, usually TCP 631.
+- Many simple routers, including the FRITZ!Box, have no such exception for their guest Wi-Fi. Use option 1 then.
+
+**Test it before the party:** put a phone on the guest Wi-Fi, turn off mobile data, scan the QR code. Then check that other devices such as your NAS can’t be reached from there.
+
+> Without https, the photo booth camera and passkeys don’t work on Wi-Fi. Taking and uploading pictures with a phone does.
+
+# Security
+
+## [regeln] The ten security rules
+1. **Never open port 8430 on your router.** Password and pictures would travel unencrypted. From outside only via https.
+2. **Strong password or passkey.** At least 12 characters, used nowhere else. Ideally a passkey on two devices.
+3. **Set a code word** if the link ends up in large groups. Tell people separately from the link.
+4. **Invite few admins** and remove them after the party.
+5. **Don’t pass on device codes and personal links.** Whoever has them is signed in.
+6. **Keep guests off your home network.** Guest Wi-Fi plus internet address, or only the one firewall rule from the network chapter.
+7. **Install updates.** Read the change log and back up first.
+8. **Back up the data folder,** ideally also to a second place.
+9. **Clean up.** Limit the gallery and delete old events once the pictures are backed up.
+10. **Tell your guests** that pictures are stored and shown. The photo notice on card and sign helps with that. Delete pictures of people who don’t want them.
+
+## [rollen] Who may do what?
+| | Main administrator | Event admin | Guest | TV and photo booth |
+|---|---|---|---|---|
+| View pictures | all | own event | approved | approved |
+| Approve, delete pictures | yes | own event | delete own only | no |
+| Change settings | yes | own event | no | no |
+| Create, delete events | yes | no | no | no |
+| Admins, printer, server | yes | no | no | no |
+
+**Invite an admin:** Under “Guests”, “Admins” you create a link. It works once and for seven days. The person sets their own password. If you remove them, access ends immediately.
+
+In Home Assistant, all Home Assistant admins are main administrators here. Users without admin rights don’t see the admin area.
+
+## [schutz] How the app protects your pictures
+- Only signed-in guests, admins and connected TVs get pictures. Knowing a picture’s address is not enough.
+- Downloads and AirPlay use signed links. They are valid for two days at most, seven days for the photo booth QR code.
+- Passwords are stored only as a check value, never in plain text. Wrong sign-ins are slowed down.
+- Sensitive changes require a fresh confirmation with password or passkey.
+- Pictures downloaded from the gallery contain no location. Only admins and whoever uploaded them get the originals with all details.
+- The built-in access via Tailscale exposes only Knipsrunde, not your network.
+- The app loads nothing from other services and sends no usage data. Exception: for trips the server fetches map images from OpenStreetMap.
+
+## [anmeldung] Password, passkeys and devices
+Under “Sign-in” you change password and email, create passkeys and see all signed-in devices.
+
+**Passkey:** It needs the https address. The assistant shows a QR code for your phone. Your password manager decides where the passkey is stored: in Apple Passwords, Google, 1Password or Bitwarden it works on all your devices, with Windows Hello usually only on that PC.
+
+“Passkey only over the internet” blocks the password from outside.
+
+## [notfall] If something happened
+**Phone or laptop lost:** Under “Sign-in”, sign out the device, delete its passkey and change the password. That signs out all other devices.
+
+**Password forgotten:** In the data folder, create a text file called `neues-passwort.txt` that contains only the new password, at least 8 characters. Sign in with it. The file disappears by itself and all devices are signed out.
+
+**Link in the wrong hands:** Set a code word. It applies to new guests. Remove anyone who doesn’t belong from the guest list.
+
+**Unwanted picture:** Hide it in the large view and it is gone everywhere at once. Then delete it in your own time.
+
+**Picture deleted by mistake:** Deleted pictures are gone for good. Get them from your backup.
+
+## [datenschutz] Privacy and legal notice
+You run the app and are responsible for the pictures. Purely private parties are mostly exempt from the obligations. Clubs, companies and public events usually need a legal notice and a privacy notice. The assistant creates both from a few questions, in German and for Germany.
+
+- Ask parents before sharing pictures of children.
+- Delete pictures when someone asks you to.
+- Set a deletion date.
+- The photo notice on the card informs people. It does not replace consent if you publish pictures.
+
+This is a help and not legal advice.
+
+# Server and data
+
+## [daten] Where are the pictures?
+Everything is in the data folder (`data`, in Home Assistant `share/knipsrunde`). The originals are in the subfolder `archiv`, sorted by year and event. Copying is fine, renaming or moving is not, or the app won’t find them any more.
+
+Anyone who may open the folder sees all pictures, including held-back ones. Don’t share it on your network.
+
+## [sicherung] Back up and restore
+1. Stop the app briefly.
+2. Copy the whole data folder.
+3. Start the app again.
+
+To restore, put the folder back in the same place. Once a day the app also saves its database in the subfolder `sicherung`. That does not replace a backup of the pictures.
+
+## [update] Update
+Docker: `docker compose pull && docker compose up -d`, or “Update” in your NAS’s Docker app. Home Assistant: tap “Update”. Back up your data first.
+
+## [probleme] Troubleshooting
+| Problem | Solution |
+|---|---|
+| Guests can’t open the page | Are they on the right Wi-Fi? See network. Otherwise tap “Check now” under “Server” |
+| Old QR code stopped working | After changing the address, print and send the cards again |
+| Photo booth camera stays black | Use the https address and allow the camera in the browser |
+| Video says “being prepared” | Videos are converted one by one, which takes time depending on the device |
+| Storage full | Below 5 GB of free space the app accepts nothing more. Back up and delete old events |
+| Printer doesn’t answer | Switched on, on the network, fixed IP address? Print a test page under “Server” |
+| “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
+
+# For guests
+
+## [gast-start] Join in
+1. Scan the QR code on the invitation or open the link.
+2. Enter your name and, if needed, the code word.
+3. Take pictures in the app or choose some from your library.
+
+**Page doesn’t open?** Ask for the party’s Wi-Fi and turn off mobile data for a moment.
+
+## [gast-bilder] Your pictures
+Only take pictures of people who agree, and ask the parents of children. All guests see your pictures once approved, also on the TV. You can delete your own pictures in the large view at any time. If it says “Waiting for approval”, a person will look at it.
+
+If you are in a picture and don’t want that, say so directly or ask the host or an admin to delete it.
+
+## [gast-wieder] Come back later
+On the same phone the link is enough. Add the page to your home screen from the menu, then you stay signed in even if you clear your browser data. For another device there is a personal link in the menu. Don’t pass it on.

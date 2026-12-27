@@ -28,6 +28,7 @@ export function legal(el = h('p', { class: 'small soft legal' })) {
 const ICONS = {
   gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400ZM9 19.200a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400Z', home: 'M4 11.500 12 4.500l8 7V20h-5.500v-5.500h-5V20H4Z', people: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 19.500c.6-3.500 3-5.200 6.500-5.200s5.900 1.700 6.500 5.200M15.500 4.800a3.500 3.500 0 0 1 0 6.500M18 14.800c2 .8 3.200 2.300 3.600 4.700', server: 'M4 4.500h16v6.500H4ZM4 13h16v6.500H4ZM7.500 7.700h.01M7.500 16.200h.01M11 7.700h5.500M11 16.200h5.500',
   globe: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM3.500 12h17M12 3.500c5 5.500 5 11.500 0 17M12 3.500c-5 5.500-5 11.500 0 17', pin: 'M12 21s6.500-6.200 6.500-11a6.500 6.500 0 0 0-13 0c0 4.800 6.500 11 6.500 11ZM12 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z', book: 'M12 6.500C10 5 7 4.500 4 4.500v14c3 0 6 .5 8 2 2-1.500 5-2 8-2v-14c-3 0-6 .5-8 2ZM12 6.500v14',
+  help: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM9.600 9.800a2.500 2.500 0 1 1 3.600 2.300c-.8.4-1.200.9-1.200 1.700M12 16.600v.1',
   crown: 'M4 18.500h16M4.500 15.500 3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500Z',
   printer: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7Z', lock: 'M6 11h12v9H6ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3', flip: 'M4.500 11a7.500 7.500 0 0 1 13-4.200L20 9M20 4v5h-5M19.500 13a7.500 7.500 0 0 1-13 4.200L4 15M4 20v-5h5', grid: 'M4 5h7v6H4ZM13 5h7v6h-7ZM4 13h7v6H4ZM13 13h7v6h-7Z', card: 'M5 3.500h14v17H5ZM8.500 8h7M8.500 11.500h7M8.500 15h4',
   heart: 'M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11.1-8.5 11.1Z',
@@ -179,10 +180,10 @@ export function castButton(video, cls = '') {
   if (video.remote?.prompt) return btn(T`An Fernseher senden`, attempt(async () => { try { await video.remote.prompt(); } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') throw new Error(T`Kein passender Fernseher im WLAN gefunden.`); } }), { ic: 'cast', cls });
   return null;
 }
-export async function copy(text) {
+export async function copy(text, said = T`Link kopiert`) {
   try { await navigator.clipboard.writeText(text); } catch {
     const t = h('textarea', { value: text, style: 'position:fixed;opacity:0' }); (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove();
   }
-  toast(T`Link kopiert`);
+  toast(said);
 }
 export const shareLink = (title, url) => (navigator.share ? navigator.share({ title, url }).catch(() => {}) : copy(url));

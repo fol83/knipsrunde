@@ -13,9 +13,13 @@ export const TEMPLATES = {
     ['Selfie mit dem Geburtstagskind', '', 10], ['Kerzen auspusten', 'Der Moment, bevor sie ausgehen.', 15], ['Glückwunsch im Video', 'In 15 Sekunden, gern gesungen.', 20], ['Das verrückteste Geschenk', '', 10],
     ['Damals und heute', 'Stellt ein altes Foto mit dem Geburtstagskind nach.', 25], ['Kuchenkunst', 'Der beste Bissen in Großaufnahme.', 5], ['Prost', 'Mindestens fünf Gläser auf einem Bild.', 10],
   ],
-  'Weihnachten und Silvester': [
+  Weihnachten: [
     ['Schönster Pullover', 'Je mehr Rentiere, desto besser.', 10], ['Unterm Baum', 'Ein Foto aus der Sicht der Geschenke.', 10], ['Ausgepackt', 'Das ehrlichste Gesicht beim Auspacken.', 15], ['Ein Lied zusammen', 'Singt eine Strophe und filmt es.', 20],
-    ['Plätzchen-Porträt', '', 5], ['Vorsatz fürs neue Jahr', 'Sag ihn in die Kamera. Es gibt Zeugen.', 15], ['Lichterzauber', 'Das stimmungsvollste Licht des Abends.', 10],
+    ['Plätzchen-Porträt', '', 5], ['Lichterzauber', 'Das stimmungsvollste Licht des Abends.', 10], ['Drei Generationen am Baum', 'Von ganz klein bis ganz groß.', 15],
+  ],
+  Silvester: [
+    ['Vorsatz fürs neue Jahr', 'Sag ihn in die Kamera. Es gibt Zeugen.', 15], ['Der letzte Moment', 'Ein Foto in der letzten Minute des Jahres.', 20], ['Prosit Neujahr', 'Alle Gläser auf einem Bild.', 10], ['Umarmung um Mitternacht', '', 15],
+    ['Himmel in Farbe', 'Das schönste Feuerwerk, mit sicherem Abstand.', 15], ['Bestes Partyhütchen', '', 5], ['Rückblick', 'Dein schönster Moment des alten Jahres, in 15 Sekunden erzählt.', 20],
   ],
   Kindergeburtstag: [
     ['Lustigste Grimasse', 'Zunge raus zählt.', 10], ['Etwas in Rot', 'Finde etwas Rotes und knipse es.', 5], ['Luftsprung', 'Alle Füße in der Luft.', 15], ['Tier aus Händen', 'Welches Tier könnt ihr mit den Händen formen?', 10],

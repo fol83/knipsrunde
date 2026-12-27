@@ -5,6 +5,7 @@ import { canPasskey, createPasskey, sure } from './konto.js';
 import { reachPanel } from './erreichbar.js';
 import { printerSheet } from './fotobox.js';
 import { setBrand } from './rahmen.js';
+import { wlanHelp } from './wlan.js';
 import { imprint, privacy } from './vorlagen-recht.js';
 
 const K = '/api/admin/konto', E = `${K}/einrichtung`;
@@ -30,7 +31,7 @@ export async function wizard(app, key, ME) {
   // Haken nur für das, was wirklich erledigt ist. Übersprungenes bekommt einen Strich.
   const did = { name: true, erreichbar: Boolean(c.address), passkey: c.passkeys.length > 0, vorgaben: true, recht: S.law || S.owner.use === 'privat' };
   document.title = T`Einrichtung: ${STEPS[key]}`; document.documentElement.style.removeProperty('--box');
-  fill(app, h('div', { class: 'wiz' }, h('header', {}, h('div', { class: 'row' }, h('b', { class: 'grow brandline' }, icon('camera'), T`Einrichtung`), key !== 'fertig' && h('a', { class: 'btn small', href: leave }, alone ? T`Schließen` : T`Später fortsetzen`)),
+  fill(app, h('div', { class: 'wiz' }, h('header', {}, h('div', { class: 'row' }, h('b', { class: 'grow brandline' }, icon('camera'), T`Einrichtung`), h('a', { class: 'ibtn', href: '/hilfe#einrichtung', target: '_blank', title: T`Hilfe`, 'aria-label': T`Hilfe` }, icon('help')), key !== 'fertig' && h('a', { class: 'btn small', href: leave }, alone ? T`Schließen` : T`Später fortsetzen`)),
     h('nav', { 'aria-label': T`Schritte` }, h('ol', { class: 'wizsteps' }, KEYS.map((k, i) => h('li', {}, h('a', { href: `#/einrichtung/${k}`, 'aria-current': k === key ? 'step' : null, class: i < at && did[k] ? 'past' : '' }, h('i', {}, i < at ? did[k] ? icon('check') : '–' : i + 1), h('span', {}, STEPS[k]))))))),
   h('main', {}, body), foot)); scrollTo(0, 0);
   /* Fußleiste: Ist der Schritt erledigt, heißt der Knopf „Weiter“, sonst „Später machen“ */
@@ -49,7 +50,7 @@ export async function wizard(app, key, ME) {
     async erreichbar() {
       const reach = reachPanel(c, (a) => { if (!alive()) return; const ok = a?.step === 'an' || a?.fixed; if (ok && !c.address) api('GET', K).then((x) => Object.assign(c, x)); bar(ok); });
       fill(body, intro(T`Sollen Gäste auch ohne dein WLAN mitmachen?`, T`Dann braucht deine Knipsrunde eine eigene Internetadresse. Feierst du zu Hause und alle sind im WLAN, geht es auch ohne.`),
-        h('div', { class: 'panel' }, h('h2', {}, T`Was passt zu dir?`), h('ul', { class: 'plain small' }, h('li', {}, h('b', {}, T`Nur im WLAN: `), T`Nichts tun, einfach weiter. Unterwegs kommt dann niemand an die Bilder.`), h('li', {}, h('b', {}, T`Am einfachsten: `), T`Tailscale einschalten. Kostenlos für private Feiern, ohne eigene Domain und ohne Änderung am Router.`), h('li', {}, h('b', {}, T`Du hast schon eine eigene Domain: `), T`Öffne unten „Andere Wege“. Dort steht die Anleitung für deinen Fall.`))), reach.el);
+        h('div', { class: 'panel' }, h('h2', {}, T`Was passt zu dir?`), h('ul', { class: 'plain small' }, h('li', {}, h('b', {}, T`Nur im WLAN: `), T`Nichts tun, einfach weiter. Unterwegs kommt dann niemand an die Bilder.`), h('li', {}, h('b', {}, T`Am einfachsten: `), T`Tailscale einschalten. Kostenlos für private Feiern, ohne eigene Domain und ohne Änderung am Router.`), h('li', {}, h('b', {}, T`Du hast schon eine eigene Domain: `), T`Öffne unten „Andere Wege“. Dort steht die Anleitung für deinen Fall.`)), wlanHelp()), reach.el);
       bar(Boolean(c.address)); await reach.load();
     },
     passkey() {

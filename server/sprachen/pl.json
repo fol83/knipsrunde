@@ -210,12 +210,7 @@
  "Abgelaufen": "Wygasło",
  "Diese Slideshow gibt es nicht mehr.": "Tego pokazu slajdów już nie ma.",
  "Da ist etwas schiefgegangen. Bitte noch einmal versuchen.": "Coś poszło nie tak. Spróbuj ponownie.",
- "@viele": {
-  "zdjęcia": "zdjęć",
-  "filmy": "filmów",
-  "Filmy": "filmów",
-  "punkty": "punktów"
- },
+ "@viele": {"zdjęcia": "zdjęć", "filmy": "filmów", "Filmy": "filmów", "punkty": "punktów"},
  "Gemeinsame Galerie": "Wspólna galeria",
  "Live auf dem Fernseher": "Na żywo na telewizorze",
  "Fotoaufgaben mit Punkten": "Zadania foto za punkty",
@@ -376,5 +371,7 @@
  "Hier ist noch nichts hinterlegt.": "Nic tu jeszcze nie dodano.",
  "Verwalten": "Zarządzaj",
  "Veranstaltung verwalten": "Zarządzaj wydarzeniem",
- "Admin": "Admin"
+ "Admin": "Admin",
+ "Hilfe": "Pomoc",
+ "Bitte fotografiere nur, wer einverstanden ist.": "Fotografuj tylko osoby, które się na to zgadzają."
 }

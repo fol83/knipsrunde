@@ -1,3 +1,15 @@
+# 2.6.0
+
+- Neu: Urlaub und Ferien haben einen eigenen Bereich „Reisen“ mit eigenem Aussehen, Übersicht Tag für Tag, Landkarte und eigenen Karten (Bordkarte, Reiseroute, Kofferanhänger)
+- Neu: 13 weitere Einladungskarten nach Motto mit Textvorschlägen. Weihnachten und Silvester sind jetzt getrennt, auch bei den Challenges
+- Neu: Einladung verschicken per WhatsApp, E-Mail, SMS, Telegram oder über das Teilen-Menü des Handys, mit Link und Nachricht
+- Neu: Drucken als A5 und A6 beidseitig, Tischzelt, Klappaufsteller, QR-Kärtchen und A3. Auf die Rückseite passt eine Anleitung, auf Wunsch mit WLAN-Code
+- Neu: Foto-Hinweis auf Karten und als Aushang: Hier wird fotografiert, bitte Rücksicht nehmen
+- Neu: Fotobuch-Paket für gängige Fotobuch-Anbieter
+- Neu: Hilfe mit Suche und komplettem Handbuch samt Sicherheitsregeln, auf Deutsch und Englisch
+- Die Gästeansicht öffnet sich in einem Fenster, daneben steht ein QR-Code zum Testen mit dem Handy
+- Hinweise für Feiern nur im WLAN: Gäste-WLAN, VLAN und die passende Firewallregel
+
 # 2.5.0
 
 - Neu: Einrichtungs-Assistent in sechs kurzen Schritten: Name, Zugang von unterwegs, Passkeys, Voreinstellungen, Rechtliches, Zusammenfassung. Jeder Schritt lässt sich überspringen und später nachholen

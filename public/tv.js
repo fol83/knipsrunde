@@ -1,5 +1,5 @@
 import { setLook } from './looks.js';
-import * as globe from '/karte/globus.js';
+import * as globe from '../../karte/globus.js';
 import { T } from './i18n.js';
 import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack } from './common.js';
 

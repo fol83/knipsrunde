@@ -72,6 +72,8 @@ async function withPhoto(src, ext, tmpBase, use) {
   } else pipe = sharp(src, { failOn: 'none', limitInputPixels: 250e6 }).rotate();
   try { return await use(pipe.flatten({ background: '#fff' })); } finally { if (tmp) await fsp.rm(tmp, { force: true }); }
 }
+/** Bild zum Drucken: JPEG in voller Größe, richtig gedreht, sRGB, mit Aufnahmedatum, ohne Standort und Gerätedaten */
+export const printPhoto = (src, ext, tmp, at) => withPhoto(src, ext, tmp, (p) => p.resize(6000, 6000, { fit: 'inside', withoutEnlargement: true }).withIccProfile('srgb').withExif({ IFD2: { DateTimeOriginal: at.replace('_', ' ').replaceAll('-', ':') } }).jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer());
 /** Bild für die Einladung: verkleinert und als JPEG */
 export const invitePhoto = (src, ext, out) => withPhoto(src, ext, out, (p) => p.resize(2000, 2000, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(out));
 

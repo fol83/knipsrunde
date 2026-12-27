@@ -4,7 +4,7 @@ import { $, api, avatar, btn, clock, fill, h, icon, plural, viewer } from './com
 import { setLook } from './looks.js';
 import { map } from './landkarte.js';
 import { days, fullDay, land, longDay, shortDay } from './tage.js';
-import * as globe from '/karte/globus.js';
+import * as globe from '../../karte/globus.js';
 
 const code = location.pathname.split('/')[2].toUpperCase(), root = `/api/e/${code}`, app = $('#app');
 const num = (n) => n.toLocaleString(locale);

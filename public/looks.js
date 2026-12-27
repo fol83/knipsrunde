@@ -13,3 +13,7 @@ export function dress(el, look, color) {
 }
 /** Stellt Farbe und Anlass für die ganze Seite ein */
 export const setLook = (ev) => dress(document.documentElement, ev.look, ev.color);
+
+const WALLS = { party: '#0d0a1c', festival: '#0d0a1c', retro: '#0d0a1c', winter: '#0c2a1b', halloween: '#1f0d1c', silvester: '#0a1230', zuckerfest: '#0a1a30' };
+/** Dunkler Hintergrund mancher Motive, sonst leer */
+export const wallOf = (look) => WALLS[look] || '';

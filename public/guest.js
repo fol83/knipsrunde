@@ -49,7 +49,7 @@ function join(ev, needsWord, known) {
     try { await api('POST', `${root}/join`, { name: name.value, word: word?.value, age: old ? old.checked : undefined }); await boot(); } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; (x.data?.word ? word : name).focus(); back.hidden = !x.data?.taken; }
   } }, h('div', { class: 'stack' }, h('h1', { lang: 'de' }, ev.name), h('p', {}, when(ev), ev.place && h('br'), ev.place), ev.welcome && h('p', { style: 'white-space:pre-line' }, ev.welcome)),
   h('div', { class: 'stack glass' }, word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
-    h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), legal())));
+    h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), legal())));
 }
 /** Der Gastgeber bestätigt, dass es wirklich diese Person ist */
 async function claim(name, word) {
@@ -76,7 +76,7 @@ function appLinks(ev, token) {
 onInstallChange(() => S && draw());
 // Kommt die App wieder nach vorn, wird kurz geprüft, ob das Gerät noch bekannt ist
 document.addEventListener('visibilitychange', async () => { if (document.hidden || !S || boot.busy) return; boot.busy = true; try { const r = await api('GET', root); if (!r.joined && !r.expired) await boot(); } catch { /* kein Netz */ } boot.busy = false; });
-async function load() { S = await api('GET', `${root}/state`); appLinks(S.event, S.link.split('/').pop()); serverClock.set(S.now); hearts = new Set(S.hearts); draw(); }
+async function load() { const first = !S?.event; S = await api('GET', `${root}/state`); if (first && S.event.trip) tab = 'reise'; appLinks(S.event, S.link.split('/').pop()); serverClock.set(S.now); hearts = new Set(S.hearts); draw(); }
 
 /* ---------- Zeichnen ---------- */
 let pending;
@@ -100,7 +100,7 @@ function draw() {
   drawQueue();
   const t = (id, ic, label, n) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => { tab = id; scrollTo(0, 0); draw(); } }, icon(ic), label, badge(n));
   $('.dock').classList.toggle('three', Boolean(ev.trip));
-  fill($('.dock'), h('div', { class: 'tabs glass' }, t('bilder', 'images', T`Bilder`), t('challenges', 'flag', T`Challenges`, openTasks().length), ev.trip && t('reise', 'globe', T`Reise`)), h('button', { type: 'button', class: 'shutter', 'aria-label': T`Foto oder Video aufnehmen`, disabled: !ev.uploads, onclick: () => shoot() }, icon('camera'), h('span', {}, T`Knipsen`)));
+  fill($('.dock'), h('div', { class: 'tabs glass' }, ev.trip && t('reise', 'globe', T`Reise`), t('bilder', 'images', T`Bilder`), t('challenges', 'flag', T`Challenges`, openTasks().length)), h('button', { type: 'button', class: 'shutter', 'aria-label': T`Foto oder Video aufnehmen`, disabled: !ev.uploads, onclick: () => shoot() }, icon('camera'), h('span', {}, T`Knipsen`)));
   fill($('main'), tab === 'bilder' ? pictures() : tab === 'reise' && ev.trip ? journal(S, { root, code, show, add: (day) => { task = null; wishDay = day; chosen = []; pickFrom('mediathek'); }, redraw: later }) : tasks());
 }
 function pictures() {
@@ -220,7 +220,7 @@ function menu() {
     canInstall() && btn(T`Auf den Home-Bildschirm`, attempt(install), { ic: 'plus', cls: 'box wide' }),
     h('div', { class: 'stack' }, S.media.some((m) => m.st === 'ready') && h('a', { class: 'btn', href: `/e/${code}/live` }, icon('play'), T`Slideshow ansehen`), (S.event.download ? S.media.length : mine().length) > 0 && btn(T`Bilder herunterladen`, () => { d.close(); download(); }, { ic: 'download' })),
     h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', `${root}/join`, { name: name.value }); await load(); toast(T`Name geändert`); }) }, h('label', { class: 'f' }, T`Dein Name`, name), btn(T`Namen ändern`, null, { type: 'submit' })),
-    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host);
+    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host, h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
 }
 
 /* ---------- Aufnehmen ---------- */
@@ -357,3 +357,5 @@ function put(url, blob, progress) { // XMLHttpRequest, weil fetch keinen Upload-
 }
 setInterval(() => { document.querySelectorAll('[data-ends]').forEach((el) => { const s = (el.dataset.ends - serverClock.now()) / 1e3; if (s <= 0) draw(); else el.textContent = clock(s); }); }, 500);
 boot();
+// In der Vorschau der Verwaltung öffnen sich Links zur Verwaltung im großen Fenster, nicht im kleinen
+if (window.parent !== window) addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="/admin"]'); if (a) { e.preventDefault(); window.parent.location.href = a.href; } }, true);

@@ -13,9 +13,9 @@ import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
 import { kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
-import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, tidy } from './archive.js';
+import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, slug, tidy, when } from './archive.js';
 import { bestOf, twin } from './aehnlich.js';
-import { backfill, enqueue, fileOf, hashFile, invitePhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, working } from './media.js';
+import { backfill, enqueue, fileOf, hashFile, invitePhoto, printPhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, working } from './media.js';
 import { LEVELS, check, held, setFlag } from './filter.js';
 import { renderFilm } from './film.js';
 import { enqueuePrint, printBuffer, printed, printerConfig, printerHint, printList, savePrinter, setOnPrint, work } from './druck.js';
@@ -72,7 +72,7 @@ app.use((req, _res, next) => {
 app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors ${req.ha ? "'self'" : "'none'"}; base-uri 'none'; form-action 'self'`,
+    'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors ${req.ha || /^\/e\/[^/]+\/?$/.test(req.path) ? "'self'" : "'none'"}; base-uri 'none'; form-action 'self'`,
   });
   if (SECURE && req.get('host') === SECURE.host) res.set('Strict-Transport-Security', 'max-age=15552000');
   // Schreibzugriffe nur von der eigenen Seite
@@ -938,7 +938,7 @@ function readEvent(b, old) {
   if (b.invite && typeof b.invite === 'object') {
     const i = b.invite, t = (x, n) => (typeof x === 'string' ? str(x, n) : null);
     v.invite = JSON.stringify({
-      layout: str(i.layout, 20), format: i.format === 'handy' ? 'handy' : 'karte', title: t(i.title, 80), text: t(i.text, 200),
+      layout: str(i.layout, 20), motif: LOOKS.includes(i.motif) ? i.motif : null, back: i.back === 'gleich' ? 'gleich' : 'so', wifi: str(i.wifi, 32), wifiPw: str(i.wifiPw, 63), hint: i.hint === undefined ? undefined : i.hint !== false, hintText: t(i.hintText, 260), format: i.format === 'handy' ? 'handy' : 'karte', title: t(i.title, 80), text: t(i.text, 200),
       when: i.when !== false, place: i.place !== false, word: i.word !== false, link: i.link !== false,
       photos: (Array.isArray(i.photos) ? i.photos : []).slice(0, 6).filter((p) => /^[\w-]{8,40}$/.test(p?.id)).map((p) => ({ id: p.id, x: clamp(p.x, 0, 1, 0.5), y: clamp(p.y, 0, 1, 0.5), z: clamp(p.z, 1, 4, 1) })),
     });
@@ -998,7 +998,7 @@ app.get('/api/admin/events/:eid', async (req, res) => {
   const { ev } = req, join = `${base(req)}/e/${ev.code}`;
   const host = new URL(join).hostname;
   res.json({
-    now: Date.now(), boss: isBoss(req), event: adminEvent(ev), join, tv: `${base(req)}/tv`, tvDirect: `${base(req)}/tv/${ev.tv}`, qr: await qr(join),
+    now: Date.now(), boss: isBoss(req), event: adminEvent(ev), join, trip: trip(ev), tv: `${base(req)}/tv`, tvDirect: `${base(req)}/tv/${ev.tv}`, qr: await qr(join),
     lanOnly: /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(host) || !host.includes('.'),
     media: all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken DESC`, ev.id).map(adminView), used: used(ev.id), challenges: challenges(ev, true), ranking: ranking(ev.id), claims: openClaims(ev.id),
   });
@@ -1126,6 +1126,38 @@ app.get('/api/admin/events/:eid/zip', (req, res) => {
   const ok = req.query.sel ? picked(req) : () => true;
   zip(res, req.ev, all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken`, req.ev.id).filter(ok), 'orig');
 });
+/* Fotobuch-Paket: ausgewählte Fotos als JPEG in voller Größe, durchnummeriert, mit Aufnahmedatum und ohne Standort. Das nehmen alle Anbieter. */
+app.get('/api/admin/events/:eid/fotobuch', async (req, res) => {
+  const { ev } = req, ok = picked(req), list = all(`${MEDIA} WHERE m.event_id = ? AND m.type = 'photo' AND m.status = 'ready' ORDER BY m.taken`, ev.id).filter(ok), t = trip(ev), en = req.acceptsLanguages('de', 'en') === 'en', name = `${prefix(ev)}_${en ? 'photo-book' : 'Fotobuch'}`;
+  if (!list.length) throw new Err(400, 'Wähle zuerst Fotos aus.');
+  res.attachment(`${name}.zip`);
+  const z = new ZipArchive({ store: true, forceZip64: true }); let gone = false; res.on('close', () => { gone = true; z.abort(); });
+  z.on('error', (e) => { console.error('Fotobuch:', e.message); res.destroy(); }); z.pipe(res);
+  const add = (data, file, date) => new Promise((done) => { z.once('entry', done); z.append(data, { name: `${name}/${file}`, date }); });
+  const rows = []; let n = 0;
+  for (const m of list) {
+    if (gone) return;
+    const day = dayOf(m.taken), nr = String(++n).padStart(3, '0'), town = m.town || t?.places.find((p) => p.day === day)?.name || '';
+    const file = `${nr}_${when(m.taken).slice(0, 16)}${town && t ? `_${slug(town, 30)}` : ''}.jpg`;
+    const data = await printPhoto(fileOf(m, 'orig'), m.ext, path.join(TMP, `buch-${token()}`), when(m.taken)).catch((e) => { console.error('Fotobuch, Bild übersprungen:', e.message); return null; });
+    if (!data) { n--; continue; }
+    await add(data, `${en ? 'Photos' : 'Fotos'}/${file}`, new Date(m.taken)); rows.push({ nr, day, town, name: m.name, cap: m.caption });
+  }
+  if (!gone) { await add(bookText(ev, rows, t, en), en ? 'Texts.txt' : 'Texte.txt', new Date()); z.finalize(); }
+});
+/** Bildunterschriften, Orte und Notizen zum Hineinkopieren */
+function bookText(ev, rows, t, en) {
+  const f = new Intl.DateTimeFormat(en ? 'en' : 'de', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), long = (d) => f.format(Date.parse(`${d}T12:00:00Z`)), out = [ev.name, [ev.place, `${long(dayOf(ev.starts))}${dayOf(ev.starts) === dayOf(ev.ends) ? '' : ` – ${long(dayOf(ev.ends))}`}`].filter(Boolean).join(', '), ''];
+  const seen = new Set([...rows.map((r) => r.day), ...(t?.notes || []).map((x) => x.day)]);
+  for (const d of [...seen].sort()) {
+    const mine = rows.filter((r) => r.day === d), towns = [...new Set([...mine.map((r) => r.town), t?.places.find((p) => p.day === d)?.name].filter(Boolean))];
+    out.push('', long(d) + (t && towns.length ? ` (${towns.join(', ')})` : ''));
+    for (const x of (t?.notes || []).filter((o) => o.day === d)) out.push(`  „${x.text}“ (${x.name})`);
+    for (const r of mine) if (r.cap) out.push(`  ${en ? 'Photo' : 'Foto'} ${r.nr}: ${r.cap} (${r.name})`);
+  }
+  out.push('', `${en ? 'Taken by' : 'Fotografiert von'}: ${[...new Set(rows.map((r) => r.name))].join(', ')}`);
+  return `\ufeff${out.join('\r\n')}\r\n`;
+}
 /* Bilder auf der Einladung: eigene Datei oder Kopie aus der Galerie */
 const karte = (ev, id) => path.join(internDir(ev.id), `karte-${id}.jpg`);
 app.post('/api/admin/events/:eid/karte', express.raw({ type: () => true, limit: '60mb' }), async (req, res) => {
@@ -1147,6 +1179,11 @@ app.post('/api/admin/events/:eid/karte', express.raw({ type: () => true, limit: 
   res.json({ id });
 });
 const karteOf = (req) => { if (!/^[\w-]{8,40}$/.test(req.params.pid)) throw new Err(404, 'Nicht gefunden'); return karte(req.ev, req.params.pid); };
+/** QR-Code, mit dem Handys einem WLAN beitreten. Für die Rückseite der Karte. */
+app.get('/api/admin/events/:eid/wlan', async (req, res) => {
+  const i = JSON.parse(req.ev.invite || '{}'), esc = (t) => t.replace(/([\\;,:"])/g, '\\$1');
+  res.set('Cache-Control', 'no-store').json({ qr: i.wifi ? await qr(i.wifiPw ? `WIFI:T:WPA;S:${esc(i.wifi)};P:${esc(i.wifiPw)};;` : `WIFI:T:nopass;S:${esc(i.wifi)};;`) : null });
+});
 app.get('/api/admin/events/:eid/karte/:pid', (req, res) => sendFile(res, karteOf(req), 'private, max-age=86400'));
 app.delete('/api/admin/events/:eid/karte/:pid', async (req, res) => { await fsp.rm(karteOf(req), { force: true }); res.json({ ok: true }); });
 
@@ -1400,6 +1437,7 @@ app.get('/api/rechtliches', (_req, res) => res.set('Cache-Control', 'no-store').
 app.get(['/impressum', '/datenschutz'], page('rechtliches.html'));
 app.get('/ueber', page('ueber.html'));
 app.get('/handytest', page('handytest.html'));
+app.get('/hilfe', page('hilfe.html'));
 app.get('/', page('index.html'));
 app.get('/e/:code', (req, res, next) => {
   const c = req.params.code.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = String(req.query.g || '');
