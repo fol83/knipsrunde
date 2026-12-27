@@ -14,6 +14,7 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche und zum 
   - [Gästeliste](#gaesteliste)
   - [Einstellungen der Veranstaltung](#einstellungen)
 - **Bilder und Programm**
+  - [Bilder ansehen und freigeben](#bilder-freigeben)
   - [Filter für anstößige Bilder](#bilderfilter)
   - [Doppelte und unscharfe Bilder](#doppelte)
   - [Altersfreigabe](#altersfreigabe)
@@ -40,6 +41,9 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche und zum 
   - [Aktualisieren](#update)
   - [Wenn etwas hakt](#probleme)
 - **Für Gäste**
+  - [Mitmachen](#gast-start)
+  - [Deine Bilder](#gast-bilder)
+  - [Später wiederkommen](#gast-wieder)
 
 ## Loslegen
 
@@ -159,7 +163,8 @@ Sie zeigt, wer wie viele Bilder und Punkte hat. Die meisten Bilder bringen die K
 
 ## Bilder und Programm
 
-## [bilder-freigeben] Bilder ansehen und freigeben
+<a name="bilder-freigeben"></a>
+### Bilder ansehen und freigeben
 In der Galerie filterst du nach Auffällig, Unscharf, Freigeben, Favoriten, Ab 18 und Ausgeblendet. In der Großansicht kannst du ein Bild freigeben, ausblenden, löschen, drucken oder auf den Fernseher schicken.
 
 Mit „Bilder erst freigeben“ in den Einstellungen sieht niemand ein neues Bild, bevor du zustimmst.
@@ -429,17 +434,20 @@ Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren�
 
 ## Für Gäste
 
-## [gast-start] Mitmachen
+<a name="gast-start"></a>
+### Mitmachen
 1. Scanne den QR-Code auf der Einladung oder öffne den Link.
 2. Trage deinen Namen ein, wenn nötig auch das Codewort.
 3. Knipse direkt in der App oder wähle Bilder aus deiner Mediathek.
 
 **Seite öffnet sich nicht?** Frage nach dem WLAN der Feier und schalte mobile Daten kurz aus.
 
-## [gast-bilder] Deine Bilder
+<a name="gast-bilder"></a>
+### Deine Bilder
 Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle Gäste sehen deine Bilder, wenn sie freigegeben sind, auch auf dem Fernseher. Eigene Bilder kannst du in der Großansicht jederzeit löschen. Steht dort „Wartet auf Freigabe“, sieht es noch ein Mensch an.
 
 Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gastgeber oder einen Admin, es zu löschen.
 
-## [gast-wieder] Später wiederkommen
+<a name="gast-wieder"></a>
+### Später wiederkommen
 Auf demselben Handy genügt der Link. Lege die Seite über das Menü auf den Home-Bildschirm, dann bleibst du auch angemeldet, wenn du deine Browserdaten löschst. Für ein anderes Gerät gibt es im Menü deinen persönlichen Link. Gib ihn nicht weiter.
