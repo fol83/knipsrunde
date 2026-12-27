@@ -372,5 +372,16 @@
  "Veranstaltung verwalten": "Gestisci l’evento",
  "Admin": "Admin",
  "Hilfe": "Aiuto",
- "Bitte fotografiere nur, wer einverstanden ist.": "Per favore, fotografa solo chi è d’accordo."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Per favore, fotografa solo chi è d’accordo.",
+ "Jetzt knipsen: {0}": "Scatta ora: {0}",
+ "{0} und {1} extra": "{0} e {1} extra",
+ "Nur jetzt: {0}": "Solo adesso: {0}",
+ "Überraschung": "Sorpresa",
+ "Um {0} Uhr geht es los: {1}": "Si parte alle {0}: {1}",
+ "{0}, noch ": "{0}, ancora ",
+ "Das kommt noch": "In arrivo",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "All’ora prevista parte un conto alla rovescia. Chi scatta in tempo riceve i punti extra.",
+ "{0} Minuten": "{0} minuti",
+ "Gleich: {0}": "Tra poco: {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Quest’ora è già passata."
 }

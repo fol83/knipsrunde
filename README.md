@@ -181,7 +181,7 @@ Unter „Reisen“, getrennt von den Veranstaltungen, trägst du ersten und letz
 
 ## Fotobuch
 
-Unter „Bilder“, „Fotobuch“ stellt die App die besten Fotos als Paket für gängige Fotobuch-Anbieter zusammen: JPEG in voller Größe, nummeriert, mit Aufnahmedatum und ohne Standort, dazu die Texte. Hochladen und bestellen musst du dort selbst.
+Unter „Bilder“, „Fotobuch“ wählst du eure besten Bilder aus, siehst einen Entwurf in acht Formaten und sicherst ihn als PDF. Dazu gibt es die Fotos in voller Größe als Paket, nummeriert und ohne Standort. Wo du drucken lässt, entscheidest du.
 
 ## Aussehen nach Anlass
 

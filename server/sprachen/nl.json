@@ -372,5 +372,16 @@
  "Veranstaltung verwalten": "Evenement beheren",
  "Admin": "Admin",
  "Hilfe": "Help",
- "Bitte fotografiere nur, wer einverstanden ist.": "Fotografeer alleen mensen die dat goed vinden."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Fotografeer alleen mensen die dat goed vinden.",
+ "Jetzt knipsen: {0}": "Nu foto’s maken: {0}",
+ "{0} und {1} extra": "{0} en {1} extra",
+ "Nur jetzt: {0}": "Alleen nu: {0}",
+ "Überraschung": "Verrassing",
+ "Um {0} Uhr geht es los: {1}": "Begint om {0}: {1}",
+ "{0}, noch ": "{0}, nog ",
+ "Das kommt noch": "Dit komt nog",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "Op het tijdstip start een aftelklok. Wie op tijd een foto maakt, krijgt de extra punten.",
+ "{0} Minuten": "{0} minuten",
+ "Gleich: {0}": "Zo meteen: {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Dit tijdstip is al voorbij."
 }

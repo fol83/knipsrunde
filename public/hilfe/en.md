@@ -138,6 +138,16 @@ Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote c
 ## [challenges] Challenges
 Small photo tasks with points, for example “Selfie with the host”. Use a template or write your own. Drafts are only visible to admins. As a flash challenge, a task runs against the clock and appears large on the TV.
 
+**At a set time:** When editing, switch on “At a set time”, for example 10 pm “Photos of the buffet” or midnight “Congratulate the birthday person”.
+
+- **Start:** The task begins by itself. Guests see the countdown in the app and it appears large on the TV. The app announces it ten minutes ahead, the TV five minutes ahead.
+- **Extra points:** Added for everyone who snaps during the countdown. What counts is when the picture is shared.
+- **Stays open afterwards:** After the countdown it still earns the normal points. Otherwise the task ends.
+- **Secret until then:** Before that, guests only see “Surprise” and the time.
+- **Ideas with a time:** Suggestions to match the occasion, with times you can adjust.
+
+If you move a planned event, the schedule moves with it. The app does not send notifications to locked phones. A TV or a short announcement helps everyone notice.
+
 ## [fotobox] Photo booth
 A tablet becomes a photo booth with a countdown. Scan the QR code under “Photo booth” with the tablet, or open `/box` there and enter code and PIN. Leaving requires the PIN.
 
@@ -154,14 +164,24 @@ The film joins photos and videos in the right order. You choose the time per pic
 “Download photos” gives you everything as a ZIP or just a selection.
 
 ## [fotobuch] Order a printed photo book
-Under “Pictures”, “Photo book”, Knipsrunde puts together a package of your best pictures that any provider accepts.
+Under “Pictures”, “Photo book” you choose your best pictures, see a draft and save it as a PDF. Where you print it is up to you.
 
-1. **Choose the size.** Favourites and pictures with hearts are chosen, spread well over time. Duplicate, blurry and held-back ones stay out. You can add or remove any picture.
-2. **Download the package.** You get a ZIP file with full-size JPEG photos, numbered in order, and a text file with captions, for trips also with places and notes.
-3. **Design it with the provider.** Unpack the ZIP, choose a photo book there and upload the “Photos” folder. The provider’s assistant places the pictures on the pages.
+1. **Choose pictures.** Favourites and pictures with hearts are suggested, spread well over time. Duplicates, blurry and held-back ones are left out. The selection is right below, tap a picture to add or remove it.
+2. **View the draft.** Choose title, format and how many pictures go on a page. You can leaf through the whole book. “Draft as PDF” saves it for sharing ideas, as a guide, or for printing at home and at a copy shop.
+3. **Get the pictures for printing.** You get a ZIP file with full-size JPEG photos, numbered in order, and a text file with captions, for trips also places and notes.
+4. **Have it printed.** Unpack the ZIP, create a book in the same format with a provider and upload the “Photos” folder. Sort by file name and the order is right.
 
+| Format | Size in cm |
+|---|---|
+| Square | 15 × 15, 21 × 21, 30 × 30 |
+| Landscape | 19 × 15, 28 × 21, 38 × 29 |
+| Portrait | 21 × 28, 28 × 36 |
 
-**Why no “order directly” button?** We did not find an openly available interface from the providers for this. This way you also stay in control of which pictures leave your server.
+**Compare before ordering:** format, maximum pages, paper, binding, delivery time and the price including shipping. Sizes differ by a few millimetres between providers.
+
+**Finished PDF pages:** Some providers accept them. Check their requirements for size and page count first. Under “For the print shop” you can add 3 mm of bleed. Many want the cover as a separate file. Pictures in the PDF are at 200 dots per inch, which is enough for viewing and simple prints. For the best quality use the picture package.
+
+**Why no “order now” button?** That keeps the choice yours, and you decide which pictures leave your server.
 
 **Order safely:**
 

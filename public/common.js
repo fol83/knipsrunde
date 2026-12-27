@@ -41,6 +41,7 @@ const ICONS = {
   download: 'M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 19.500h14', edit: 'M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3',
   hide: 'M4 4l16 16M9.900 5.700A9.600 9.600 0 0 1 12 5.500c6 0 9 6.500 9 6.500a14 14 0 0 1-2.700 3.500M6.200 7.600A14 14 0 0 0 3 12s3 6.500 9 6.500a9 9 0 0 0 4-.9M10 10a2.800 2.800 0 0 0 4 4',
   show: 'M3 12s3-6.500 9-6.500S21 12 21 12s-3 6.500-9 6.500S3 12 3 12Zm9 2.800a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600Z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.500V12l3 2',
   flag: 'M6 21V4M6 5h12l-2.500 4L18 13H6', bolt: 'M13 3 5 14h6l-1 7 8-11h-6Z', more: 'M5 11.2v1.6M12 11.2v1.6M19 11.2v1.6M4.200 12h1.600M11.200 12h1.600M18.200 12h1.600',
   tv: 'M3.500 5h17v11.500h-17ZM8 20h8', play: 'M8 5v14l11-7Z', pause: 'M8 5v14M16 5v14', prev: 'M18 5v14L8 12ZM6 5v14', skip: 'M6 5v14l10-7ZM18 5v14',
   check: 'm5 12.500 4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', trophy: 'M8 4h8v6a4 4 0 0 1-8 0ZM8 5.500H4.500c0 3 1.500 4.500 3.700 4.700M16 5.500h3.500c0 3-1.500 4.500-3.700 4.700M12 14v4M8.500 20h7',
@@ -102,7 +103,7 @@ const fmt = (o) => { const f = new Intl.DateTimeFormat(locale, o); return (at) =
 export const day = fmt({ weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 export const time = fmt({ hour: '2-digit', minute: '2-digit' });
 export const dayTime = fmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-export const clock = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const clock = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), p = (n) => String(n).padStart(2, '0'); return m >= 60 ? `${Math.floor(m / 60)}:${p(m % 60)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };
 const rules = new Intl.PluralRules(lang);
 export const plural = (n, one, many) => { const k = rules.select(n); return `${n.toLocaleString(locale)} ${k === 'one' ? one : k === 'few' ? many : manyForm(many)}`; };
 /** Ähnliche Fotos zu Stapeln zusammenfassen, das beste liegt oben: [[Bild, ähnliche …], …] */
@@ -139,6 +140,8 @@ export function live(url, handlers, again) {
   open();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && es.readyState === 2) { clearTimeout(retry); open(); } });
 }
+/** Wo steht eine Challenge gerade? planned: kommt noch, timed: Countdown läuft, open: ohne Zeitdruck, dazu draft und closed */
+export const taskPhase = (c) => { const now = serverClock.now(); return ['draft', 'closed'].includes(c.state) ? c.state : c.starts > now ? 'planned' : c.ends > now ? 'timed' : c.ends && !c.after ? 'closed' : 'open'; };
 export const serverClock = { off: 0, set(now) { this.off = now - Date.now(); }, now() { return Date.now() + this.off; } };
 
 /** Vollbild-Ansicht mit Wischen. `foot(m)` liefert die Leiste unter dem Bild. */

@@ -392,7 +392,7 @@ const adminEvent = (ev) => ({
 });
 const MEDIA = `SELECT m.*, g.name, (SELECT trip FROM events WHERE id = m.event_id) trip, (SELECT COUNT(*) FROM hearts h WHERE h.media_id = m.id) hearts FROM media m JOIN guests g ON g.id = m.guest_id`;
 const view = (m) => ({
-  id: m.id, s: sign(m.id), g: m.guest_id, name: m.name, type: m.type, w: m.w, h: m.h, dur: m.dur, cap: m.caption, ch: m.challenge_id,
+  id: m.id, s: sign(m.id), g: m.guest_id, name: m.name, type: m.type, w: m.w, h: m.h, dur: m.dur, cap: m.caption, ch: m.challenge_id, bo: m.bonus,
   at: m.taken, created: m.created, hearts: m.hearts, fav: Boolean(m.fav), st: m.status, ok: Boolean(m.approved), hid: Boolean(m.hidden), size: m.size, adult: Boolean(m.adult),
   grp: m.grp && m.grp !== '-' ? m.grp : null, blur: m.blur ?? 1, soft: m.flag === 5 && !m.approved,
   // Aufnahmeorte erfahren die Gäste nur bei einer Reise
@@ -407,9 +407,12 @@ const seenBy = (m, g) => visible(m) || (open18(m) && g?.age >= 18);
 const grownUp = (id) => get('SELECT age FROM guests WHERE id = ?', id)?.age >= 18;
 const PUBLIC = "m.event_id = ? AND m.status = 'ready' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 0";
 const PUBLIC18 = PUBLIC.replace(' AND m.adult = 0', '');
-const chView = (c) => ({ id: c.id, title: c.title, info: c.info, points: c.points, state: c.ends && c.state === 'active' && c.ends < Date.now() ? 'closed' : c.state, ends: c.ends, sort: c.sort });
+const chState = (c, now = Date.now()) => (c.state !== 'active' ? c.state : c.starts > now ? 'planned' : c.ends && c.ends < now && !c.after ? 'closed' : 'active');
+const chView = (c) => ({ id: c.id, title: c.title, info: c.info, points: c.points, bonus: c.bonus, state: chState(c), starts: c.starts, mins: c.mins, ends: c.ends, after: Boolean(c.after), secret: Boolean(c.secret), sort: c.sort });
+/** Überraschungen verraten Gästen und Fernseher vorher nur die Uhrzeit */
+const veil = (c) => (c.secret && c.state === 'planned' ? { ...c, title: '', info: '' } : c);
 const challenges = (ev, forAdmin) => all('SELECT * FROM challenges WHERE event_id = ? ORDER BY sort, id', ev.id).map(chView)
-  .filter((c) => forAdmin || (c.state !== 'draft' && phase(ev) !== 'geplant'));
+  .filter((c) => forAdmin || (c.state !== 'draft' && phase(ev) !== 'geplant')).map((c) => (forAdmin ? c : veil(c)));
 /** Gehört dieser Gast zu einem Admin der Veranstaltung? Wer den Zugang verliert, verliert auch das Kennzeichen. */
 const ADM = '(COALESCE(g.admin, -1) = 0 OR EXISTS (SELECT 1 FROM event_admins x WHERE x.event_id = g.event_id AND x.admin_id = g.admin))';
 /** Ein Admin, der im selben Browser als Gast mitmacht, wird als Admin gekennzeichnet */
@@ -420,7 +423,7 @@ function markAdmin(req, id) {
 }
 function ranking(evId) {
   return all(`SELECT g.id, g.name, ${ADM} adm,
-    COALESCE((SELECT SUM(points) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
+    COALESCE((SELECT SUM(c.points + (SELECT MAX(m.bonus) FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
     (SELECT COUNT(*) FROM hearts h JOIN media m ON m.id = h.media_id WHERE m.guest_id = g.id AND h.guest_id != g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) hearts,
     (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media
     FROM guests g WHERE g.event_id = ? AND g.id != ?`, evId, boxOf(evById(evId))?.guest ?? 0).map((r) => ({ ...r, points: r.ch + r.hearts })).sort((a, b) => b.points - a.points || b.media - a.media || a.id - b.id);
@@ -466,14 +469,14 @@ function keepTidy(id) { if (id) untidy.add(id); if (working() || films.size) ret
 setOnIdle(() => keepTidy());
 // Dasselbe Bild noch einmal, nur anders verpackt: das zweite verschwindet, wer es geschickt hat, erfährt es
 setOnTwin(async (m, same) => {
-  adopt(same, m.guest_id, m.challenge_id);
+  adopt(same, m.guest_id, m.challenge_id, m.bonus);
   await dropMedia(m);
   send(m.event_id, 'doppelt', {}, (c) => c.role === 'guest' && c.guest === m.guest_id);
 });
 /** Wer ein eigenes Bild für eine Challenge noch einmal schickt, bekommt sie für das vorhandene angerechnet */
-function adopt(m, guestId, ch) {
+function adopt(m, guestId, ch, bonus = 0) {
   if (!ch || m.guest_id !== guestId || m.challenge_id) return;
-  run('UPDATE media SET challenge_id = ? WHERE id = ?', ch, m.id); pushMedia(m.id); pushRanking(m.event_id);
+  run('UPDATE media SET challenge_id = ?, bonus = ? WHERE id = ?', ch, bonus, m.id); pushMedia(m.id); pushRanking(m.event_id);
 }
 
 async function dropMedia(m) {
@@ -595,10 +598,12 @@ const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && Number.isFinite(Date.p
 /** Belegter Platz einer Veranstaltung: Originale und laufende Uploads */
 const used = (id) => get('SELECT (SELECT COALESCE(SUM(size), 0) FROM media WHERE event_id = ?1) + (SELECT COALESCE(SUM(size), 0) FROM uploads WHERE event_id = ?1) n', id).n;
 function chosen(req) {
-  if (!req.body?.challenge) return { ch: null, late: false };
+  if (!req.body?.challenge) return { ch: null, late: false, bonus: 0 };
   const c = get('SELECT * FROM challenges WHERE id = ? AND event_id = ?', Number(req.body.challenge), req.ev.id);
-  const ok = c && c.state === 'active' && phase(req.ev) !== 'geplant' && (!c.ends || c.ends + 60e3 > Date.now());
-  return { ch: ok ? c.id : null, late: !ok };
+  // Eine Minute Nachlauf für alle, die im letzten Moment auf „teilen“ tippen
+  const now = Date.now(), timed = Boolean(c?.ends) && c.ends + 60e3 > now;
+  const ok = c && c.state === 'active' && phase(req.ev) !== 'geplant' && !(c.starts > now) && (!c.ends || timed || c.after);
+  return { ch: ok ? c.id : null, late: !ok, bonus: ok && timed ? c.bonus : 0 };
 }
 app.post('/api/e/:code/upload', event, guest, async (req, res) => {
   if (!uploadsOpen(req.ev)) throw new Err(403, 'Hochladen ist für diese Veranstaltung gerade nicht möglich.');
@@ -614,9 +619,9 @@ app.post('/api/e/:code/upload', event, guest, async (req, res) => {
   if (ev.quota_gb && used(ev.id) + size > ev.quota_gb * 1024 ** 3) throw new Err(507, 'Das Speicherlimit dieser Veranstaltung ist erreicht. Sag bitte dem Gastgeber Bescheid.');
   if (ev.guest_max && boxOf(ev)?.guest !== req.guest.id && get('SELECT (SELECT COUNT(*) FROM media WHERE guest_id = ?1) + (SELECT COUNT(*) FROM uploads WHERE guest_id = ?1) n', req.guest.id).n >= ev.guest_max) throw new Err(429, 'Du hast schon so viele Bilder geteilt, wie der Gastgeber erlaubt.');
   if (get('SELECT COUNT(*) n FROM uploads WHERE guest_id = ?', req.guest.id).n >= 300) throw new Err(429, 'Zu viele offene Uploads.');
-  const { ch, late } = chosen(req);
+  const { ch, late, bonus } = chosen(req);
   const id = token();
-  run('INSERT INTO uploads (id, event_id, guest_id, challenge_id, caption, size, taken, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, req.ev.id, req.guest.id, ch, str(req.body.caption, 140), size,
+  run('INSERT INTO uploads (id, event_id, guest_id, challenge_id, bonus, caption, size, taken, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, req.ev.id, req.guest.id, ch, bonus, str(req.body.caption, 140), size,
     clamp(req.body.taken, 0, Date.now(), Date.now()), Date.now());
   await fsp.writeFile(upFile(id), '');
   res.json({ id, chunk: CHUNK, late });
@@ -627,14 +632,14 @@ const upload = (req, _res, next) => {
 };
 // Bildtext und Challenge stehen erst fest, wenn der Gast „teilen“ tippt. Bis dahin lädt das Handy schon einmal vor.
 app.patch('/api/e/:code/upload/:id', event, guest, upload, (req, res) => {
-  const { ch, late } = chosen(req);
-  run('UPDATE uploads SET caption = ?, challenge_id = ?, day = ? WHERE id = ?', str(req.body?.caption, 140), ch, isDay(req.body?.day) ? req.body.day : null, req.up.id);
+  const { ch, late, bonus } = chosen(req);
+  run('UPDATE uploads SET caption = ?, challenge_id = ?, bonus = ?, day = ? WHERE id = ?', str(req.body?.caption, 140), ch, bonus, isDay(req.body?.day) ? req.body.day : null, req.up.id);
   res.json({ late });
 });
 app.post('/api/e/:code/media/:id/challenge', event, guest, (req, res) => {
-  const m = get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id), { ch, late } = chosen(req);
+  const m = get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.id, req.guest.id), { ch, late, bonus } = chosen(req);
   if (!m) throw new Err(404, 'Das Bild gibt es nicht mehr.');
-  adopt(m, req.guest.id, ch);
+  adopt(m, req.guest.id, ch, bonus);
   res.json({ late });
 });
 app.get('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => res.json({ offset: await sizeOf(upFile(req.up.id)) }));
@@ -661,7 +666,7 @@ app.put('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => {
     if (same) {
       run('DELETE FROM uploads WHERE id = ?', up.id);
       await fsp.rm(f, { force: true });
-      adopt(same, up.guest_id, up.challenge_id);
+      adopt(same, up.guest_id, up.challenge_id, up.bonus);
       return res.json({ offset, done: true, dup: true, id: same.guest_id === up.guest_id ? same.id : null });
     }
     // Ab hier ohne Unterbrechung, damit kein Umbenennen dazwischenkommt
@@ -672,8 +677,8 @@ app.put('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => {
     fs.renameSync(f, fileOf(m, 'orig'));
     db.exec('BEGIN');
     try {
-      run(`INSERT INTO media (id, event_id, guest_id, challenge_id, type, ext, size, caption, approved, taken, created, file, dated, hash) VALUES (?, ?, ?, (SELECT id FROM challenges WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        m.id, up.event_id, up.guest_id, up.challenge_id, kind.type, kind.ext, up.size, up.caption, ev.moderation ? 0 : 1, taken, Date.now(), m.file, hash);
+      run(`INSERT INTO media (id, event_id, guest_id, challenge_id, bonus, type, ext, size, caption, approved, taken, created, file, dated, hash) VALUES (?, ?, ?, (SELECT id FROM challenges WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        m.id, up.event_id, up.guest_id, up.challenge_id, up.bonus, kind.type, kind.ext, up.size, up.caption, ev.moderation ? 0 : 1, taken, Date.now(), m.file, hash);
       run('DELETE FROM uploads WHERE id = ?', up.id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -1004,7 +1009,10 @@ app.get('/api/admin/events/:eid', async (req, res) => {
   });
 });
 app.patch('/api/admin/events/:eid', (req, res) => {
-  patch('events', req.ev.id, readEvent({ ...req.body, boss: isBoss(req) }, req.ev), COLS);
+  const v = readEvent({ ...req.body, boss: isBoss(req) }, req.ev), by = (v.starts ?? req.ev.starts) - req.ev.starts;
+  patch('events', req.ev.id, v, COLS);
+  // Wird eine geplante Feier verschoben, wandert ihr Zeitplan mit
+  if (by && phase(req.ev) === 'geplant') run('UPDATE challenges SET starts = starts + ?1, ends = ends + ?1 WHERE event_id = ?2 AND starts IS NOT NULL', by, req.ev.id);
   keepTidy(req.ev.id);
   pushEvent(req.ev.id); pushChallenges(req.ev.id);
   res.json({ event: adminEvent(evById(req.ev.id)) });
@@ -1187,10 +1195,25 @@ app.get('/api/admin/events/:eid/wlan', async (req, res) => {
 app.get('/api/admin/events/:eid/karte/:pid', (req, res) => sendFile(res, karteOf(req), 'private, max-age=86400'));
 app.delete('/api/admin/events/:eid/karte/:pid', async (req, res) => { await fsp.rm(karteOf(req), { force: true }); res.json({ ok: true }); });
 
+const PLAN = ['starts', 'mins', 'ends', 'bonus', 'after', 'secret'];
+/** Zeitplan einer Challenge: Uhrzeit, Dauer, Extrapunkte. Ohne Uhrzeit läuft sie wie bisher. */
+function plan(b, c) {
+  const v = {};
+  if ('bonus' in b) v.bonus = Math.round(clamp(b.bonus, 0, 100, 0));
+  if (!('starts' in b)) return v;
+  if (!b.starts) return c.starts ? { ...v, starts: null, ends: null, after: 0, secret: 0 } : v;
+  v.starts = Math.round(Number(b.starts)); v.mins = Math.round(clamp(b.mins, 1, 720, 15)); v.ends = v.starts + v.mins * 60e3;
+  if (!Number.isFinite(v.starts)) throw new Err(400, 'Diese Uhrzeit ist schon vorbei.');
+  if (v.ends <= Date.now() && (v.starts !== c.starts || v.mins !== c.mins)) throw new Err(400, 'Diese Uhrzeit ist schon vorbei.');
+  v.after = Number(Boolean(b.after)); v.secret = Number(Boolean(b.secret));
+  return v;
+}
 function addChallenge(evId, c, sort) {
   const title = str(c?.title, 80);
   if (!title) throw new Err(400, 'Der Titel fehlt.');
-  run('INSERT INTO challenges (event_id, title, info, points, state, sort) VALUES (?, ?, ?, ?, ?, ?)', evId, title, str(c.info, 300), Math.round(clamp(c.points, 1, 100, 10)), c.state === 'draft' ? 'draft' : 'active', sort);
+  const v = plan(c, {});
+  const r = run('INSERT INTO challenges (event_id, title, info, points, state, sort) VALUES (?, ?, ?, ?, ?, ?)', evId, title, str(c.info, 300), Math.round(clamp(c.points, 1, 100, 10)), c.state === 'draft' ? 'draft' : 'active', sort);
+  patch('challenges', Number(r.lastInsertRowid), v, PLAN);
 }
 app.post('/api/admin/events/:eid/challenges', (req, res) => {
   const list = Array.isArray(req.body?.list) ? req.body.list.slice(0, 60) : [req.body];
@@ -1205,9 +1228,10 @@ app.patch('/api/admin/events/:eid/challenges/:cid', (req, res) => {
   if ('title' in b) { v.title = str(b.title, 80); if (!v.title) throw new Err(400, 'Der Titel fehlt.'); }
   if ('info' in b) v.info = str(b.info, 300);
   if ('points' in b) v.points = Math.round(clamp(b.points, 1, 100, c.points));
-  if (['draft', 'active', 'closed'].includes(b.state)) { v.state = b.state; v.ends = null; }
-  if (b.blitz) { v.state = 'active'; v.ends = Date.now() + clamp(b.blitz, 1, 120, 5) * 60e3; }
-  patch('challenges', c.id, v, ['title', 'info', 'points', 'state', 'ends']);
+  if (['draft', 'active', 'closed'].includes(b.state)) { v.state = b.state; v.ends = null; if (c.starts && !('starts' in b)) v.starts = null; }
+  Object.assign(v, plan(b, c));
+  if (b.blitz) { v.state = 'active'; v.starts = c.starts ? Date.now() : null; v.ends = Date.now() + clamp(b.blitz, 1, 120, 5) * 60e3; }
+  patch('challenges', c.id, v, ['title', 'info', 'points', 'state', ...PLAN]);
   pushChallenges(req.ev.id);
   if (b.blitz) send(req.ev.id, 'blitz', chView(get('SELECT * FROM challenges WHERE id = ?', c.id)));
   res.json({ ok: true });
@@ -1483,6 +1507,14 @@ hourly().catch((e) => console.error('Aufräumen:', e));
 setInterval(() => hourly().catch((e) => console.error(e)), 3600e3).unref();
 resume();
 work();
+// Zeitplan der Challenges: im richtigen Moment starten und beenden
+let ticked = Date.now();
+setInterval(() => {
+  const from = ticked, now = ticked = Date.now();
+  const due = all("SELECT * FROM challenges WHERE state = 'active' AND ((starts > ?1 AND starts <= ?2) OR (ends > ?1 AND ends <= ?2))", from, now);
+  for (const id of new Set(due.map((c) => c.event_id))) pushChallenges(id);
+  for (const c of due) if (c.starts > from && c.starts <= now && phase(evById(c.event_id)) !== 'geplant') send(c.event_id, 'blitz', chView(c));
+}, 1000).unref();
 backfillGeo(fileOf).then(() => backfill((id) => pushMedia(id))).catch((e) => console.error('Nachrechnen:', e));
 aussen.init({ app, on: kv('tunnel') === '1', url: kv('tunnel_url') || '', save: (u) => setKv('tunnel_url', u || null), changed: () => all('SELECT id FROM events').forEach((e) => pushEvent(e.id)) });
 const server = app.listen(PORT, () => console.log(`Knipsrunde läuft auf Port ${PORT}${PUBLIC_URL ? `, öffentlich: ${PUBLIC_URL}` : ''}`));

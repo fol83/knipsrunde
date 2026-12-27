@@ -200,6 +200,16 @@ Oder starte die Slideshow auf einem Mac oder iPad und spiegle es per AirPlay. Mi
 ### Challenges
 Kleine Fotoaufgaben mit Punkten, zum Beispiel „Selfie mit dem Gastgeber“. Nimm eine Vorlage oder schreibe eigene. Entwürfe sehen nur Admins. Als Blitz-Challenge läuft eine Aufgabe gegen die Uhr und erscheint groß auf dem Fernseher.
 
+**Zu einer bestimmten Uhrzeit:** Schalte beim Bearbeiten „Zu einer bestimmten Uhrzeit“ ein, zum Beispiel 22:00 Uhr „Fotos vom Buffet“ oder 0:00 Uhr „Dem Geburtstagskind gratulieren“.
+
+- **Start:** Die Aufgabe beginnt von selbst. Gäste sehen den Countdown in der App, auf dem Fernseher erscheint sie groß. Zehn Minuten vorher kündigt die App sie an, fünf Minuten vorher der Fernseher.
+- **Extrapunkte:** Wer im Countdown knipst, bekommt sie zusätzlich. Es zählt, wann das Bild geteilt wird.
+- **Danach weiter möglich:** Nach dem Countdown gibt es noch die normalen Punkte. Sonst ist die Aufgabe beendet.
+- **Bis dahin geheim:** Gäste sehen vorher nur „Überraschung“ und die Uhrzeit.
+- **Ideen mit Uhrzeit:** Vorschläge passend zum Anlass, die Zeiten kannst du anpassen.
+
+Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Eine Nachricht aufs gesperrte Handy schickt die App nicht. Ein Fernseher oder eine kurze Ansage hilft, damit es alle mitbekommen.
+
 <a name="fotobox"></a>
 ### Fotobox
 Ein Tablet wird zur Fotobox mit Countdown. Scanne den QR-Code unter „Fotobox“ mit dem Tablet, oder öffne dort `/box` und gib Code und PIN ein. Beenden geht nur mit der PIN.
@@ -220,14 +230,24 @@ Unter „Bilder herunterladen“ bekommst du alles als ZIP oder nur eine Auswahl
 
 <a name="fotobuch"></a>
 ### Fotobuch drucken lassen
-Unter „Bilder“, „Fotobuch“ stellt die Knipsrunde aus euren besten Bildern ein Paket zusammen, das jeder Anbieter annimmt.
+Unter „Bilder“, „Fotobuch“ wählst du eure besten Bilder aus, siehst einen Entwurf und sicherst ihn als PDF. Wo du drucken lässt, entscheidest du.
 
-1. **Umfang wählen.** Ausgesucht werden Favoriten und Bilder mit Herzen, gut über die Zeit verteilt. Doppelte, unscharfe und zurückgehaltene bleiben draußen. Du kannst jedes Bild dazunehmen oder weglassen.
-2. **Paket herunterladen.** Du bekommst eine ZIP-Datei mit JPEG-Fotos in voller Größe, der Reihe nach nummeriert, und eine Textdatei mit Bildunterschriften, bei Reisen auch mit Orten und Notizen.
-3. **Beim Anbieter gestalten.** ZIP entpacken, dort ein Fotobuch wählen und den Ordner „Fotos“ hochladen. Der Assistent des Anbieters verteilt die Bilder auf die Seiten.
+1. **Bilder auswählen.** Vorgeschlagen werden Favoriten und Bilder mit Herzen, gut über die Zeit verteilt. Doppelte, unscharfe und zurückgehaltene bleiben draußen. Die Auswahl siehst du direkt darunter, ein Tipp nimmt ein Bild dazu oder lässt es weg.
+2. **Entwurf ansehen.** Wähle Titel, Format und wie viele Bilder auf eine Seite sollen. Du blätterst durch das ganze Buch. „Entwurf als PDF“ speichert es zum Abstimmen, als Vorlage oder für den Druck zu Hause und im Copyshop.
+3. **Bilder für den Druck laden.** Du bekommst eine ZIP-Datei mit JPEG-Fotos in voller Größe, der Reihe nach nummeriert, und eine Textdatei mit Bildunterschriften, bei Reisen auch mit Orten und Notizen.
+4. **Drucken lassen.** ZIP entpacken, beim Anbieter ein Buch im gleichen Format anlegen und den Ordner „Fotos“ hochladen. Nach Dateiname sortieren, dann stimmt die Reihenfolge.
 
+| Format | Maße in cm |
+|---|---|
+| Quadrat | 15 × 15, 21 × 21, 30 × 30 |
+| Quer | 19 × 15, 28 × 21, 38 × 29 |
+| Hoch | 21 × 28, 28 × 36 |
 
-**Warum kein Knopf „direkt bestellen“?** Eine frei nutzbare Schnittstelle der Anbieter dafür haben wir nicht gefunden. So behältst du auch in der Hand, welche Bilder deinen Server verlassen.
+**Vor dem Bestellen vergleichen:** Format, höchste Seitenzahl, Papier, Bindung, Lieferzeit und den Preis samt Versand. Die Maße weichen je nach Anbieter um einige Millimeter ab.
+
+**Fertige PDF-Seiten:** Manche Anbieter nehmen sie an. Prüfe vorher die Vorgaben zu Maßen und Seitenzahl. Unter „Für die Druckerei“ lassen sich 3 mm Beschnitt dazuschalten. Den Einband verlangen viele als eigene Datei. Die Bilder im PDF sind auf 200 Punkte je Zoll gerechnet, das reicht zum Ansehen und für einfache Drucke. Für die beste Qualität nimm das Bilderpaket.
+
+**Warum kein Knopf „direkt bestellen“?** So bleibt dir die freie Wahl, und du behältst in der Hand, welche Bilder deinen Server verlassen.
 
 **Sicher bestellen:**
 

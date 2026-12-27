@@ -373,5 +373,16 @@
  "Veranstaltung verwalten": "Zarządzaj wydarzeniem",
  "Admin": "Admin",
  "Hilfe": "Pomoc",
- "Bitte fotografiere nur, wer einverstanden ist.": "Fotografuj tylko osoby, które się na to zgadzają."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Fotografuj tylko osoby, które się na to zgadzają.",
+ "Jetzt knipsen: {0}": "Teraz fotografuj: {0}",
+ "{0} und {1} extra": "{0} i {1} dodatkowo",
+ "Nur jetzt: {0}": "Tylko teraz: {0}",
+ "Überraschung": "Niespodzianka",
+ "Um {0} Uhr geht es los: {1}": "Start o {0}: {1}",
+ "{0}, noch ": "{0}, zostało ",
+ "Das kommt noch": "Wkrótce",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "O podanej godzinie rusza odliczanie. Kto zdąży ze zdjęciem, dostaje dodatkowe punkty.",
+ "{0} Minuten": "{0} min",
+ "Gleich: {0}": "Za chwilę: {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Ta godzina już minęła."
 }

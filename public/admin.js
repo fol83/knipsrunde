@@ -1,5 +1,5 @@
 import { locale, T } from './i18n.js';
-import { $, api, ask, role, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, live, plural, serverClock, sheet, time, toast, viewer, alike, stack } from './common.js';
+import { $, api, ask, role, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, inHa, live, plural, serverClock, sheet, time, toast, viewer, alike, stack } from './common.js';
 import { TEMPLATES } from './templates.js';
 import { OCCASIONS, findOccasions, guessOccasion } from './anlass.js';
 import { dress } from './looks.js';
@@ -9,6 +9,7 @@ import { boxView, printNow } from './fotobox.js';
 import { adminsView, inviteView } from './admins.js';
 import { downloads } from './download.js';
 import { dateField, when } from './termin.js';
+import { pickIdeas, schedule, timeline } from './zeitplan.js';
 import { homeNav, setBrand, shell } from './rahmen.js';
 import { deviceView, wizard } from './einrichtung.js';
 import { guestPreview } from './vorschau.js';
@@ -189,13 +190,13 @@ const set = async (v) => { D.event = (await api('PATCH', url(), v)).event; };
 
 /** Eine farbige Kachel je Funktion, mit dem Stand von gerade eben */
 function tiles() {
-  const e = D.event, s = [], on = D.challenges.filter((c) => c.state === 'active').length, ready = D.media.filter((m) => m.st === 'ready').length;
+  const e = D.event, s = [], on = D.challenges.filter((c) => ['active', 'planned'].includes(c.state)).length, ready = D.media.filter((m) => m.st === 'ready').length;
   const add = (to, ic, color, name, info, state, live) => s.push(h('button', { type: 'button', class: 'tile', style: `--c:${color}`, onclick: typeof to === 'function' ? to : () => { location.hash = `#/e/${e.id}/${to}`; } }, icon(ic), h('span', { class: 'grow' }, h('b', {}, name), h('span', {}, info)), h('span', { class: `state ${live ? 'on' : ''}` }, state)));
   if (!e.trip) add('fotobox', 'camera', '#FF8A73', T`Fotobox`, T`Ein Tablet knipst mit Countdown, auf Wunsch mit Ausdruck.`, e.boxes ? T`Verbunden` : T`Tablet verbinden`, e.boxes);
   add('slideshow', 'tv', '#7CC4FF', T`Slideshow`, T`Neue Bilder laufen sofort auf dem Fernseher.`, e.tvs ? T`Läuft` : T`Fernseher verbinden`, e.tvs);
   add('challenges', 'trophy', '#FFCB1F', T`Challenges`, T`Kleine Fotoaufgaben mit Punkten und Rangliste.`, on ? T`${on} aktiv` : T`Aufgaben anlegen`, on);
   add('karte', 'card', '#C4AEFF', T`Einladungskarte`, T`Karte mit QR-Code gestalten, drucken oder verschicken.`, T`Gestalten`);
-  add('fotobuch', 'book', '#FFB36B', T`Fotobuch`, T`Die besten Bilder als Paket für gängige Fotobuch-Anbieter.`, T`Zusammenstellen`);
+  add('fotobuch', 'book', '#FFB36B', T`Fotobuch`, T`Bilder auswählen, Entwurf ansehen, als PDF sichern.`, T`Zusammenstellen`);
   add('film', 'film', '#5BDDB0', T`Erinnerungsfilm`, T`Alle Bilder als fertiger Film zum Abspielen.`, e.film ? T`Fertig` : T`Erstellen`, e.film);
   add(ready ? download : 'bilder', 'download', '#FFABCB', T`Bilder herunterladen`, T`Alles als ZIP oder nur eine Auswahl.`, ready ? plural(ready, T`Bild`, T`Bilder`) : T`Noch leer`);
   return h('div', { class: 'tiles' }, s);
@@ -231,7 +232,7 @@ const VIEWS = {
       h('div', { class: 'row', style: 'justify-content:center' }, btn(T`Verschicken`, () => shareSheet(D), { ic: 'share', style: 'background:#1c1c1e;color:#fff;border-color:#1c1c1e' }), btn(T`Einladung gestalten`, () => { location.hash = `#/e/${e.id}/karte`; }, { style: 'background:none;border-color:#1b1f3b' }))),
     h('div', { class: 'stack' }, h('div', { class: 'panel' }, h('h2', {}, T`Codewort`), e.codeword ? [h('p', { class: 'big', style: 'font-size:1.6rem' }, e.codeword), h('p', { class: 'small soft' }, T`Gäste geben es einmal ein, bevor sie mitmachen. Es steckt nicht im Link, also teil es ihnen dazu mit. Wer schon dabei ist, bleibt dabei.`)] : h('p', { class: 'soft' }, T`Zurzeit genügt der Link oder QR-Code.`), h('div', {}, btn(e.codeword ? T`Codewort ändern` : T`Codewort festlegen`, wordSheet, { ic: 'key', cls: 'small' }))), D.lanOnly && h('div', { class: 'note stack', style: 'gap:6px' }, h('b', {}, T`Dieser Link geht nur in deinem WLAN`), h('p', { class: 'small' }, T`Vor Ort reicht das, wenn die Gäste im WLAN sind. Damit sie auch später und mobil an die Bilder kommen, braucht die App eine öffentliche Adresse.`), ME.boss && btn(T`Hier einrichten`, () => { location.hash = '#/einrichtung/erreichbar'; }, { ic: 'globe', cls: 'small' }), wlanHelp()),
       h('div', { class: 'panel' }, h('p', {}, h('b', {}, plural(D.ranking.length, T`Gast`, T`Gäste`)), T`, ${plural(ok.filter((m) => m.type === 'photo').length, T`Foto`, T`Fotos`)} und ${plural(ok.filter((m) => m.type === 'video').length, T`Video`, T`Videos`)}`), h('p', { class: 'soft' }, e.open ? T`Gäste können gerade hochladen.` : T`Hochladen ist gerade geschlossen.`),
-        D.media.length > 0 && btn(T`Bilder herunterladen`, download, { ic: 'download' }), h('p', { class: 'small soft link' }, T`Auf dem Server: data/archiv/${e.folder}`)),
+        D.media.length > 0 && btn(T`Bilder herunterladen`, download, { ic: 'download' }), h('p', { class: 'small soft link' }, T`Auf dem Server: ${inHa ? '/share/knipsrunde' : 'data'}/archiv/${e.folder}`)),
       btn(T`So sehen es die Gäste`, () => guestPreview(D), { ic: 'show' })))];
   },
   karte: () => cardView(D, url, set),
@@ -249,9 +250,11 @@ const VIEWS = {
         h('div', { class: 'ctools' }, m.sus > 0 && !m.hid && iconBtn('trash', T`Löschen`, remove(m), { style: 'background:#0b0d1ca6;width:38px;height:38px;color:#fff' }), !m.ok && !m.hid ? iconBtn('check', T`Freigeben`, attempt(() => api('PATCH', url(`/media/${m.id}`), { approved: true })), { style: 'background:#1f9d62;width:38px;height:38px' }) : iconBtn('star', m.fav ? T`Kein Favorit mehr` : T`Als Favorit`, attempt(() => api('PATCH', url(`/media/${m.id}`), { fav: !m.fav })), { filled: m.fav, style: `background:#0b0d1ca6;width:38px;height:38px;color:${m.fav ? '#ffcb1f' : '#fff'}` })))))];
   },
   challenges() {
-    const st = { draft: T`Entwurf, für Gäste unsichtbar`, active: T`Läuft`, closed: T`Beendet` };
-    return [h('div', { class: 'row' }, btn(T`Neue Challenge`, () => edit(), { ic: 'plus', cls: 'main' }), btn(T`Aus Vorlage`, pickTemplate)),
-      D.challenges.length ? h('div', { class: 'panel', style: 'gap:0' }, D.challenges.map((c) => { const n = new Set(D.media.filter((m) => m.ch === c.id && !m.hid).map((m) => m.g)).size, blitz = c.state === 'active' && c.ends; return h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('h3', {}, c.title), c.info && h('p', { class: 'small' }, c.info), h('p', { class: 'small soft' }, T`${plural(c.points, T`Punkt`, T`Punkte`)}, ${plural(n, T`Gast`, T`Gäste`)} dabei. `, blitz ? h('span', {}, T`Blitz, noch `, h('span', { 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))) : st[c.state])),
+    const st = { draft: T`Entwurf, für Gäste unsichtbar`, active: T`Läuft`, closed: T`Beendet`, planned: T`Geplant` }, free = D.challenges.filter((c) => !c.starts);
+    const guests = (c) => new Set(D.media.filter((m) => m.ch === c.id && !m.hid).map((m) => m.g)).size;
+    return [h('div', { class: 'row' }, btn(T`Neue Challenge`, () => edit(), { ic: 'plus', cls: 'main' }), btn(T`Aus Vorlage`, pickTemplate), btn(T`Ideen mit Uhrzeit`, () => pickIdeas(D.event, D.challenges, attempt(async (list) => { await api('POST', url('/challenges'), { list }); toast(T`Der Zeitplan steht`); return true; })), { ic: 'clock' })),
+      timeline(D.challenges, D.event, edit, blitzSheet, guests),
+      D.challenges.length ? free.length > 0 && h('div', { class: 'panel', style: 'gap:0' }, free.map((c) => { const n = guests(c), blitz = c.state === 'active' && c.ends > serverClock.now(); return h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('h3', {}, c.title), c.info && h('p', { class: 'small' }, c.info), h('p', { class: 'small soft' }, T`${plural(c.points, T`Punkt`, T`Punkte`)}, ${plural(n, T`Gast`, T`Gäste`)} dabei. `, blitz ? h('span', {}, T`Blitz, noch `, h('span', { 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))) : st[c.state])),
         iconBtn('bolt', T`Als Blitz-Challenge starten`, () => blitzSheet(c)), iconBtn('edit', T`Bearbeiten`, () => edit(c))); }))
         : h('div', { class: 'empty' }, h('h2', {}, T`Bring Bewegung rein`), h('p', { class: 'soft' }, T`Challenges sind kleine Fotoaufgaben mit Punkten. Nimm eine Vorlage oder denk dir eigene aus.`)),
       D.challenges.length > 0 && h('p', { class: 'small soft' }, T`Mit dem Blitz startest du eine Aufgabe gegen die Uhr. Sie erscheint groß auf dem Fernseher und bei allen Gästen.`)];
@@ -324,13 +327,16 @@ function wordSheet() {
   const d = sheet(T`Codewort`, h('form', { class: 'stack', onsubmit: attempt(async (x) => { x.preventDefault(); await set({ codeword: w.value }); d.close(); paint('einladen'); toast(T`Gespeichert`); }) }, h('p', {}, T`Nimm etwas, das deine Gäste leicht tippen. Groß- und Kleinschreibung sind egal.`), h('label', { class: 'f' }, T`Codewort`, h('small', {}, T`Leer lassen, wenn der Link genügt.`), w), btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' })));
 }
 function edit(c) {
+  const plan = schedule(c, D.event);
   const t = h('input', { required: true, maxlength: 80, value: c?.title || '' }), info = h('textarea', { maxlength: 300 }, c?.info || ''), p = h('input', { type: 'number', min: 1, max: 100, value: c?.points || 10 });
-  const st = h('select', {}, Object.entries({ active: T`Läuft`, draft: T`Entwurf, für Gäste unsichtbar`, closed: T`Beendet` }).map(([v, n]) => h('option', { value: v, selected: (c?.state || 'active') === v }, n)));
-  const d = sheet(c ? T`Challenge bearbeiten` : T`Neue Challenge`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); const v = { title: t.value, info: info.value, points: p.value }; if (!c || st.value !== c.state) v.state = st.value; await api(c ? 'PATCH' : 'POST', url(`/challenges${c ? `/${c.id}` : ''}`), v); d.close(); }) }, h('label', { class: 'f' }, T`Aufgabe`, t), h('label', { class: 'f' }, T`Beschreibung`, info), h('div', { class: 'two' }, h('label', { class: 'f' }, T`Punkte`, p), h('label', { class: 'f' }, T`Status`, st)), btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' }),
+  const st = h('select', {}, Object.entries({ active: T`Läuft`, draft: T`Entwurf, für Gäste unsichtbar`, closed: T`Beendet` }).map(([v, n]) => h('option', { value: v, selected: (c?.state === 'planned' ? 'active' : c?.state || 'active') === v }, n)));
+  const label = () => { st.options[0].textContent = plan.on() ? T`Nach Zeitplan` : T`Läuft`; }; label(); plan.watch(label);
+  const d = sheet(c ? T`Challenge bearbeiten` : T`Neue Challenge`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); const v = { title: t.value, info: info.value, points: p.value, ...plan.get() }; if (!c || st.value !== (c.state === 'planned' ? 'active' : c.state)) v.state = st.value; await api(c ? 'PATCH' : 'POST', url(`/challenges${c ? `/${c.id}` : ''}`), v); d.close(); }) }, h('label', { class: 'f' }, T`Aufgabe`, t), h('label', { class: 'f' }, T`Beschreibung`, info), h('div', { class: 'two' }, h('label', { class: 'f' }, T`Punkte`, p), h('label', { class: 'f' }, T`Status`, st)), plan.el, btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' }),
     c && btn(T`Löschen`, attempt(async () => { if (await ask(T`Challenge löschen?`, T`Die Bilder bleiben, die Punkte dafür fallen weg.`, T`Löschen`)) { await api('DELETE', url(`/challenges/${c.id}`)); d.close(); } }), { cls: 'danger wide', ic: 'trash' })));
 }
 function blitzSheet(c) {
-  const d = sheet(T`Blitz-Challenge starten`, h('p', {}, T`„${c.title}“ erscheint sofort bei allen. Wie viel Zeit bekommen sie?`), D.event.phase === 'geplant' && h('p', { class: 'note small' }, T`Gäste sehen Challenges erst ab Beginn der Veranstaltung.`), h('div', { class: 'two' }, [2, 5, 10, 20].map((n) => btn(T`${n} Minuten`, attempt(async () => { await api('PATCH', url(`/challenges/${c.id}`), { blitz: n }); d.close(); toast(T`Die Zeit läuft`); }), { cls: 'box' }))));
+  const extra = h('select', {}, [...new Set([0, 5, 10, 20, 50, c.bonus || 0])].sort((a, b) => a - b).map((n) => h('option', { value: n, selected: n === (c.bonus || 0) }, n ? T`${n} extra` : T`Keine`)));
+  const d = sheet(T`Blitz-Challenge starten`, h('p', {}, T`„${c.title}“ erscheint sofort bei allen. Wie viel Zeit bekommen sie?`), D.event.phase === 'geplant' && h('p', { class: 'note small' }, T`Gäste sehen Challenges erst ab Beginn der Veranstaltung.`), h('label', { class: 'f' }, T`Extrapunkte`, extra), h('div', { class: 'two' }, [2, 5, 10, 20].map((n) => btn(T`${n} Minuten`, attempt(async () => { await api('PATCH', url(`/challenges/${c.id}`), { blitz: n, bonus: extra.value }); d.close(); toast(T`Die Zeit läuft`); }), { cls: 'box' }))));
 }
 function pickTemplate() {
   const d = sheet(T`Vorlage übernehmen`, h('p', { class: 'soft' }, T`Alle Aufgaben kommen dazu und lassen sich danach ändern.`), h('div', { class: 'stack' }, Object.entries(TEMPLATES).map(([n, l]) => btn(T`${n}, ${l.length} Aufgaben`, attempt(async () => { await api('POST', url('/challenges'), { list: fromTemplate(n).filter((x) => !D.challenges.some((c) => c.title === x.title)) }); d.close(); }), { cls: 'wide' }))));

@@ -133,3 +133,9 @@ export function patch(table, id, values, cols) {
 
 // Ab Version 2.4: Gast und Admin sind dieselbe Person (0 = Hauptverwaltung)
 if (!db.prepare("SELECT 1 x FROM pragma_table_info('guests') WHERE name = 'admin'").get()) db.exec('ALTER TABLE guests ADD COLUMN admin INTEGER');
+
+// Ab Version 2.7: Challenges nach Zeitplan mit Extrapunkten
+for (const [t, c, d] of [['challenges', 'starts', 'INTEGER'], ['challenges', 'mins', 'INTEGER NOT NULL DEFAULT 15'], ['challenges', 'bonus', 'INTEGER NOT NULL DEFAULT 0'], ['challenges', 'after', 'INTEGER NOT NULL DEFAULT 0'],
+  ['challenges', 'secret', 'INTEGER NOT NULL DEFAULT 0'], ['uploads', 'bonus', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'bonus', 'INTEGER NOT NULL DEFAULT 0']]) {
+  if (!db.prepare(`SELECT 1 x FROM pragma_table_info('${t}') WHERE name = ?`).get(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
+}

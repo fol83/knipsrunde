@@ -1,6 +1,7 @@
-// Fotobuch: die besten Fotos auswählen und als Paket für jeden Anbieter herunterladen
+// Fotobuch: Fotos auswählen, Entwurf ansehen und als PDF oder Bilderpaket herunterladen
 import { locale, T } from './i18n.js';
 import { api, attempt, btn, fill, h, icon, plural, stack } from './common.js';
+import { BLEED, FORMATS, fonts, makePdf, pagesOf, paint } from './buch.js';
 
 const dayKey = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short' }), hour = 36e5;
 /** Fotos, die sich zum Drucken eignen: freigegeben, scharf, je Serie nur das beste */
@@ -14,25 +15,56 @@ export function choose(list, n, trip) {
   for (let i = 0; out.size < n && i < list.length; i++) for (const p of piles) if (p[i] && out.size < n) out.add(p[i].id);
   return out;
 }
-const SHOPS = () => [
-];
+const NAMES = () => ({ q15: T`Quadrat, klein`, q21: T`Quadrat, mittel`, q30: T`Quadrat, groß`, l19: T`Quer, klein`, l28: T`Quer, etwa A4`, l38: T`Quer, sehr groß`, p21: T`Hoch, etwa A4`, p28: T`Hoch, sehr groß` });
+const cm = (f) => FORMATS[f].map((x) => (x / 10).toLocaleString(locale)).join(' × ');
 export function bookView(D, url) {
   const list = printable(D).sort((a, b) => a.at - b.at), trip = Boolean(D.event.trip), favs = list.filter((m) => m.fav).length;
   if (!list.length) return h('div', { class: 'empty' }, h('h2', {}, T`Noch keine Fotos für ein Buch`), h('p', { class: 'soft' }, T`Sobald freigegebene Fotos da sind, stellst du hier dein Fotobuch zusammen.`));
-  const sizes = [[40, T`Klein, etwa 40 Fotos`, T`rund 26 Seiten`], [80, T`Mittel, etwa 80 Fotos`, T`rund 40 Seiten`], [150, T`Groß, etwa 150 Fotos`, T`rund 70 Seiten`], favs > 0 && [0, T`Nur Favoriten`, plural(favs, T`Foto`, T`Fotos`)], [1e6, T`Alle geeigneten`, plural(list.length, T`Foto`, T`Fotos`)]].filter((x) => x && (x[0] < list.length || [0, 1e6].includes(x[0])));
-  let size = sizes.find((x) => x[0] > 0)[0], chosen; const grid = h('div', { class: 'grid pickgrid' }), sum = h('b', {}), get = btn(T`Paket herunterladen`, null, { ic: 'download', cls: 'main' });
+  const book = { ev: D.event, format: 'l28', title: D.event.name, texts: true }; let density = 'mittel', pages = [], timer;
+  const about = (n) => T`etwa ${pagesOf([...choose(list, n, trip)].map((id) => list.find((m) => m.id === id)).sort((a, b) => a.at - b.at), D.event, trip && D.trip).length - 2} Seiten`;
+  const sizes = [[40, T`Klein, etwa 40 Fotos`], [80, T`Mittel, etwa 80 Fotos`], [150, T`Groß, etwa 150 Fotos`], favs > 0 && [0, T`Nur Favoriten`, plural(favs, T`Foto`, T`Fotos`)], [1e6, T`Alle geeigneten`, plural(list.length, T`Foto`, T`Fotos`)]].filter((x) => x && (x[0] < list.length || [0, 1e6].includes(x[0])));
+  let size = sizes.find((x) => x[0] > 0)[0], chosen; const grid = h('div', { class: 'grid pickgrid pickbox' }), sum = h('b', { 'aria-live': 'polite' }), get = btn(T`Bilderpaket herunterladen`, null, { ic: 'download', cls: 'main' });
   const cells = new Map(list.map((m) => [m.id, h('button', { type: 'button', class: 'cell', 'aria-label': T`Foto von ${m.name}`, onclick: () => { chosen.has(m.id) ? chosen.delete(m.id) : chosen.add(m.id); mark(); } }, h('img', { src: `/m/${m.id}/thumb`, alt: '', loading: 'lazy' }), m.w * m.h < 15e5 && h('span', { class: 'tag' }, T`Klein`), h('span', { class: 'tick' }, icon('check')))]));
-  const mark = () => { for (const [id, el] of cells) el.setAttribute('aria-pressed', String(chosen.has(id))); sum.textContent = T`${plural(chosen.size, T`Foto`, T`Fotos`)} ausgewählt`; get.disabled = !chosen.size; };
+  const mark = () => { for (const [id, el] of cells) el.setAttribute('aria-pressed', String(chosen.has(id))); sum.textContent = T`${plural(chosen.size, T`Foto`, T`Fotos`)} ausgewählt`; get.disabled = pdf.disabled = !chosen.size; clearTimeout(timer); timer = setTimeout(plan, 150); };
   const pick = () => { chosen = size === 0 ? new Set(list.filter((m) => m.fav).map((m) => m.id)) : choose(list, size, trip); mark(); };
-  const kinds = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': T`Umfang` }, sizes.map(([n, t, i]) => h('label', {}, h('input', { type: 'radio', name: 'umfang', checked: n === size, onchange: () => { size = n; pick(); } }), h('span', {}, h('b', {}, t), h('small', {}, i)))));
+  const kinds = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': T`Umfang` }, sizes.map(([n, t, i]) => h('label', {}, h('input', { type: 'radio', name: 'umfang', checked: n === size, onchange: () => { size = n; pick(); } }), h('span', {}, h('b', {}, t), h('small', {}, i || about(n))))));
   get.addEventListener('click', attempt(async () => { const { sel } = await api('POST', url('/pick'), { ids: [...chosen] }); h('a', { href: url(`/fotobuch?sel=${sel}`), download: '' }).click(); }));
   if (trip) { let last = ''; const f = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }); fill(grid, list.flatMap((m) => { const d = dayKey.format(m.at), head = d !== last && h('h3', { class: 'gridday' }, f.format(m.at)); last = d; return [head, cells.get(m.id)]; })); } else fill(grid, [...cells.values()]);
-  pick();
-  const step = (n, t, ...x) => h('div', { class: 'panel' }, h('h2', {}, `${n}. ${t}`), x);
-  return [h('p', { class: 'soft' }, T`Aus euren besten Bildern wird ein gedrucktes Buch. Die Knipsrunde stellt sie zusammen, den Druck übernimmt ein Anbieter deiner Wahl.`),
-    h('div', { class: 'cols' }, step(1, T`Wie dick soll es werden?`, kinds, h('p', { class: 'small soft' }, T`Ausgewählt werden Favoriten und Bilder mit Herzen, gut über die Zeit verteilt. Doppelte, unscharfe und zurückgehaltene bleiben draußen. Die Seitenzahl ist nur ein Anhaltspunkt.`)),
-      step(2, T`Paket herunterladen`, sum, get, h('p', { class: 'small soft' }, T`Eine ZIP-Datei mit Fotos in voller Größe als JPEG, der Reihe nach nummeriert und mit Aufnahmedatum. Dazu eine Textdatei mit Bildunterschriften${trip ? T`, Orten und Notizen` : ''} zum Hineinkopieren. Bei vielen iPhone-Fotos dauert es etwas.`), trip && h('a', { class: 'btn', href: `/e/${D.event.code}/reise`, target: '_blank' }, icon('book'), T`Reisebuch ansehen und als PDF sichern`))),
-    step(3, T`Beim Anbieter gestalten`, h('p', {}, T`Entpacke die ZIP-Datei am Computer. Alle Anbieter haben einen Assistenten, der die Fotos von selbst auf die Seiten verteilt:`), h('div', {}, SHOPS().map(([n, u, t]) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft' }, t)), h('a', { class: 'btn small', href: u, target: '_blank', rel: 'noopener noreferrer' }, T`Öffnen`)))), h('p', { class: 'small soft' }, T`Sortiere dort nach Aufnahmedatum oder Dateiname, dann stimmt die Reihenfolge. Die Knipsrunde hat mit den Anbietern nichts zu tun und bekommt nichts dafür.`)),
-    h('div', { class: 'panel' }, h('h2', {}, T`Sicher bestellen`), h('ul', { class: 'plain small' }, [T`Es geht nichts von allein an einen Anbieter. Du lädst die Bilder selbst dort hoch, erst dann verlassen sie deinen Server.`, T`Standorte und Gerätedaten sind aus den Fotos im Paket entfernt.`, T`Frage alle, die groß zu sehen sind, bevor du Bücher verschenkst oder verkaufst. Bei Kindern die Eltern.`, T`Lade Software und Apps nur von der Seite des Anbieters oder aus dem App-Store.`, T`Lösche dein Projekt und die Bilder beim Anbieter, wenn das Buch angekommen ist.`].map((t) => h('li', {}, t)))),
-    h('details', { class: 'panel' }, h('summary', {}, T`Auswahl ansehen und ändern`), h('p', { class: 'small soft', style: 'padding-top:10px' }, T`Tippe Bilder an, um sie dazuzunehmen oder wegzulassen.`), grid)];
+
+  /* ---------- Entwurf ---------- */
+  const strip = h('div', { class: 'spreads', tabindex: 0, role: 'group', 'aria-label': T`Vorschau der Seiten` }), info = h('p', { class: 'small soft', 'aria-live': 'polite' }), pdf = btn(T`Entwurf als PDF`, null, { ic: 'download', cls: 'main' });
+  const watch = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { watch.unobserve(x.target); x.target.draw(); } }, { rootMargin: '200px' });
+  function plan() {
+    const l = list.filter((m) => chosen.has(m.id)); watch.disconnect();
+    if (!l.length) { pages = []; fill(strip); info.textContent = ''; return; }
+    pages = pagesOf(l, D.event, trip && D.trip, density); const [W, H] = FORMATS[book.format], tall = 230, px = tall / H * Math.min(2, devicePixelRatio || 1), my = { ...book };
+    const leaf = (i) => { const c = h('canvas', { role: 'img', 'aria-label': i === 0 ? T`Titelseite` : i === pages.length - 1 ? T`Rückseite` : T`Seite ${i}`, style: `height:${tall}px;width:${tall * W / H}px` }); c.draw = () => fonts().then(() => paint(c, pages[i], i, my, { px })).catch(() => {}); watch.observe(c); return c; };
+    const at = strip.scrollLeft; fill(strip, h('div', {}, leaf(0)), Array.from({ length: (pages.length - 2) / 2 }, (_, k) => h('div', {}, leaf(k * 2 + 1), leaf(k * 2 + 2))), h('div', {}, leaf(pages.length - 1))); strip.scrollLeft = at;
+    info.textContent = T`${pages.length - 2} Innenseiten in ${cm(book.format)} cm, dazu Titel- und Rückseite.`;
+  }
+  const opt = (label, el, hint) => h('label', { class: 'f' }, label, hint && h('small', {}, hint), el), bleed = h('input', { type: 'checkbox' });
+  const names = NAMES(), format = h('select', { onchange: () => { book.format = format.value; plan(); } }, Object.keys(FORMATS).map((f) => h('option', { value: f, selected: f === book.format }, T`${names[f]}, ${cm(f)} cm`)));
+  const dense = h('select', { onchange: () => { density = dense.value; plan(); } }, [['luftig', T`Luftig, 1 bis 2 Bilder je Seite`], ['mittel', T`Ausgewogen, 1 bis 3 Bilder je Seite`], ['dicht', T`Dicht, 2 bis 4 Bilder je Seite`]].map(([v, t]) => h('option', { value: v, selected: v === density }, t)));
+  const title = h('input', { maxlength: 60, value: book.title, onchange: () => { book.title = title.value.trim(); plan(); } }), texts = h('input', { type: 'checkbox', checked: true, onchange: () => { book.texts = texts.checked; plan(); } });
+  pdf.addEventListener('click', attempt(async () => {
+    const say = pdf.lastChild, was = say.textContent; pdf.disabled = true;
+    try {
+      const blob = await makePdf(pages, { ...book }, { bleed: bleed.checked ? BLEED : 0, progress: (i, n) => { say.textContent = T`Seite ${i + 1} von ${n}`; }, stop: () => !pdf.isConnected });
+      if (blob) { const u = URL.createObjectURL(blob); h('a', { href: u, download: `${(book.title || D.event.name).replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'Fotobuch'}_${cm(book.format).replace(' × ', 'x').replaceAll(',', '-')}.pdf` }).click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+    } finally { say.textContent = was; pdf.disabled = !chosen.size; }
+  }));
+  pick(); clearTimeout(timer); plan();
+  const step = (n, t, ...x) => h('div', { class: 'panel' }, h('h2', {}, `${n}. ${t}`), x), ul = (l, ol) => h(ol ? 'ol' : 'ul', { class: ol ? 'steps' : 'plain small' }, l.map((t) => h('li', {}, t)));
+  return [h('p', { class: 'soft' }, T`Aus euren besten Bildern wird ein gedrucktes Buch. Hier wählst du die Bilder aus und siehst einen Entwurf. Wo du drucken lässt, entscheidest du.`),
+    step(1, T`Bilder auswählen`, kinds, h('p', { class: 'small soft' }, T`Ausgewählt werden Favoriten und Bilder mit Herzen, gut über die Zeit verteilt. Doppelte, unscharfe und zurückgehaltene bleiben draußen.`), h('div', { class: 'row between' }, sum, h('span', { class: 'small soft' }, T`Antippen nimmt ein Bild dazu oder lässt es weg.`)), grid),
+    step(2, T`Entwurf ansehen`, h('div', { class: 'two bookopts' }, opt(T`Titel`, title), opt(T`Format`, format), opt(T`Bilder je Seite`, dense), h('label', { class: 'switch' }, h('span', {}, trip ? T`Bildtexte und Notizen zeigen` : T`Bildtexte zeigen`), texts)), strip, info,
+      h('details', {}, h('summary', {}, T`Für die Druckerei`), h('label', { class: 'switch', style: 'padding-top:8px' }, h('span', {}, T`3 mm Beschnitt an allen Seiten`, h('small', {}, T`Nur einschalten, wenn der Anbieter fertige PDF-Seiten annimmt und das verlangt.`)), bleed)), pdf,
+      h('p', { class: 'small soft' }, T`Das PDF entsteht auf diesem Gerät. Es zeigt Titelseite, Innenseiten und Rückseite einzeln und eignet sich zum Abstimmen, als Vorlage und für den Druck zu Hause oder im Copyshop.`), trip && h('a', { class: 'btn', href: `/e/${D.event.code}/reise`, target: '_blank' }, icon('book'), T`Reisebuch mit Landkarte ansehen`)),
+    step(3, T`Bilder für den Druck laden`, h('p', {}, T`Eine ZIP-Datei mit den ausgewählten Fotos in voller Größe als JPEG, der Reihe nach nummeriert und mit Aufnahmedatum. Dazu eine Textdatei mit Bildunterschriften${trip ? T`, Orten und Notizen` : ''} zum Hineinkopieren.`), get, h('p', { class: 'small soft' }, T`Bei vielen iPhone-Fotos dauert es etwas.`)),
+    step(4, T`Buch drucken lassen`, h('p', {}, T`Fotobücher gibt es online, in Drogerien, Fotogeschäften und Copyshops. So geht es bei fast allen:`), ul([
+      T`Vergleiche Format, höchste Seitenzahl, Papier, Lieferzeit und den Preis samt Versand. Der Entwurf zeigt dir, wie viele Seiten du brauchst.`, T`Entpacke die ZIP-Datei am Computer.`, T`Lege beim Anbieter ein Buch in deinem Format an und lade alle Bilder aus dem Ordner „Fotos“ hoch.`,
+      T`Sortiere nach Dateiname, dann stimmt die Reihenfolge. Viele Programme verteilen die Bilder danach von selbst auf die Seiten.`, T`Gestalte nach, was dir am Entwurf gefällt, und kopiere Bildtexte aus der Textdatei hinein.`, T`Blättere vor dem Bestellen jede Seite durch: Liegen Gesichter in der Mitte am Falz oder zu nah am Rand? Warnt das Programm vor zu kleinen Bildern?`], true),
+      h('p', { class: 'small soft' }, T`Nimmt ein Anbieter fertige PDF-Seiten an, prüfe vorher seine Vorgaben zu Maßen, Beschnitt und Seitenzahl. Den Einband verlangen viele als eigene Datei.`),
+      h('details', {}, h('summary', {}, T`Papier und Bindung kurz erklärt`), ul([T`Hardcover hält am längsten, Softcover ist leichter und günstiger, geheftet reicht für wenige Seiten.`, T`Mattes Papier spiegelt nicht, glänzendes lässt Farben kräftiger wirken.`, T`Flachbindung (Layflat) lohnt sich, wenn Bilder über beide Seiten laufen.`, T`Fotopapier ist dicker und steifer als gedrucktes Papier, deshalb passen weniger Seiten hinein.`]))),
+    h('div', { class: 'panel' }, h('h2', {}, T`Sicher bestellen`), ul([T`Es geht nichts von allein an einen Anbieter. Du lädst die Bilder selbst dort hoch, erst dann verlassen sie deinen Server.`, T`Standorte und Gerätedaten sind aus den Fotos im Paket entfernt.`, T`Frage alle, die groß zu sehen sind, bevor du Bücher verschenkst oder verkaufst. Bei Kindern die Eltern.`, T`Lade Software und Apps nur von der Seite des Anbieters oder aus dem App-Store.`, T`Lösche dein Projekt und die Bilder beim Anbieter, wenn das Buch angekommen ist.`]))];
 }

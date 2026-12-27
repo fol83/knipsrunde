@@ -1,7 +1,7 @@
 import { setLook } from './looks.js';
 import * as globe from '../../karte/globus.js';
 import { T } from './i18n.js';
-import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack } from './common.js';
+import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack, taskPhase } from './common.js';
 
 // /tv/<Schlüssel> ist der Fernseher, /e/<Code>/live dieselbe Slideshow in der Gäste-App
 const [, area, token] = location.pathname.split('/');
@@ -50,7 +50,8 @@ async function flightTo(m, my) {
   if (my === turn) await sleep(500);
   return my;
 }
-const activeCh = () => S.challenges.filter((c) => c.state === 'active' && (!c.ends || c.ends > serverClock.now()));
+const activeCh = () => S.challenges.filter((c) => ['timed', 'open'].includes(taskPhase(c)));
+const worth = (c) => (c.bonus ? T`${plural(c.points, T`Punkt`, T`Punkte`)} und ${c.bonus} extra` : plural(c.points, T`Punkt`, T`Punkte`));
 
 const setOpt = (s) => { opt = inApp ? { ...s, qr: false, sound: soundOn } : s; };
 let soundOn = false;
@@ -73,7 +74,7 @@ async function start() {
     gone({ id }) { S.media = S.media.filter((m) => m.id !== id); if (current?.ids.includes(id)) next(); },
     event(ev) { const was = JSON.stringify(opt); S.event = ev; setOpt(ev.settings); setLook(ev); overlay(); if (JSON.stringify(opt) !== was && !paused && !following()) next(); },
     challenges(c) { S.challenges = c; overlay(); }, ranking(r) { S.ranking = r; },
-    blitz(c) { sinceCard = 0; tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Blitz-Challenge, ${plural(c.points, T`Punkt`, T`Punkte`)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
+    blitz(c) { sinceCard = 0; tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Nur jetzt: ${worth(c)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
     reise(t) { S.trip = t; }, reset() { location.replace('/tv'); }, remote,
   }, () => load().then(() => { if (inApp && S.playing) follow(S.playing); }).catch(() => {}));
   if (inApp) controls();
@@ -238,7 +239,7 @@ function shotCard() {
 function taskCard() {
   tell({ card: 'tasks', secs: 10 });
   const c = activeCh().sort(() => Math.random() - 0.5).slice(0, 5);
-  showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Wer macht mit?`), c.length ? h('div', { class: 'list tasks' }, c.map((x) => h('div', {}, h('span', {}, x.title), h('span', {}, `${x.points} P.`)))) : h('p', {}, T`Gerade gibt es keine Aufgabe.`)), 10);
+  showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Wer macht mit?`), c.length ? h('div', { class: 'list tasks' }, c.map((x) => h('div', {}, h('span', {}, x.title), h('span', {}, `${x.points + (taskPhase(x) === 'timed' ? x.bonus : 0)} P.`)))) : h('p', {}, T`Gerade gibt es keine Aufgabe.`)), 10);
 }
 function waitCard() {
   waiting = true; tell({ card: 'wait', secs: 30 });
@@ -246,16 +247,18 @@ function waitCard() {
   put(w); overlay();
   timer = setTimeout(next, 30000);
 }
-let blitzOn;
+let blitzOn, nextOn;
+const comingUp = () => opt?.challenges && S.challenges.filter((c) => taskPhase(c) === 'planned' && c.starts - serverClock.now() < 5 * 60e3).sort((a, b) => a.starts - b.starts)[0];
 function overlay() {
-  const b = S.challenges.find((c) => c.ends && c.state === 'active' && c.ends > serverClock.now());
-  blitzOn = b;
+  const b = S.challenges.filter((c) => taskPhase(c) === 'timed').sort((x, y) => x.ends - y.ends)[0], n = !b && comingUp();
+  blitzOn = b; nextOn = n?.id;
   fill(over, b && h('div', { class: 'blitz' }, h('span', {}, b.title), h('span', { class: 'big', 'data-ends': b.ends }, clock((b.ends - serverClock.now()) / 1e3))),
+    n && h('div', { class: 'blitz soon' }, h('span', {}, T`Gleich: ${n.title || T`Überraschung`}`), h('span', { class: 'big', 'data-ends': n.starts }, clock((n.starts - serverClock.now()) / 1e3))),
     opt.qr && !waiting && h('div', { class: 'qr' }, h('img', { src: S.qr, alt: T`QR-Code zum Mitmachen` }), T`Mitknipsen`), paused && h('div', { class: 'paused' }, T`Pause`));
 }
 setInterval(() => {
   document.querySelectorAll('[data-ends]').forEach((el) => { el.textContent = clock((el.dataset.ends - serverClock.now()) / 1e3); });
-  if (blitzOn && blitzOn.ends < serverClock.now()) overlay();
+  if (S && opt && ((blitzOn && blitzOn.ends < serverClock.now()) || (!blitzOn && (comingUp() || undefined)?.id !== nextOn))) overlay();
 }, 500);
 setInterval(() => { if (opt && $('.qr', over) ? waiting : opt?.qr && !waiting) overlay(); }, 1000);
 

@@ -372,5 +372,16 @@
  "Veranstaltung verwalten": "Gérer l’événement",
  "Admin": "Admin",
  "Hilfe": "Aide",
- "Bitte fotografiere nur, wer einverstanden ist.": "Merci de ne photographier que les personnes qui sont d’accord."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Merci de ne photographier que les personnes qui sont d’accord.",
+ "Jetzt knipsen: {0}": "À vos photos : {0}",
+ "{0} und {1} extra": "{0} et {1} en plus",
+ "Nur jetzt: {0}": "Seulement maintenant : {0}",
+ "Überraschung": "Surprise",
+ "Um {0} Uhr geht es los: {1}": "Début à {0} : {1}",
+ "{0}, noch ": "{0}, encore ",
+ "Das kommt noch": "À venir",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "À l’heure prévue, un compte à rebours démarre. Une photo à temps rapporte les points bonus.",
+ "{0} Minuten": "{0} minutes",
+ "Gleich: {0}": "Bientôt : {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Cette heure est déjà passée."
 }

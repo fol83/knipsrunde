@@ -1,3 +1,12 @@
+# 2.7.0
+
+- Neu: Challenges nach Zeitplan. Sie starten zu einer festen Uhrzeit mit Countdown bei allen Gästen und auf dem Fernseher, zum Beispiel um 22 Uhr „Fotos vom Buffet“
+- Neu: Extrapunkte für alle, die im Countdown knipsen, auf Wunsch auch bei Blitz-Challenges
+- Neu: Aufgaben bis zum Start geheim halten, Ideen mit Uhrzeit passend zum Anlass
+- Neu: Fotobuch als Entwurf ansehen und als PDF sichern, in acht üblichen Formaten
+- Die Bilderauswahl fürs Fotobuch steht jetzt direkt im ersten Schritt, die Anleitung gilt für jeden Anbieter
+- In Home Assistant stimmt der angezeigte Speicherort der Bilder
+
 # 2.6.0
 
 - Neu: Urlaub und Ferien haben einen eigenen Bereich „Reisen“ mit eigenem Aussehen, Übersicht Tag für Tag, Landkarte und eigenen Karten (Bordkarte, Reiseroute, Kofferanhänger)
@@ -5,7 +14,7 @@
 - Neu: Einladung verschicken per WhatsApp, E-Mail, SMS, Telegram oder über das Teilen-Menü des Handys, mit Link und Nachricht
 - Neu: Drucken als A5 und A6 beidseitig, Tischzelt, Klappaufsteller, QR-Kärtchen und A3. Auf die Rückseite passt eine Anleitung, auf Wunsch mit WLAN-Code
 - Neu: Foto-Hinweis auf Karten und als Aushang: Hier wird fotografiert, bitte Rücksicht nehmen
-- Neu: Fotobuch-Paket für gängige Fotobuch-Anbieter
+- Neu: Fotobuch-Paket mit Fotos in voller Größe
 - Neu: Hilfe mit Suche und komplettem Handbuch samt Sicherheitsregeln, auf Deutsch und Englisch
 - Die Gästeansicht öffnet sich in einem Fenster, daneben steht ein QR-Code zum Testen mit dem Handy
 - Hinweise für Feiern nur im WLAN: Gäste-WLAN, VLAN und die passende Firewallregel

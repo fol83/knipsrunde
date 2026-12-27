@@ -372,5 +372,16 @@
  "Veranstaltung verwalten": "Etkinliği yönet",
  "Admin": "Admin",
  "Hilfe": "Yardım",
- "Bitte fotografiere nur, wer einverstanden ist.": "Lütfen yalnızca izin veren kişilerin fotoğrafını çek."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Lütfen yalnızca izin veren kişilerin fotoğrafını çek.",
+ "Jetzt knipsen: {0}": "Şimdi çek: {0}",
+ "{0} und {1} extra": "{0} ve {1} ekstra",
+ "Nur jetzt: {0}": "Sadece şimdi: {0}",
+ "Überraschung": "Sürpriz",
+ "Um {0} Uhr geht es los: {1}": "Saat {0} başlıyor: {1}",
+ "{0}, noch ": "{0}, kalan süre ",
+ "Das kommt noch": "Sırada",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "Belirtilen saatte geri sayım başlar. Zamanında çeken ekstra puanları alır.",
+ "{0} Minuten": "{0} dakika",
+ "Gleich: {0}": "Birazdan: {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Bu saat geçti."
 }

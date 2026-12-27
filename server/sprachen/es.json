@@ -372,5 +372,16 @@
  "Veranstaltung verwalten": "Gestionar el evento",
  "Admin": "Admin",
  "Hilfe": "Ayuda",
- "Bitte fotografiere nur, wer einverstanden ist.": "Por favor, fotografía solo a quien esté de acuerdo."
+ "Bitte fotografiere nur, wer einverstanden ist.": "Por favor, fotografía solo a quien esté de acuerdo.",
+ "Jetzt knipsen: {0}": "¡A disparar!: {0}",
+ "{0} und {1} extra": "{0} y {1} extra",
+ "Nur jetzt: {0}": "Solo ahora: {0}",
+ "Überraschung": "Sorpresa",
+ "Um {0} Uhr geht es los: {1}": "Empieza a las {0}: {1}",
+ "{0}, noch ": "{0}, quedan ",
+ "Das kommt noch": "Próximamente",
+ "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "A la hora indicada empieza una cuenta atrás. Quien haga la foto a tiempo se lleva los puntos extra.",
+ "{0} Minuten": "{0} minutos",
+ "Gleich: {0}": "Enseguida: {0}",
+ "Diese Uhrzeit ist schon vorbei.": "Esa hora ya ha pasado."
 }

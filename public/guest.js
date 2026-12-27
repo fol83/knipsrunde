@@ -1,5 +1,5 @@
 import { T } from './i18n.js';
-import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, time, toast, viewer, legal } from './common.js';
+import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, taskPhase, time, toast, viewer, legal } from './common.js';
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
 import { journal } from './tagebuch.js';
@@ -33,7 +33,7 @@ async function boot() {
     hearts({ id, hearts: n }) { const m = S.media.find((x) => x.id === id); if (m) { m.hearts = n; open?.refresh?.(m); later(); } },
     ranking(x) { const was = topShots(S.ranking).has(S.me.id); S.ranking = x; if (!was && topShots(x).has(S.me.id)) { toast(T`Du hast die Krone! Keiner hat mehr Bilder gemacht.`); navigator.vibrate?.([60, 40, 60]); } later(); }, challenges(x) { S.challenges = x; later(); },
     event(x) { S.event = x; setColor(x); if (x.age > S.me.age) return location.reload(); later(); }, doppelt() { toast(T`Dieses Bild war schon da und erscheint nur einmal.`); },
-    blitz(c) { toast(T`Blitz-Challenge: ${c.title}`); navigator.vibrate?.([80, 60, 80]); },
+    blitz(c) { toast(T`Jetzt knipsen: ${c.title}`); navigator.vibrate?.([80, 60, 80]); },
     reise(t) { S.trip = t; later(); },
   }, () => load().catch(lost));
 }
@@ -82,21 +82,25 @@ async function load() { const first = !S?.event; S = await api('GET', `${root}/s
 let pending;
 const later = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
 const mine = () => S.media.filter((m) => m.g === S.me.id);
-const running = (c) => c.state === 'active' && (!c.ends || c.ends > serverClock.now());
+const running = (c) => ['timed', 'open'].includes(taskPhase(c));
+const SOON = 10 * 60e3, soon = () => S.challenges.filter((c) => taskPhase(c) === 'planned' && c.starts - serverClock.now() < SOON).sort((a, b) => a.starts - b.starts)[0];
+const worth = (c, bonus = c.bonus) => (bonus ? T`${plural(c.points, T`Punkt`, T`Punkte`)} und ${bonus} extra` : plural(c.points, T`Punkt`, T`Punkte`));
+const earned = (c) => c.points + Math.max(0, ...S.media.filter((m) => m.ch === c.id && m.g === S.me.id && !m.hid).map((m) => m.bo || 0));
 const doneBy = (c) => S.media.some((m) => m.ch === c.id && m.g === S.me.id && !m.hid && m.st !== 'failed');
 const badge = (n) => n > 0 && h('span', { class: 'dot' }, n);
 const openTasks = () => S.challenges.filter((c) => running(c) && !doneBy(c));
 
 function draw() {
-  const ev = S.event, blitz = S.challenges.find((c) => c.ends && running(c));
+  const ev = S.event, blitz = S.challenges.filter((c) => taskPhase(c) === 'timed').sort((a, b) => doneBy(a) - doneBy(b) || a.ends - b.ends)[0], next = !blitz && soon();
   if (!$('.dock')) {
     fill(app, h('div', { class: 'guest' }, h('div', { class: 'top' }), h('div', { id: 'blitz' }), h('div', { id: 'queue' }), h('main', { class: 'wrap' })),
       h('nav', { class: 'dock' }), h('div', { id: 'inputs', hidden: true }, input('foto', 'image/*', true), input('video', 'video/*', true), input('mediathek', 'image/*,video/*', false)));
   }
   fill($('.top'), h('div', {}, h('div', { class: 'grow' }, h('h1', {}, ev.name), h('p', { class: 'small soft', style: 'margin-top:5px' }, ev.phase === 'geplant' ? T`Beginnt ${when(ev)}` : when(ev))),
     h('button', { type: 'button', class: 'count', 'aria-label': `${T`So viele Bilder hast du geknipst`}: ${mine().length}`, onclick: menu }, topShots(S.ranking).has(S.me.id) && crown(), h('b', {}, mine().length), T`von dir`), S.me.manage && h('a', { class: 'btn small manage', href: `/admin#/e/${S.me.manage}/start`, title: T`Veranstaltung verwalten` }, icon('gear'), h('span', {}, T`Verwalten`)), iconBtn('more', T`Menü`, menu, { style: 'margin:0 -8px 0 -6px' })));
-  fill($('#blitz'), blitz && h('div', { class: 'blitz' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, blitz.title), h('p', { class: 'small' }, T`Blitz-Challenge, ${plural(blitz.points, T`Punkt`, T`Punkte`)}`)), h('span', { class: 'big', 'data-ends': blitz.ends }, clock((blitz.ends - serverClock.now()) / 1e3)),
-    doneBy(blitz) ? icon('check') : btn(T`Los`, () => shoot(blitz.id), { cls: 'small' }))));
+  fill($('#blitz'), blitz && h('div', { class: 'blitz' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, blitz.title), h('p', { class: 'small' }, T`Nur jetzt: ${worth(blitz)}`)), h('span', { class: 'big', 'data-ends': blitz.ends }, clock((blitz.ends - serverClock.now()) / 1e3)),
+    doneBy(blitz) ? icon('check') : btn(T`Los`, () => shoot(blitz.id), { cls: 'small' }))),
+    next && h('div', { class: 'blitz soon' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, next.title || T`Überraschung`), h('p', { class: 'small' }, T`Um ${time(next.starts)} Uhr geht es los: ${worth(next)}`)), h('span', { class: 'big', 'data-ends': next.starts }, clock((next.starts - serverClock.now()) / 1e3)))));
   drawQueue();
   const t = (id, ic, label, n) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => { tab = id; scrollTo(0, 0); draw(); } }, icon(ic), label, badge(n));
   $('.dock').classList.toggle('three', Boolean(ev.trip));
@@ -176,12 +180,13 @@ function film() {
   sheet(T`Erinnerungsfilm`, v, h('div', { class: 'row' }, castButton(v), h('a', { class: 'btn', href: `${S.event.film}&dl=1` }, icon('download'), T`Herunterladen`)));
 }
 function tasks() {
-  const list = S.challenges.filter((c) => running(c) || doneBy(c)), pts = S.ranking.find((r) => r.id === S.me.id);
+  const timed = (c) => taskPhase(c) === 'timed', list = S.challenges.filter((c) => running(c) || doneBy(c)).sort((a, b) => timed(b) - timed(a)), ahead = S.challenges.filter((c) => taskPhase(c) === 'planned').sort((a, b) => a.starts - b.starts), pts = S.ranking.find((r) => r.id === S.me.id);
   const top = S.ranking.filter((r) => r.points > 0);
   return h('div', { class: 'pad stack' }, h('div', { class: 'panel group' }, h('h2', {}, T`Aufgaben`),
-    list.length ? list.map((c) => { const ok = doneBy(c); return h('div', { class: `task ${ok ? 'done' : ''}` }, h('h3', {}, c.title), c.info && h('p', { class: 'soft' }, c.info), h('p', { class: 'small soft' }, ok ? T`Geschafft, ${plural(c.points, T`Punkt`, T`Punkte`)}` : plural(c.points, T`Punkt`, T`Punkte`)),
+    list.length ? list.map((c) => { const ok = doneBy(c); return h('div', { class: `task ${ok ? 'done' : ''}` }, h('h3', {}, c.title), c.info && h('p', { class: 'soft' }, c.info), h('p', { class: 'small soft' }, ok ? T`Geschafft, ${plural(earned(c), T`Punkt`, T`Punkte`)}` : timed(c) ? [T`${worth(c)}, noch `, h('b', { class: 'num', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))] : worth(c, 0)),
       running(c) && S.event.uploads && btn(ok ? T`Noch eins` : T`Knipsen`, () => shoot(c.id), { cls: ok ? 'small' : 'box small', ic: ok ? null : 'camera' })); })
       : h('p', { class: 'soft', style: 'padding:14px 0' }, S.event.phase === 'geplant' ? T`Die Aufgaben erscheinen, sobald es losgeht.` : T`Gerade gibt es keine Aufgabe. Schau später wieder rein.`)),
+  ahead.length > 0 && h('div', { class: 'panel group' }, h('h2', {}, T`Das kommt noch`), h('p', { class: 'small soft', style: 'margin:4px 0 6px' }, T`Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.`), h('ol', { class: 'plan' }, ahead.map((c) => h('li', {}, h('span', { class: 'at num' }, S.event.ends - S.event.starts > 864e5 && h('small', {}, dayTime(c.starts).split(/,| um /)[0]), time(c.starts)), h('span', { class: 'grow' }, h('b', {}, c.title || T`Überraschung`), h('small', {}, `${T`${c.mins} Minuten`}, ${worth(c)}`)))))),
   shotList(),
   h('div', { class: 'panel group' }, h('h2', {}, T`Rangliste`), h('p', { class: 'small soft', style: 'margin:4px 0 6px' }, T`Punkte gibt es für gelöste Aufgaben und für jedes Herz von anderen.`),
     top.length ? top.slice(0, 20).map((r, i) => h('div', { class: `rank ${r.id === S.me.id ? 'me' : ''}` }, h('span', { class: 'pos num' }, i + 1), h('span', { class: 'grow' }, r.name, role(r)), h('span', { class: 'num' }, r.points)))
@@ -355,7 +360,11 @@ function put(url, blob, progress) { // XMLHttpRequest, weil fetch keinen Upload-
     x.send(blob);
   });
 }
-setInterval(() => { document.querySelectorAll('[data-ends]').forEach((el) => { const s = (el.dataset.ends - serverClock.now()) / 1e3; if (s <= 0) draw(); else el.textContent = clock(s); }); }, 500);
+let phases = '';
+setInterval(() => {
+  // Beginnt oder endet eine Aufgabe, neu zeichnen, auch wenn gerade keine Verbindung besteht
+  const p = S ? S.challenges.map(taskPhase).join() + (soon()?.id || '') : ''; if (p !== phases) { phases = p; if (S && $('.dock')) draw(); }
+  document.querySelectorAll('[data-ends]').forEach((el) => { const s = (el.dataset.ends - serverClock.now()) / 1e3; if (s <= 0) draw(); else el.textContent = clock(s); }); }, 500);
 boot();
 // In der Vorschau der Verwaltung öffnen sich Links zur Verwaltung im großen Fenster, nicht im kleinen
 if (window.parent !== window) addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="/admin"]'); if (a) { e.preventDefault(); window.parent.location.href = a.href; } }, true);
