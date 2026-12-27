@@ -837,8 +837,12 @@ const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 0, errorCorrec
 
 /* ---------- Fotobox ---------- */
 // Die Fotobox ist ein eigener Gast mit eigenem Schlüssel. Sie kann Bilder aufnehmen und drucken, aber nichts verwalten.
-const BOX = { mode: 'beide', frame: true, secs: 3, print: 'knopf', max: 36, fit: 'voll' };
-const boxOf = (ev) => (ev?.box ? { ...BOX, ...JSON.parse(ev.box) } : null);
+const FRAMES = ['farbe', 'sofort', 'film', 'gold', 'konfetti', 'herzen', 'schnee', 'ohne'], FILTERS = ['original', 'sw', 'warm', 'kuehl', 'knallig', 'retro', 'sepia'];
+// frame und filter: womit es losgeht. frames und filters: was die Gäste zur Wahl haben, bei nur einem ist es fest vorgegeben.
+const BOX = { mode: 'beide', frame: 'farbe', frames: FRAMES, filter: 'original', filters: FILTERS, secs: 3, print: 'knopf', max: 36, fit: 'voll' };
+/** Bis 2.7 gab es nur einen Rahmen, an oder aus. So eingerichtete Fotoboxen behalten ihr Aussehen. */
+const boxNow = (b) => (Array.isArray(b.frames) ? b : { ...b, frame: b.frame === false ? 'ohne' : 'farbe', frames: [b.frame === false ? 'ohne' : 'farbe'], filter: 'original', filters: ['original'] });
+const boxOf = (ev) => (ev?.box ? { ...BOX, ...boxNow(JSON.parse(ev.box)) } : null);
 const saveBox = (ev, b) => run('UPDATE events SET box = ? WHERE id = ?', JSON.stringify(b), ev.id);
 const pin = () => String(crypto.randomInt(1e5, 1e6));
 /** Legt Zugang und Gast an, falls noch nicht da oder vom Gastgeber entfernt */
@@ -1350,7 +1354,11 @@ app.get('/api/admin/events/:eid/box', async (req, res) => res.json(await boxView
 app.patch('/api/admin/events/:eid/box', async (req, res) => {
   const b = ensureBox(req.ev), x = req.body || {};
   if (['beide', 'einzel', 'collage'].includes(x.mode)) b.mode = x.mode;
-  if ('frame' in x) b.frame = Boolean(x.frame);
+  for (const [one, many, known] of [['frame', 'frames', FRAMES], ['filter', 'filters', FILTERS]]) {
+    if (Array.isArray(x[many])) { const l = known.filter((k) => x[many].includes(k)); if (l.length) b[many] = l; }
+    if (known.includes(x[one])) { b[one] = x[one]; if (!b[many].includes(x[one])) b[many] = known.filter((k) => k === x[one] || b[many].includes(k)); }
+    if (!b[many].includes(b[one])) b[one] = b[many][0];
+  }
   if ('secs' in x) b.secs = Math.round(clamp(x.secs, 2, 10, 3));
   if (['aus', 'knopf', 'auto'].includes(x.print)) b.print = x.print;
   if ('max' in x) b.max = Math.round(clamp(x.max, 0, 2000, 36));

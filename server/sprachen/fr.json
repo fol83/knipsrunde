@@ -383,5 +383,22 @@
  "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "À l’heure prévue, un compte à rebours démarre. Une photo à temps rapporte les points bonus.",
  "{0} Minuten": "{0} minutes",
  "Gleich: {0}": "Bientôt : {0}",
- "Diese Uhrzeit ist schon vorbei.": "Cette heure est déjà passée."
+ "Diese Uhrzeit ist schon vorbei.": "Cette heure est déjà passée.",
+ "Herzen": "Cœurs",
+ "Original": "Original",
+ "Rahmen": "Cadre",
+ "Filter": "Filtre",
+ "Schwarz-Weiß": "Noir et blanc",
+ "Warm": "Chaud",
+ "Kühl": "Froid",
+ "Knallig": "Éclatant",
+ "Retro": "Rétro",
+ "Sepia": "Sépia",
+ "Ohne Rahmen": "Sans cadre",
+ "Farbe der Feier": "Couleur de la fête",
+ "Sofortbild": "Photo instantanée",
+ "Filmstreifen": "Pellicule",
+ "Gold": "Or",
+ "Konfetti": "Confettis",
+ "Schnee": "Neige"
 }

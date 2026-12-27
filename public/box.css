@@ -23,3 +23,7 @@
 @media (orientation: portrait) and (max-width: 560px) { .acts { flex-direction: column; } .big1 { min-height: 58px; } }
 @media (prefers-reduced-motion: reduce) { .flash { display: none; } .bar1 i { animation: run var(--t) linear both !important; } }
 @media (orientation: portrait) { .panelx .head { flex-direction: row; justify-content: space-between; } }
+/* Kamera im Rahmen, Knöpfe für Rahmen und Filter */
+.print.framed { padding: 0 !important; overflow: hidden; border-radius: 10px !important; } .print.framed > canvas { position: absolute; inset: 0; border-radius: 0; } .print.framed .win { position: absolute; overflow: hidden; } .print.framed .win video { border-radius: 0; }
+.lookbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.4vmin; } .lookb { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 16px; border: 0; border-radius: 22px; background: #ffffffc4; color: #1c1c1e; text-align: left; font: inherit; box-shadow: 0 0 0 .5px #0000002e; } .lookb .icon { flex: none; width: 26px; height: 26px; } .lookb small, .lookb b { display: block; } .lookb small { font-size: .85rem; opacity: .7; } .lookb b { font-size: 1.05rem; line-height: 1.15; } .lookb:active { transform: scale(.97); }
+[data-dark] .lookb { background: #ffffff38; color: #fff; }

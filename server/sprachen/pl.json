@@ -384,5 +384,22 @@
  "Zur Uhrzeit startet ein Countdown. Wer rechtzeitig knipst, bekommt die Extrapunkte.": "O podanej godzinie rusza odliczanie. Kto zdąży ze zdjęciem, dostaje dodatkowe punkty.",
  "{0} Minuten": "{0} min",
  "Gleich: {0}": "Za chwilę: {0}",
- "Diese Uhrzeit ist schon vorbei.": "Ta godzina już minęła."
+ "Diese Uhrzeit ist schon vorbei.": "Ta godzina już minęła.",
+ "Herzen": "Serca",
+ "Original": "Oryginał",
+ "Rahmen": "Ramka",
+ "Filter": "Filtr",
+ "Schwarz-Weiß": "Czarno-białe",
+ "Warm": "Ciepły",
+ "Kühl": "Chłodny",
+ "Knallig": "Żywy",
+ "Retro": "Retro",
+ "Sepia": "Sepia",
+ "Ohne Rahmen": "Bez ramki",
+ "Farbe der Feier": "Kolor imprezy",
+ "Sofortbild": "Zdjęcie natychmiastowe",
+ "Filmstreifen": "Klisza",
+ "Gold": "Złoto",
+ "Konfetti": "Konfetti",
+ "Schnee": "Śnieg"
 }

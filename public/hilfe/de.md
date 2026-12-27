@@ -155,6 +155,14 @@ Ein Tablet wird zur Fotobox mit Countdown. Scanne den QR-Code unter „Fotobox�
 - Damit niemand die Seite verlässt: am iPad „Geführter Zugriff“ einschalten, auf Android die App anpinnen.
 - „Neue PIN“ meldet alle Tablets ab.
 
+**Rahmen und Filter:** In der Verwaltung unter „Fotobox“ hakst du an, was die Gäste wählen dürfen. Zur Wahl stehen acht Rahmen (Farbe der Feier, Sofortbild, Filmstreifen, Gold, Konfetti, Herzen, Schnee und ohne) und sieben Filter (Original, Schwarz-Weiß, Warm, Kühl, Knallig, Retro und Sepia).
+
+- **Fest vorgeben:** Lass nur eins angehakt. Dann sehen die Gäste dafür keinen Knopf.
+- **Damit geht es los:** legt fest, was eingestellt ist. Nach jedem Bild springt die Fotobox darauf zurück.
+- Gäste sehen Rahmen und Filter schon in der Vorschau und können sie nach dem Foto noch wechseln. Name und Datum der Feier stehen auf jedem Rahmen.
+
+Änderungen kommen sofort am Tablet an.
+
 ## [drucker] Fotodrucker
 Der Server druckt selbst, ohne Treiber. Der Drucker braucht AirPrint oder IPP, muss JPEG annehmen und im selben Netz erreichbar sein. Trage unter „Server“ seine IP-Adresse ein, prüfe die Verbindung und drucke eine Testseite. Ist das Papier leer, warten die Bilder.
 

@@ -155,6 +155,14 @@ A tablet becomes a photo booth with a countdown. Scan the QR code under “Photo
 - To keep people on the page: use Guided Access on iPad, pin the app on Android.
 - “New PIN” signs out all tablets.
 
+**Frames and filters:** In the admin area under “Photo booth” you tick what guests may choose. There are eight frames (party colour, instant photo, film strip, gold, confetti, hearts, snow and none) and seven filters (original, black and white, warm, cool, vivid, retro and sepia).
+
+- **Fixed choice:** Leave only one ticked. Guests then don’t see a button for it.
+- **Starts with:** sets the default. The booth returns to it after every picture.
+- Guests see frame and filter in the preview and can still change them after the photo. Name and date of the party are on every frame.
+
+Changes reach the tablet right away.
+
 ## [drucker] Photo printer
 The server prints by itself, without a driver. The printer needs AirPrint or IPP, must accept JPEG and be reachable on the same network. Enter its IP address under “Server”, check the connection and print a test page. If the paper runs out, the pictures wait.
 
