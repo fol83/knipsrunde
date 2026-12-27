@@ -400,5 +400,15 @@
  "Filmstreifen": "Tira de película",
  "Gold": "Oro",
  "Konfetti": "Confeti",
- "Schnee": "Nieve"
+ "Schnee": "Nieve",
+ "Ergebnis": "Resultado",
+ "nach {0}": "tras {0}",
+ "{0} P.": "{0} pts",
+ "Diesmal hat niemand mitgemacht.": "Esta vez no ha participado nadie.",
+ "und {0} weitere": "y {0} más",
+ "Gleich geht es los: {0}": "Empieza enseguida: {0}",
+ "Gast": "invitado",
+ "Gäste": "invitados",
+ "{0} dabei": "{0} participando",
+ "Scannen und mitknipsen": "Escanea y participa"
 }

@@ -400,5 +400,15 @@
  "Filmstreifen": "Pellicule",
  "Gold": "Or",
  "Konfetti": "Confettis",
- "Schnee": "Neige"
+ "Schnee": "Neige",
+ "Ergebnis": "Résultat",
+ "nach {0}": "après {0}",
+ "{0} P.": "{0} pts",
+ "Diesmal hat niemand mitgemacht.": "Personne n’a participé cette fois.",
+ "und {0} weitere": "et {0} de plus",
+ "Gleich geht es los: {0}": "C’est bientôt parti : {0}",
+ "Gast": "invité",
+ "Gäste": "invités",
+ "{0} dabei": "{0} participent",
+ "Scannen und mitknipsen": "Scannez et participez"
 }

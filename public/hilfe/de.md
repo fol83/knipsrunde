@@ -135,6 +135,13 @@ Eine Veranstaltung kann ab 12, 16 oder 18 Jahren gelten. Gäste bestätigen ihr 
 
 Oder starte die Slideshow auf einem Mac oder iPad und spiegle es per AirPlay. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
 
+**Challenges mit Uhrzeit:** Unter „Slideshow“ siehst du den Ablauf: was gerade läuft, was als Nächstes kommt und was vorbei ist. Ist eine Challenge dran, blendet der Fernseher um und bleibt bis zum Ende des Countdowns dabei. Er zeigt die Aufgabe, die Restzeit und die Bilder, die dazu hereinkommen.
+
+- **Vorher groß ankündigen:** auf Wunsch 15, 30 oder 60 Sekunden vor dem Start.
+- **Danach das Ergebnis zeigen:** wer bei dieser Challenge dabei war, mit Punkten und Zeit. Bei gleichen Punkten steht vorn, wer schneller war. Der Pokal in der Liste zeigt ein Ergebnis noch einmal.
+- **Zurück zur Slideshow:** beendet die Anzeige früher, die Challenge läuft trotzdem weiter.
+- Schaltest du „Ganzer Bildschirm bis zum Ende“ aus, läuft nur ein kleiner Countdown über den Bildern.
+
 ## [challenges] Challenges
 Kleine Fotoaufgaben mit Punkten, zum Beispiel „Selfie mit dem Gastgeber“. Nimm eine Vorlage oder schreibe eigene. Entwürfe sehen nur Admins. Als Blitz-Challenge läuft eine Aufgabe gegen die Uhr und erscheint groß auf dem Fernseher.
 

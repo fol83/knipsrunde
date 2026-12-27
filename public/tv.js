@@ -66,15 +66,16 @@ async function start() {
     now: follow,
     media(m) {
       const i = S.media.findIndex((x) => x.id === m.id);
-      if (i >= 0) { const was = S.media[i]; S.media[i] = m; if (same(was) !== same(m) && shown.has(same(was))) shown.set(same(m), Math.max(shown.get(same(m)) || 0, shown.get(same(was)))); return; }
+      if (i >= 0) { const was = S.media[i]; S.media[i] = m; if (arena && [m.ch, was.ch].includes(arena.c.id)) arenaNews(was.ch !== m.ch && m); if (same(was) !== same(m) && shown.has(same(was))) shown.set(same(m), Math.max(shown.get(same(m)) || 0, shown.get(same(was)))); return; }
       S.media.push(m); S.media.sort((a, b) => a.at - b.at);
+      if (arena?.c.id === m.ch) arenaNews(m);
       if (Date.now() + serverClock.off - m.created < 6 * 3600e3 && !shown.has(same(m))) fresh.push(m.id);
       if (waiting) next();
     },
-    gone({ id }) { S.media = S.media.filter((m) => m.id !== id); if (current?.ids.includes(id)) next(); },
+    gone({ id }) { S.media = S.media.filter((m) => m.id !== id); if (arena) arenaNews(); else if (current?.ids.includes(id)) next(); },
     event(ev) { const was = JSON.stringify(opt); S.event = ev; setOpt(ev.settings); setLook(ev); overlay(); if (JSON.stringify(opt) !== was && !paused && !following()) next(); },
     challenges(c) { S.challenges = c; overlay(); }, ranking(r) { S.ranking = r; },
-    blitz(c) { sinceCard = 0; tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Nur jetzt: ${worth(c)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
+    blitz(c) { sinceCard = 0; const k = S.challenges.findIndex((x) => x.id === c.id); if (k >= 0) S.challenges[k] = c; else S.challenges.push(c); skipped = null; if (opt.takeover) return direct(); tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Nur jetzt: ${worth(c)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
     reise(t) { S.trip = t; }, reset() { location.replace('/tv'); }, remote,
   }, () => load().then(() => { if (inApp && S.playing) follow(S.playing); }).catch(() => {}));
   if (inApp) controls();
@@ -91,6 +92,10 @@ function tell(x) {
 const following = () => inApp && (lead > Date.now() || paused);
 function follow(n) {
   if (!inApp) return;
+  // Der Gastgeber hat am Fernseher zur Slideshow zurückgeschaltet
+  if (arena && n && n.card !== 'arena' && Date.now() - arena.since > 5000) { skipped = arena.key; arena = null; overlay(); }
+  if (arena) { if (n && n.paused !== paused) { paused = n.paused; overlay(); } return; }
+  if (n?.card === 'arena') return;
   if (!n) { lead = 0; if (paused) { paused = false; overlay(); } clearTimeout(timer); timer = setTimeout(next, 1500); return; }
   const was = paused; paused = n.paused; lead = Date.now() + (n.secs + 6) * 1000;
   if (was !== paused) { overlay(); const v = stage.lastChild?.querySelector('video'); if (paused) v?.pause(); else v?.play().catch(() => {}); }
@@ -108,6 +113,8 @@ function controls() {
   document.body.classList.add('inapp'); document.body.append(bar);
 }
 function remote({ cmd, id }) {
+  if (cmd === 'score') { const c = S.challenges.find((x) => x.id === id); if (c) { forced = { c, until: serverClock.now() + (opt.score || 60) * 1000 }; direct(); } return; }
+  if (arena && !['pause', 'play'].includes(cmd)) { skipped = arena.key; forced = null; arena = null; overlay(); }
   if (cmd === 'pause') { paused = true; clearTimeout(timer); stage.lastChild?.querySelector('video')?.pause(); overlay(); tell(last); }
   else if (cmd === 'play') { paused = false; overlay(); next(); }
   else if (cmd === 'next') next();
@@ -119,6 +126,7 @@ function remote({ cmd, id }) {
 let waiting = false, current = null;
 async function next() {
   clearTimeout(timer);
+  if (arena) return;
   if (inApp && paused) return;
   const my = ++turn;
   if (back > 0) { back--; const ids = history[history.length - 1 - back]?.filter(find); if (back > 0 && ids?.length) return show(ids.map(find), my, true); }
@@ -225,7 +233,7 @@ async function wall(m, my, isNew) {
   plan(Math.max(2, opt.duration * 0.7));
 }
 /* ---------- Zwischenkarten ---------- */
-function showCard(scene, secs) { ++turn; waiting = false; put(scene); plan(secs); }
+function showCard(scene, secs) { if (arena) return; ++turn; waiting = false; put(scene); plan(secs); }
 function rankingCard() {
   tell({ card: 'ranking', secs: 10 });
   const top = S.ranking.filter((r) => r.points > 0).slice(0, 6);
@@ -242,14 +250,69 @@ function taskCard() {
   showCard(h('div', { class: 'scene card' }, h('h1', {}, T`Wer macht mit?`), c.length ? h('div', { class: 'list tasks' }, c.map((x) => h('div', {}, h('span', {}, x.title), h('span', {}, `${x.points + (taskPhase(x) === 'timed' ? x.bonus : 0)} P.`)))) : h('p', {}, T`Gerade gibt es keine Aufgabe.`)), 10);
 }
 function waitCard() {
+  if (arena) return;
   waiting = true; tell({ card: 'wait', secs: 30 });
   const w = h('div', { class: 'scene card' }, h('div', { class: 'wait' }, h('div', { style: 'display:grid;gap:calc(2.4*var(--u))' }, h('h1', {}, S.event.name), h('p', {}, opt.onlyFav && S.media.length ? T`Noch keine Favoriten markiert.` : inApp ? T`Noch keine Bilder. Knips das erste, dann geht es los.` : T`Scannt den Code und schickt das erste Bild auf den Fernseher.`)), !inApp && h('img', { class: 'qrbig', src: S.qr, alt: T`QR-Code zum Mitmachen` })));
   put(w); overlay();
   timer = setTimeout(next, 30000);
 }
+/* ---------- Challenge auf dem ganzen Bildschirm ---------- */
+// Ankündigung, Countdown mit den Bildern der Aufgabe, Ergebnis. Erst danach läuft die Slideshow weiter.
+let arena = null, skipped = null, forced = null;
+function arenaNow() {
+  const now = serverClock.now();
+  if (forced && forced.until > now && S.challenges.some((c) => c.id === forced.c.id)) return { mode: 'score', c: S.challenges.find((c) => c.id === forced.c.id), until: forced.until };
+  forced = null; if (!opt.takeover) return null;
+  const run = S.challenges.filter((c) => taskPhase(c) === 'timed').sort((a, b) => a.ends - b.ends)[0]; if (run) return { mode: 'run', c: run, until: run.ends };
+  const soon = opt.lead && S.challenges.filter((c) => taskPhase(c) === 'planned' && c.starts - now < opt.lead * 1000).sort((a, b) => a.starts - b.starts)[0];
+  const over = opt.score && S.challenges.filter((c) => c.ends && c.state !== 'draft' && c.ends <= now && now - c.ends < opt.score * 1000).sort((a, b) => b.ends - a.ends)[0];
+  return soon ? { mode: 'soon', c: soon, until: soon.starts } : over ? { mode: 'score', c: over, until: over.ends + opt.score * 1000 } : null;
+}
+/** Prüft zweimal je Sekunde, was dran ist, und blendet nur bei einem Wechsel über */
+function direct() {
+  let a = arenaNow(); const key = a && `${a.mode}${a.c.id}/${a.until}`; if (key && key === skipped) a = null;
+  if (!a) { if (arena) { arena = null; overlay(); if (paused) { paused = false; overlay(); } next(); } return; }
+  if (arena?.key === key) { if (arena.title !== a.c.title) { arena = { ...arena, c: a.c, title: a.c.title }; drawArena(); } return; }
+  clearTimeout(timer); ++turn; waiting = false; stage.lastChild?.querySelector?.('video')?.pause();
+  arena = { ...a, key, title: a.c.title, since: Date.now(), at: 0 }; drawArena(); overlay();
+}
+const arenaPics = () => S.media.filter((m) => m.ch === arena.c.id && (!arena.c.starts || m.created >= arena.c.starts - 1000)).sort((a, b) => b.created - a.created);
+/** Wer war dabei? Zuerst nach Punkten, bei Gleichstand gewinnt, wer schneller war */
+function arenaScore() {
+  const by = new Map(), c = arena.c;
+  for (const m of arenaPics()) { const r = by.get(m.g) || { name: m.name, bonus: 0, first: Infinity }; r.bonus = Math.max(r.bonus, m.bo || 0); r.first = Math.min(r.first, m.created); by.set(m.g, r); }
+  return [...by.values()].map((r) => ({ ...r, points: c.points + r.bonus })).sort((a, b) => b.points - a.points || a.first - b.first);
+}
+function drawArena() {
+  const { mode, c, until } = arena, name = c.title || T`Überraschung`, left = () => clock((until - serverClock.now()) / 1e3), side = h('div', { class: 'aside' }), people = h('p', { class: 'acount' });
+  arena.side = side; arena.people = people;
+  if (mode === 'score') {
+    const l = arenaScore(), top = l.slice(0, 6), pics = arenaPics().slice(0, 4);
+    fill(side, pics.length > 0 && h('div', { class: `mosaic n${pics.length}` }, pics.map((m) => h('img', { src: `/m/${m.id}/${m.type === 'video' ? 'poster' : 'web'}`, alt: '' }))));
+    put(h('div', { class: `scene card arena ${pics.length ? '' : 'solo'}` }, h('div', { class: 'amain' }, h('p', {}, T`Ergebnis`), h('h1', {}, name), top.length ? h('div', { class: 'list' }, top.map((r, i) => h('div', {}, h('span', {}, i + 1), h('span', {}, r.name, c.starts && r.first > c.starts && h('small', {}, T`nach ${clock((r.first - c.starts) / 1e3)}`)), h('span', {}, T`${r.points} P.`)))) : h('p', {}, T`Diesmal hat niemand mitgemacht.`), l.length > 6 && h('p', { class: 'acount' }, T`und ${l.length - 6} weitere`)), pics.length > 0 && side));
+  } else {
+    put(h('div', { class: `scene card arena ${mode}` }, h('div', { class: 'amain' }, h('p', {}, mode === 'soon' ? T`Gleich geht es los: ${worth(c)}` : T`Nur jetzt: ${worth(c)}`), h('h1', {}, name), c.info && h('p', { class: 'ainfo' }, c.info), h('div', { class: 'big', 'data-ends': until }, left()), people), side));
+    turnPic();
+  }
+  tell({ card: 'arena', secs: Math.min(700, Math.max(1, (until - serverClock.now()) / 1e3)) });
+}
+/** Rechts laufen die Bilder der Aufgabe durch. Solange es keine gibt, steht dort der QR-Code. */
+async function turnPic(now) {
+  const a = arena; if (!a || a.mode === 'score') return; clearTimeout(a.timer);
+  const l = arenaPics(), n = new Set(l.map((m) => m.g)).size; fill(a.people, n > 0 && T`${plural(n, T`Gast`, T`Gäste`)} dabei`);
+  const m = now || l[a.at++ % (l.length || 1)];
+  if (!m) { if (!a.side.querySelector('.qrbig')) fill(a.side, !inApp && h('div', { class: 'join' }, h('img', { class: 'qrbig', src: S.qr, alt: T`QR-Code zum Mitmachen` }), h('p', {}, T`Scannen und mitknipsen`))); return; }
+  const img = await loadImg(`/m/${m.id}/${m.type === 'video' ? 'poster' : 'web'}`); if (arena !== a) return;
+  if (img) { const old = [...a.side.children], f = h('figure', { class: 'apic' }, img, opt.names && h('figcaption', {}, m.name)); if (old[0]?.dataset.id !== m.id) { f.dataset.id = m.id; a.side.prepend(f); a.side.append(f); setTimeout(() => old.forEach((o) => o.remove()), 1000); } }
+  a.timer = setTimeout(turnPic, Math.max(4, opt.duration) * 1000); if (l.length < 2) return;
+  tell({ card: 'arena', secs: Math.min(700, Math.max(1, (a.until - serverClock.now()) / 1e3)) });
+}
+/** Neues oder entferntes Bild während der Challenge */
+function arenaNews(m) { if (arena.mode === 'score') { clearTimeout(arena.redo); arena.redo = setTimeout(() => arena?.mode === 'score' && drawArena(), 800); } else { if (!arenaPics().length) fill(arena.side); arena.at = m ? 1 : 0; turnPic(m || undefined); } }
 let blitzOn, nextOn;
 const comingUp = () => opt?.challenges && S.challenges.filter((c) => taskPhase(c) === 'planned' && c.starts - serverClock.now() < 5 * 60e3).sort((a, b) => a.starts - b.starts)[0];
 function overlay() {
+  if (arena) { nextOn = undefined; blitzOn = null; fill(over, paused && h('div', { class: 'paused' }, T`Pause`)); return; }
   const b = S.challenges.filter((c) => taskPhase(c) === 'timed').sort((x, y) => x.ends - y.ends)[0], n = !b && comingUp();
   blitzOn = b; nextOn = n?.id;
   fill(over, b && h('div', { class: 'blitz' }, h('span', {}, b.title), h('span', { class: 'big', 'data-ends': b.ends }, clock((b.ends - serverClock.now()) / 1e3))),
@@ -257,8 +320,9 @@ function overlay() {
     opt.qr && !waiting && h('div', { class: 'qr' }, h('img', { src: S.qr, alt: T`QR-Code zum Mitmachen` }), T`Mitknipsen`), paused && h('div', { class: 'paused' }, T`Pause`));
 }
 setInterval(() => {
+  if (S && opt) direct();
   document.querySelectorAll('[data-ends]').forEach((el) => { el.textContent = clock((el.dataset.ends - serverClock.now()) / 1e3); });
-  if (S && opt && ((blitzOn && blitzOn.ends < serverClock.now()) || (!blitzOn && (comingUp() || undefined)?.id !== nextOn))) overlay();
+  if (S && opt && !arena && ((blitzOn && blitzOn.ends < serverClock.now()) || (!blitzOn && (comingUp() || undefined)?.id !== nextOn))) overlay();
 }, 500);
 setInterval(() => { if (opt && $('.qr', over) ? waiting : opt?.qr && !waiting) overlay(); }, 1000);
 

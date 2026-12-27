@@ -401,5 +401,15 @@
  "Filmstreifen": "Klisza",
  "Gold": "Złoto",
  "Konfetti": "Konfetti",
- "Schnee": "Śnieg"
+ "Schnee": "Śnieg",
+ "Ergebnis": "Wynik",
+ "nach {0}": "po {0}",
+ "{0} P.": "{0} pkt",
+ "Diesmal hat niemand mitgemacht.": "Tym razem nikt nie wziął udziału.",
+ "und {0} weitere": "i jeszcze {0}",
+ "Gleich geht es los: {0}": "Zaraz zaczynamy: {0}",
+ "Gast": "gość",
+ "Gäste": "gości",
+ "{0} dabei": "{0} bierze udział",
+ "Scannen und mitknipsen": "Zeskanuj i dołącz"
 }

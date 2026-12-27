@@ -400,5 +400,15 @@
  "Filmstreifen": "Filmstrook",
  "Gold": "Goud",
  "Konfetti": "Confetti",
- "Schnee": "Sneeuw"
+ "Schnee": "Sneeuw",
+ "Ergebnis": "Uitslag",
+ "nach {0}": "na {0}",
+ "{0} P.": "{0} ptn",
+ "Diesmal hat niemand mitgemacht.": "Deze keer deed niemand mee.",
+ "und {0} weitere": "en nog {0}",
+ "Gleich geht es los: {0}": "Het begint zo: {0}",
+ "Gast": "gast",
+ "Gäste": "gasten",
+ "{0} dabei": "{0} doen mee",
+ "Scannen und mitknipsen": "Scan en doe mee"
 }

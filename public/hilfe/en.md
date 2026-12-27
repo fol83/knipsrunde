@@ -135,6 +135,13 @@ An event can be rated 12, 16 or 18. Guests confirm their age themselves, this is
 
 Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
 
+**Challenges with a set time:** Under “Slideshow” you see the programme: what is running, what comes next and what is over. When a challenge is due, the TV switches over and stays with it until the countdown ends. It shows the task, the time left and the pictures coming in for it.
+
+- **Announce in full screen before:** 15, 30 or 60 seconds before the start, if you like.
+- **Show the result afterwards:** who took part in this challenge, with points and time. With equal points, whoever was faster comes first. The trophy in the list shows a result again.
+- **Back to the slideshow:** ends the display early, the challenge keeps running.
+- If you switch off “Full screen until the end”, only a small countdown runs over the pictures.
+
 ## [challenges] Challenges
 Small photo tasks with points, for example “Selfie with the host”. Use a template or write your own. Drafts are only visible to admins. As a flash challenge, a task runs against the clock and appears large on the TV.
 

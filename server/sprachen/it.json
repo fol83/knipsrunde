@@ -400,5 +400,15 @@
  "Filmstreifen": "Pellicola",
  "Gold": "Oro",
  "Konfetti": "Coriandoli",
- "Schnee": "Neve"
+ "Schnee": "Neve",
+ "Ergebnis": "Risultato",
+ "nach {0}": "dopo {0}",
+ "{0} P.": "{0} pt",
+ "Diesmal hat niemand mitgemacht.": "Stavolta non ha partecipato nessuno.",
+ "und {0} weitere": "e altri {0}",
+ "Gleich geht es los: {0}": "Si parte tra poco: {0}",
+ "Gast": "ospite",
+ "Gäste": "ospiti",
+ "{0} dabei": "{0} in gara",
+ "Scannen und mitknipsen": "Scansiona e partecipa"
 }

@@ -14,7 +14,6 @@ This manual is also in the app under “Help”, with search and printing.
   - [Guest list](#gaesteliste)
   - [Event settings](#einstellungen)
 - **Pictures and program**
-  - [View and approve pictures](#bilder-freigeben)
   - [Filter for offensive pictures](#bilderfilter)
   - [Duplicate and blurry pictures](#doppelte)
   - [Age rating](#altersfreigabe)
@@ -41,9 +40,6 @@ This manual is also in the app under “Help”, with search and printing.
   - [Update](#update)
   - [Troubleshooting](#probleme)
 - **For guests**
-  - [Join in](#gast-start)
-  - [Your pictures](#gast-bilder)
-  - [Come back later](#gast-wieder)
 
 ## Getting started
 
@@ -163,8 +159,7 @@ It shows how many pictures and points everyone has. Most pictures wins the crown
 
 ## Pictures and program
 
-<a name="bilder-freigeben"></a>
-### View and approve pictures
+## [bilder-freigeben] View and approve pictures
 In the gallery you can filter by flagged, blurry, waiting, favourites, 18+ and hidden. In the large view you can approve, hide, delete, print or send a picture to the TV.
 
 With “Approve photos first” in the settings, nobody sees a new picture before you agree.
@@ -195,6 +190,13 @@ An event can be rated 12, 16 or 18. Guests confirm their age themselves, this is
 2. Enter the code shown there in the admin area under “Slideshow”.
 
 Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
+
+**Challenges with a set time:** Under “Slideshow” you see the programme: what is running, what comes next and what is over. When a challenge is due, the TV switches over and stays with it until the countdown ends. It shows the task, the time left and the pictures coming in for it.
+
+- **Announce in full screen before:** 15, 30 or 60 seconds before the start, if you like.
+- **Show the result afterwards:** who took part in this challenge, with points and time. With equal points, whoever was faster comes first. The trophy in the list shows a result again.
+- **Back to the slideshow:** ends the display early, the challenge keeps running.
+- If you switch off “Full screen until the end”, only a small countdown runs over the pictures.
 
 <a name="challenges"></a>
 ### Challenges
@@ -427,20 +429,17 @@ Docker: `docker compose pull && docker compose up -d`, or “Update” in your N
 
 ## For guests
 
-<a name="gast-start"></a>
-### Join in
+## [gast-start] Join in
 1. Scan the QR code on the invitation or open the link.
 2. Enter your name and, if needed, the code word.
 3. Take pictures in the app or choose some from your library.
 
 **Page doesn’t open?** Ask for the party’s Wi-Fi and turn off mobile data for a moment.
 
-<a name="gast-bilder"></a>
-### Your pictures
+## [gast-bilder] Your pictures
 Only take pictures of people who agree, and ask the parents of children. All guests see your pictures once approved, also on the TV. You can delete your own pictures in the large view at any time. If it says “Waiting for approval”, a person will look at it.
 
 If you are in a picture and don’t want that, say so directly or ask the host or an admin to delete it.
 
-<a name="gast-wieder"></a>
-### Come back later
+## [gast-wieder] Come back later
 On the same phone the link is enough. Add the page to your home screen from the menu, then you stay signed in even if you clear your browser data. For another device there is a personal link in the menu. Don’t pass it on.

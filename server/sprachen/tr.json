@@ -400,5 +400,15 @@
  "Filmstreifen": "Film şeridi",
  "Gold": "Altın",
  "Konfetti": "Konfeti",
- "Schnee": "Kar"
+ "Schnee": "Kar",
+ "Ergebnis": "Sonuç",
+ "nach {0}": "{0} sonra",
+ "{0} P.": "{0} p.",
+ "Diesmal hat niemand mitgemacht.": "Bu sefer kimse katılmadı.",
+ "und {0} weitere": "ve {0} kişi daha",
+ "Gleich geht es los: {0}": "Birazdan başlıyor: {0}",
+ "Gast": "misafir",
+ "Gäste": "misafir",
+ "{0} dabei": "{0} katılıyor",
+ "Scannen und mitknipsen": "Tara ve katıl"
 }

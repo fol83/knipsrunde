@@ -9,7 +9,7 @@ import { boxView, printNow } from './fotobox.js';
 import { adminsView, inviteView } from './admins.js';
 import { downloads } from './download.js';
 import { dateField, when } from './termin.js';
-import { pickIdeas, schedule, timeline } from './zeitplan.js';
+import { pickIdeas, program, schedule, timeline } from './zeitplan.js';
 import { homeNav, setBrand, shell } from './rahmen.js';
 import { deviceView, wizard } from './einrichtung.js';
 import { guestPreview } from './vorschau.js';
@@ -79,7 +79,7 @@ const route = guardLogin(async () => {
       scan(s) { scan = s.done < s.total ? s : null; const el = $('#scan'); if (el) el.textContent = scanText(s); if (!scan) toast(s.found ? T`${plural(s.found, T`Bild wartet`, T`Bilder warten`)} auf deine Freigabe` : T`Alles unauffällig`); },
       boxen({ count }) { D.event.boxes = count; paint('start', 'fotobox'); }, reise(t) { D.trip = t; paint('start'); }, druck(p) { D.prints = p; dispatchEvent(new CustomEvent('druck', { detail: p })); },
       gone({ id: x }) { D.media = D.media.filter((m) => m.id !== x); paint('bilder', 'einladen'); }, hearts({ id: x, hearts }) { const m = D.media.find((y) => y.id === x); if (m) { m.hearts = hearts; paint('bilder'); } },
-      challenges(c) { D.challenges = c; paint('challenges', 'start'); }, ranking(r) { D.ranking = r; paint('gaeste', 'einladen', 'start'); }, guests() {}, wieder(l) { const n = l.length > (D.claims?.length || 0); D.claims = l; if (n) toast(T`${l.at(-1).name} möchte wieder rein`); paint('start', 'gaeste'); },
+      challenges(c) { D.challenges = c; paint('challenges', 'start', 'slideshow'); }, ranking(r) { D.ranking = r; paint('gaeste', 'einladen', 'start'); }, guests() {}, wieder(l) { const n = l.length > (D.claims?.length || 0); D.claims = l; if (n) toast(T`${l.at(-1).name} möchte wieder rein`); paint('start', 'gaeste'); },
       event(e) { D.event = e; if (e.rendering === null) filmP = null; head(); paint('film', 'einladen', 'start'); }, tv({ count }) { D.event.tvs = count; paint('start'); const el = $('#tvs'); if (el) el.replaceWith(tvState()); },
       film({ p, error }) { if (error) toast(T(error), true); else { filmP = p; const b = $('#filmp'); if (b) { b.value = p; b.nextSibling.textContent = `${p} %`; } else paint('film'); } },
       raus: check,
@@ -265,7 +265,9 @@ const VIEWS = {
     const choice = (label, k, o) => h('label', { class: 'f' }, label, h('select', { onchange: (e) => save(k)(e.target.value) }, Object.entries(o).map(([v, n]) => h('option', { value: v, selected: s[k] === v }, n))));
     const num = (label, k, min, max, unit) => { const out = h('span', { class: 'soft num', style: 'font-weight:400' }, `${s[k]} ${unit}`); return h('label', { class: 'f' }, h('span', { class: 'row' }, h('span', { class: 'grow' }, label), out), h('input', { type: 'range', min, max, value: s[k], oninput: (e) => { out.textContent = `${e.target.value} ${unit}`; }, onchange: (e) => save(k)(Number(e.target.value)) })); };
     const sw = (label, k, info) => h('label', { class: 'switch' }, h('span', {}, label, info && h('small', {}, info)), h('input', { type: 'checkbox', checked: s[k], onchange: (e) => save(k)(e.target.checked) }));
-    const cmd = (c) => attempt(async () => { const r = await api('POST', url('/remote'), { cmd: c }); if (!r.tvs) toast(T`Es ist kein Fernseher verbunden.`, true); });
+    const cmd = (c, id) => attempt(async () => { const r = await api('POST', url('/remote'), { cmd: c, id }); if (!r.tvs) toast(T`Es ist kein Fernseher verbunden.`, true); });
+    const secs = (label, k, l, info) => h('label', { class: 'f' }, label, info && h('small', {}, info), h('select', { onchange: (e) => save(k)(Number(e.target.value)) }, l.map((n) => h('option', { value: n, selected: s[k] === n }, !n ? T`Gar nicht` : n < 120 ? T`${n} Sekunden` : T`${n / 60} Minuten`))));
+    const plan = program(D.challenges, D.event, { blitz: blitzSheet, score: (c) => cmd('score', c.id)(), back: cmd('next'), plan: () => { location.hash = `#/e/${D.event.id}/challenges`; } });
     return h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel' }, h('h2', {}, T`Fernseher`), tvState(),
       h('ol', { class: 'steps' }, h('li', {}, T`Öffne auf dem Fernseher oder dem Gerät, das du spiegelst: `, h('b', { class: 'link' }, D.tv)), h('li', {}, T`Gib hier den Code ein, der dort erscheint.`)),
       h('form', { class: 'row', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', url('/tv'), { code: codeIn.value }); codeIn.value = ''; toast(T`Fernseher verbunden`); }) }, h('div', { class: 'grow' }, codeIn), btn(T`Verbinden`, null, { type: 'submit', cls: 'main' })),
@@ -273,8 +275,9 @@ const VIEWS = {
       h('details', {}, h('summary', {}, T`So kommt es per AirPlay auf den Fernseher`), h('div', { class: 'stack small', style: 'padding-top:10px' }, h('p', {}, h('b', {}, T`Mac: `), T`Slideshow auf dem Gerät starten, im Kontrollzentrum „Bildschirmsynchronisierung“ wählen und einmal ins Bild klicken.`), h('p', {}, h('b', {}, T`iPad oder iPhone: `), T`Slideshow starten, Gerät quer halten und im Kontrollzentrum „Bildschirmsynchronisierung“ wählen. Das iPad füllt den Fernseher besser. Automatische Sperre so lange ausschalten.`), h('p', {}, h('b', {}, T`Windows oder Android: `), T`Seite in Chrome öffnen und über das Menü streamen.`), h('p', {}, h('b', {}, T`Ohne Spiegeln: `), T`Die Adresse direkt im Browser des Fernsehers öffnen, oder den fertigen Film per AirPlay senden.`))),
       btn(T`Alle Fernseher trennen`, attempt(async () => { if (await ask(T`Fernseher trennen?`, T`Bisherige Slideshow-Links gelten dann nicht mehr.`, T`Trennen`)) { await api('POST', url('/tv/reset')); await load(D.event.id); paint('slideshow'); } }), { cls: 'small' })),
     h('div', { class: 'panel' }, h('h2', {}, T`Fernbedienung`), h('div', { class: 'remote' }, btn(T`Zurück`, cmd('prev')), btn(T`Pause`, cmd('pause')), btn(T`Weiter`, cmd('play')), btn(T`Nächstes`, cmd('next'))), h('div', { class: 'two' }, btn(T`Rangliste zeigen`, cmd('ranking')), btn(T`Challenges zeigen`, cmd('challenges'))), h('p', { class: 'small soft' }, T`Ein bestimmtes Bild schickst du aus der Bildansicht auf den Fernseher.`))),
+    h('div', { class: 'stack' }, plan, h('div', { class: 'panel' }, h('h2', {}, T`Challenges mit Countdown`), sw(T`Ganzer Bildschirm bis zum Ende`, 'takeover', T`Die Slideshow macht Pause und läuft danach weiter. Aus zeigt nur einen kleinen Countdown über den Bildern.`), s.takeover && [secs(T`Vorher groß ankündigen`, 'lead', [0, 15, 30, 60]), secs(T`Danach das Ergebnis zeigen`, 'score', [0, 30, 60, 120, 180], T`Nur für diese Challenge: wer dabei war, mit Punkten und Zeit.`)]),
     h('div', { class: 'panel' }, h('h2', {}, T`Aussehen`), h('p', { class: 'small soft' }, T`Änderungen sind sofort auf dem Fernseher zu sehen.`), choice(T`Anordnung`, 'layout', { auto: T`Automatisch, Hochkantbilder nebeneinander`, single: T`Immer ein Bild`, wall: T`Fotowand mit Sofortbildern` }), choice(T`Reihenfolge`, 'order', { mix: T`Gemischt`, new: T`Neueste zuerst`, time: T`Von Anfang bis Ende` }), choice(T`Übergang`, 'transition', { fade: T`Überblenden`, zoom: T`Überblenden mit langsamem Zoom`, slide: T`Schieben`, none: T`Ohne` }),
-      num(T`Dauer pro Bild`, 'duration', 3, 30, T`Sek.`), sw(T`Videos zeigen`, 'videos'), num(T`Videos höchstens`, 'videoMax', 5, 120, T`Sek.`), sw(T`Ton bei Videos`, 'sound', T`Dafür einmal ins Bild auf dem Fernseher tippen.`), sw(T`Nur Favoriten`, 'onlyFav'), sw(T`Namen zeigen`, 'names'), sw(T`Bildtext zeigen`, 'captions'), sw(T`QR-Code zum Mitmachen`, 'qr'), sw(T`Challenges einblenden`, 'challenges'), sw(T`Rangliste einblenden`, 'ranking'), num(T`Einblendung alle`, 'every', 3, 30, T`Bilder`)));
+      num(T`Dauer pro Bild`, 'duration', 3, 30, T`Sek.`), sw(T`Videos zeigen`, 'videos'), num(T`Videos höchstens`, 'videoMax', 5, 120, T`Sek.`), sw(T`Ton bei Videos`, 'sound', T`Dafür einmal ins Bild auf dem Fernseher tippen.`), sw(T`Nur Favoriten`, 'onlyFav'), sw(T`Namen zeigen`, 'names'), sw(T`Bildtext zeigen`, 'captions'), sw(T`QR-Code zum Mitmachen`, 'qr'), sw(T`Challenges einblenden`, 'challenges'), sw(T`Rangliste einblenden`, 'ranking'), num(T`Einblendung alle`, 'every', 3, 30, T`Bilder`))));
   },
   film() {
     const e = D.event, r = filmP;
@@ -346,5 +349,5 @@ function download() {
   downloads({ title: T`Bilder herunterladen`, items: D.media.filter((m) => m.st === 'ready'), all: url('/zip'), pick: url('/pick'), zip: (s) => url(`/zip?sel=${s}`), kind: 'orig', sizes: true,
     filters: { Favoriten: (m) => m.fav, 'Mit Herz': (m) => m.hearts > 0 } });
 }
-setInterval(() => document.querySelectorAll('[data-ends]').forEach((el) => { const s = (el.dataset.ends - serverClock.now()) / 1e3; if (s <= -1) load(D.event.id).then(() => paint('challenges')); else el.textContent = clock(s); }), 1000);
+setInterval(() => document.querySelectorAll('[data-ends]').forEach((el) => { const s = (el.dataset.ends - serverClock.now()) / 1e3; if (s <= -1) load(D.event.id).then(() => paint('challenges', 'slideshow')); else el.textContent = clock(s); }), 1000);
 login().catch((e) => toast(e.message, true));

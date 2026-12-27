@@ -3,6 +3,7 @@
 - Neu: Challenges nach Zeitplan. Sie starten zu einer festen Uhrzeit mit Countdown bei allen Gästen und auf dem Fernseher, zum Beispiel um 22 Uhr „Fotos vom Buffet“
 - Neu: Extrapunkte für alle, die im Countdown knipsen, auf Wunsch auch bei Blitz-Challenges
 - Neu: Aufgaben bis zum Start geheim halten, Ideen mit Uhrzeit passend zum Anlass
+- Neu: Die Slideshow zeigt Challenges mit Uhrzeit groß auf dem Fernseher, mit Ankündigung, Countdown und danach dem Ergebnis dieser Challenge. Die Verwaltung zeigt den Ablauf
 - Neu: Fotobox mit acht Rahmen und sieben Filtern. Was die Gäste wählen dürfen oder was fest vorgegeben ist, stellst du in der Verwaltung ein
 - Neu: Fotobuch als Entwurf ansehen und als PDF sichern, in acht üblichen Formaten
 - Die Bilderauswahl fürs Fotobuch steht jetzt direkt im ersten Schritt, die Anleitung gilt für jeden Anbieter

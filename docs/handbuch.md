@@ -14,7 +14,6 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche und zum 
   - [Gästeliste](#gaesteliste)
   - [Einstellungen der Veranstaltung](#einstellungen)
 - **Bilder und Programm**
-  - [Bilder ansehen und freigeben](#bilder-freigeben)
   - [Filter für anstößige Bilder](#bilderfilter)
   - [Doppelte und unscharfe Bilder](#doppelte)
   - [Altersfreigabe](#altersfreigabe)
@@ -41,9 +40,6 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche und zum 
   - [Aktualisieren](#update)
   - [Wenn etwas hakt](#probleme)
 - **Für Gäste**
-  - [Mitmachen](#gast-start)
-  - [Deine Bilder](#gast-bilder)
-  - [Später wiederkommen](#gast-wieder)
 
 ## Loslegen
 
@@ -163,8 +159,7 @@ Sie zeigt, wer wie viele Bilder und Punkte hat. Die meisten Bilder bringen die K
 
 ## Bilder und Programm
 
-<a name="bilder-freigeben"></a>
-### Bilder ansehen und freigeben
+## [bilder-freigeben] Bilder ansehen und freigeben
 In der Galerie filterst du nach Auffällig, Unscharf, Freigeben, Favoriten, Ab 18 und Ausgeblendet. In der Großansicht kannst du ein Bild freigeben, ausblenden, löschen, drucken oder auf den Fernseher schicken.
 
 Mit „Bilder erst freigeben“ in den Einstellungen sieht niemand ein neues Bild, bevor du zustimmst.
@@ -195,6 +190,13 @@ Eine Veranstaltung kann ab 12, 16 oder 18 Jahren gelten. Gäste bestätigen ihr 
 2. Gib den Code, der dort erscheint, in der Verwaltung unter „Slideshow“ ein.
 
 Oder starte die Slideshow auf einem Mac oder iPad und spiegle es per AirPlay. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
+
+**Challenges mit Uhrzeit:** Unter „Slideshow“ siehst du den Ablauf: was gerade läuft, was als Nächstes kommt und was vorbei ist. Ist eine Challenge dran, blendet der Fernseher um und bleibt bis zum Ende des Countdowns dabei. Er zeigt die Aufgabe, die Restzeit und die Bilder, die dazu hereinkommen.
+
+- **Vorher groß ankündigen:** auf Wunsch 15, 30 oder 60 Sekunden vor dem Start.
+- **Danach das Ergebnis zeigen:** wer bei dieser Challenge dabei war, mit Punkten und Zeit. Bei gleichen Punkten steht vorn, wer schneller war. Der Pokal in der Liste zeigt ein Ergebnis noch einmal.
+- **Zurück zur Slideshow:** beendet die Anzeige früher, die Challenge läuft trotzdem weiter.
+- Schaltest du „Ganzer Bildschirm bis zum Ende“ aus, läuft nur ein kleiner Countdown über den Bildern.
 
 <a name="challenges"></a>
 ### Challenges
@@ -427,20 +429,17 @@ Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren�
 
 ## Für Gäste
 
-<a name="gast-start"></a>
-### Mitmachen
+## [gast-start] Mitmachen
 1. Scanne den QR-Code auf der Einladung oder öffne den Link.
 2. Trage deinen Namen ein, wenn nötig auch das Codewort.
 3. Knipse direkt in der App oder wähle Bilder aus deiner Mediathek.
 
 **Seite öffnet sich nicht?** Frage nach dem WLAN der Feier und schalte mobile Daten kurz aus.
 
-<a name="gast-bilder"></a>
-### Deine Bilder
+## [gast-bilder] Deine Bilder
 Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle Gäste sehen deine Bilder, wenn sie freigegeben sind, auch auf dem Fernseher. Eigene Bilder kannst du in der Großansicht jederzeit löschen. Steht dort „Wartet auf Freigabe“, sieht es noch ein Mensch an.
 
 Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gastgeber oder einen Admin, es zu löschen.
 
-<a name="gast-wieder"></a>
-### Später wiederkommen
+## [gast-wieder] Später wiederkommen
 Auf demselben Handy genügt der Link. Lege die Seite über das Menü auf den Home-Bildschirm, dann bleibst du auch angemeldet, wenn du deine Browserdaten löschst. Für ein anderes Gerät gibt es im Menü deinen persönlichen Link. Gib ihn nicht weiter.

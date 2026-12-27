@@ -34,6 +34,8 @@ const DAY = 86400e3;
 const SLIDES = {
   duration: 7, transition: 'fade', order: 'mix', layout: 'auto', names: true, captions: true, qr: true,
   videos: true, videoMax: 20, sound: false, onlyFav: false, challenges: true, ranking: true, every: 8,
+  // Challenge mit Countdown: füllt den Bildschirm, kündigt sich an (Sekunden) und zeigt danach das Ergebnis (Sekunden)
+  takeover: true, lead: 30, score: 60,
 };
 const ENUMS = { transition: ['fade', 'slide', 'zoom', 'none'], order: ['mix', 'new', 'time'], layout: ['auto', 'single', 'wall'] };
 
@@ -825,7 +827,7 @@ app.get('/api/tv/:token/live', tv, (req, res) => subscribe(req.ev.id, req, res, 
 app.post('/api/tv/:token/now', tv, (req, res) => {
   const b = req.body || {};
   report(req.ev.id, str(b.by, 40), {
-    ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 4).map((x) => str(x, 40)), card: ['ranking', 'fleiss', 'tasks', 'wait'].includes(b.card) ? b.card : null,
+    ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 4).map((x) => str(x, 40)), card: ['ranking', 'fleiss', 'tasks', 'wait', 'arena'].includes(b.card) ? b.card : null,
     secs: clamp(b.secs, 1, 700, 10), paused: Boolean(b.paused),
   });
   res.json({ ok: true });
@@ -982,7 +984,7 @@ function readEvent(b, old) {
       if (!(k in b.settings)) continue;
       const x = b.settings[k];
       if (ENUMS[k]) { if (ENUMS[k].includes(x)) s[k] = x; } else if (typeof d === 'boolean') s[k] = Boolean(x);
-      else s[k] = clamp(x, k === 'duration' ? 2 : 3, k === 'videoMax' ? 600 : 60, d);
+      else s[k] = clamp(x, ['lead', 'score'].includes(k) ? 0 : k === 'duration' ? 2 : 3, { videoMax: 600, score: 300 }[k] || 60, d);
     }
     v.settings = JSON.stringify(s);
   }
@@ -1345,7 +1347,7 @@ app.post('/api/admin/events/:eid/tv/reset', (req, res) => {
   res.json({ ok: true });
 });
 app.post('/api/admin/events/:eid/remote', (req, res) => {
-  if (!['next', 'prev', 'pause', 'play', 'ranking', 'challenges', 'show'].includes(req.body?.cmd)) throw new Err(400, 'Unbekannter Befehl');
+  if (!['next', 'prev', 'pause', 'play', 'ranking', 'challenges', 'show', 'score'].includes(req.body?.cmd)) throw new Err(400, 'Unbekannter Befehl');
   send(req.ev.id, 'remote', { cmd: req.body.cmd, id: req.body.id }, (c) => c.role === 'tv');
   res.json({ tvs: tvCount(req.ev.id) });
 });
