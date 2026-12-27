@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t knipsrunde:probe .
       - run: sh tests/image.sh knipsrunde:probe
+      # Dasselbe Paket, das die App für einen Raspberry Pi zum Selberbauen ausgibt
+      - run: mkdir /tmp/pi && cp -r server public package.json package-lock.json server/pi/Dockerfile /tmp/pi/ && docker build -t knipsrunde:lokal /tmp/pi
   image:
     needs: [pruefen, probelauf]
     # Veröffentlicht wird nur mit einem Versions-Tag, zum Beispiel v2.2.0

@@ -21,7 +21,7 @@ before(async () => {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`${U}/api/health`)).ok) return; } catch { /* startet noch */ } await wait(250); }
   throw new Error('Der Server startet nicht.');
 });
-after(() => { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => { const end = new Promise((ok) => { srv.once('exit', ok); }); srv.kill(); await Promise.race([end, wait(5000)]); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
 test('Passwort festlegen und Veranstaltung anlegen', async () => {
   const r = await call('POST', '/api/admin/setup', { body: { password: 'nur-fuer-den-test' } });
