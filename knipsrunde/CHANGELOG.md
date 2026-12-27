@@ -1,3 +1,10 @@
+# 3.1.0
+
+- Neu: Slideshow vom Server direkt an Chromecast und Google TV senden, ohne Skripte von Google
+- Neu: Apple TV und AirPlay-Fernseher steuert der Server jetzt selbst an. Das geht aus jedem Browser, auch Chrome und Edge unter Windows. Einmal mit PIN koppeln, danach genügt ein Tipp
+- Neu: Bildschirme im Heimnetz suchen oder per IP-Adresse eintragen, unter „Slideshow“
+- Behoben: „An Fernseher senden“ konnte den Videostrom nicht an Chromecast übergeben
+
 # 3.0.1
 
 - Handbuch mit Bildschirmfotos, auf Deutsch und Englisch. Antippen vergrößert sie

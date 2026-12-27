@@ -1,0 +1,94 @@
+// Fernseher, die der Server selbst ansteuert: finden, koppeln, Slideshow senden und beenden. Google Cast und AirPlay teilen sich diese Liste.
+import net from 'node:net';
+import { get, run } from './db.js';
+import { airplayInfo, airplayReady, job } from './airplay.js';
+import { Cast, castInfo } from './cast.js';
+
+const HOME = /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, PORTS = { cast: Number(process.env.CAST_PORT) || 8009, airplay: Number(process.env.AIRPLAY_PORT) || 7000 };
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+export const homeIp = (s) => typeof s === 'string' && net.isIPv4(s) && (HOME.test(s) || (process.env.BILDSCHIRM_TEST && s.startsWith('127.')));
+const load = () => JSON.parse(get("SELECT v FROM kv WHERE k = 'bildschirme'")?.v || '[]'), save = (l) => run("INSERT INTO kv VALUES ('bildschirme', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(l.slice(0, 40)));
+const live = new Map(), pairing = new Map(); // je Gerät: laufende Sendung, offene Kopplung
+let notify = () => {}; export const setOnScreens = (fn) => { notify = fn; };
+
+const knock = (ip, port, ms = 900) => new Promise((ok) => { const s = net.connect({ host: ip, port }); const end = (r) => { s.destroy(); ok(r); }; s.setTimeout(ms, () => end(false)); s.on('connect', () => end(true)); s.on('error', () => end(false)); });
+/** Was steht hinter dieser Adresse? */
+async function look(ips) {
+  const hits = []; let i = 0;
+  await Promise.all(Array.from({ length: Math.min(96, ips.length) }, async () => { while (i < ips.length) { const ip = ips[i++]; for (const [kind, port] of Object.entries(PORTS)) if (await knock(ip, port)) hits.push({ ip, kind }); } }));
+  const out = []; for (const h of hits.filter((x) => x.kind === 'cast')) { const d = await castInfo(h.ip); if (d) out.push({ id: `cast-${h.ip}`, kind: 'cast', ip: h.ip, name: d.name || `Chromecast ${h.ip}`, model: d.model }); }
+  if (airplayReady()) for (const d of await airplayInfo(hits.filter((x) => x.kind === 'airplay').map((x) => ({ ip: x.ip, port: PORTS.airplay })))) {
+    if (/^(AudioAccessory|AirPort|Mac)/.test(d.model) || !video(d.features)) continue; // Lautsprecher und Rechner sind keine Bildschirme
+    out.push({ id: `airplay-${d.id.replace(/[^\w]/g, '').toLowerCase()}`, kind: 'airplay', ip: d.ip, port: d.port, name: d.name, model: d.model });
+  }
+  return out;
+}
+const video = (f) => { const [lo, hi = '0'] = String(f).split(','); return Boolean((Number(lo) & 1) || (Number(hi) & (1 << 17)) || (Number(hi) & 2)); };
+function merge(found) { const l = load(); for (const d of found) { const x = l.find((y) => y.id === d.id); if (x) Object.assign(x, d); else l.push(d); } save(l); return found.length; }
+/** Durchsucht das Heimnetz des Servers. Zwei benachbarte Bereiche, weil manche Netze doppelt so groß sind. */
+let busy = null;
+export const search = (near) => (busy ??= (async () => {
+  const nets = new Set(); for (const ip of near) if (homeIp(ip)) { const p = ip.split('.').map(Number); for (const c of [p[2] & 254, p[2] | 1]) nets.add(`${p[0]}.${p[1]}.${c}`); if (nets.size >= 4) break; }
+  return merge(await look([...nets].flatMap((n) => (n.startsWith('127.') ? [`${n}.1`] : Array.from({ length: 254 }, (_, i) => `${n}.${i + 1}`)))));
+})().finally(() => { busy = null; }));
+export const add = async (ip) => merge(await look([ip]));
+export function remove(id) { stop(id); save(load().filter((x) => x.id !== id)); }
+export const screens = (ev) => load().map((x) => { const s = live.get(x.id); return { id: x.id, kind: x.kind, name: x.name, model: x.model, ip: x.ip, paired: x.kind === 'cast' || Boolean(x.key), state: s ? (s.ev === ev ? s.state : 'andere') : null, error: fails.get(x.id) || null }; });
+const fails = new Map();
+
+/* ---------- Koppeln: Der Fernseher zeigt eine PIN ---------- */
+export const pairStart = (id) => new Promise((ok, no) => {
+  const d = load().find((x) => x.id === id && x.kind === 'airplay'); if (!d) return no(new Error('fehlt')); pairing.get(id)?.j.stop();
+  const p = { wait: null }; pairing.set(id, p);
+  p.j = job({ do: 'koppeln', ip: d.ip, port: d.port }, {
+    onLine: (r) => { if (r.pin) ok(); else if (r.credentials) { save(load().map((x) => (x.id === id ? { ...x, key: r.credentials } : x))); fails.delete(id); p.wait?.ok(); } else if (r.error) { p.failed = r.error; console.error('Koppeln:', r.detail || r.error); p.wait?.no(new Error('pin')); no(new Error(r.error)); } },
+    onClose: () => { if (pairing.get(id) === p) pairing.delete(id); p.wait?.no(new Error('pin')); no(new Error('weg')); },
+  });
+});
+export const pairPin = (id, pin) => new Promise((ok, no) => { const p = pairing.get(id); if (!p || p.j.over) return no(new Error('alt')); p.wait = { ok, no }; p.j.say(pin); });
+
+/* ---------- Senden ---------- */
+/** Das Gerät holt den Strom unter einer eigenen Adresse ab. Daran sieht der Server, ob wirklich etwas läuft. */
+export function fetched(id, piece) { const s = live.get(id); if (!s) return; s.alive = Date.now(); if (!piece) return; s.seen = Date.now(); if (s.state !== 'laeuft') { s.state = 'laeuft'; s.since ??= Date.now(); notify(s.ev); } }
+export function stop(id, why) {
+  const s = live.get(id); if (!s) return; s.off = true; live.delete(id); s.j?.stop();
+  if (s.c) { const c = s.c; c.onEnd = () => {}; (async () => { if (!c.s?.destroyed) await c.stop(); })().catch(() => {}).finally(() => c.close()); }
+  if (why) fails.set(id, why); notify(s.ev);
+}
+export const stopEvent = (ev) => { for (const [id, s] of live) if (s.ev === ev) stop(id); };
+/** links: Adressen für den Strom, die beste zuerst. Klappt die Heimadresse nicht, probiert er die öffentliche. */
+export function start(id, ev, title, links, address) {
+  const d = load().find((x) => x.id === id); if (!d) throw new Error('fehlt'); stop(id); fails.delete(id);
+  const s = { ev, state: 'startet' }; live.set(id, s); notify(ev);
+  (d.kind === 'cast' ? cast : air)(s, d, title, links, address).catch((e) => { if (!s.off) { console.error(`${d.kind === 'cast' ? 'Chromecast' : 'AirPlay'}:`, e.message); stop(id, ['koppeln', 'weg', 'abgelehnt'].includes(e.message) ? e.message : /ECONN|EHOST|ENET|ETIMEDOUT|getrennt|keine Antwort/.test(`${e.code} ${e.message}`) ? 'weg' : 'fehler'); } });
+}
+/** Wartet, bis das Gerät Bilder abholt */
+const arrives = async (s, over = () => false, secs = 30) => { const from = Date.now(); while (Date.now() - from < secs * 1000 && !s.off) { if (s.seen > from) return true; if (over()) return false; await wait(300); } return false; };
+async function cast(s, d, title, links) {
+  let last = new Error('fehler');
+  for (const url of links) {
+    if (s.off) return; const c = s.c = new Cast(d.ip, PORTS.cast); await c.connect();
+    try { await c.play(url, title); if (await arrives(s, () => c.ended)) { c.onEnd = (why) => { if (!s.off) stop(d.id, why === 'ende' ? null : why); }; if (c.ended) c.onEnd(c.ended); return watch(s, d); } last = new Error('fehler'); } catch (e) { last = e; }
+    if (s.off) return; await c.stop().catch(() => {}); c.close(); if (last.message === 'abgelehnt') break;
+  }
+  throw last;
+}
+async function air(s, d, title, links, address) {
+  let last = 'fehler';
+  for (const url of links) {
+    if (s.off) return; const ok = await airOnce(s, d, url, address); if (ok === true) return watch(s, d, () => airOnce(s, d, url, address)); last = ok; if (ok === 'koppeln' || ok === 'weg') break;
+  }
+  throw new Error(last);
+}
+async function airOnce(s, d, url, address) {
+  let over = null; s.begun = Date.now(); s.gone = false; const j = s.j = job({ do: 'senden', ip: d.ip, port: d.port, credentials: d.key, url }, { address, onLine: (r) => { if (r.error) { over = r.error; if (r.error !== 'koppeln') console.error('AirPlay:', r.detail); } }, onClose: () => { over ??= 'ende'; if (s.j === j) s.gone = true; } });
+  if (await arrives(s, () => over)) return true; j.stop(); return over && over !== 'ende' ? over : 'fehler';
+}
+/** Beobachtet, ob das Gerät noch Bilder abholt. Einen Abbruch meldet es nicht immer selbst.
+ * Manche Fassungen von tvOS hören nach knapp einer halben Minute auf. Dann geht es gleich weiter. */
+async function watch(s, d, again) {
+  while (!s.off) {
+    await wait(1000); if (s.off) return; const still = Date.now() - s.alive, ran = s.alive - s.begun;
+    if (again && (s.gone || still > 12e3) && ran > 8e3 && ran < 50e3) { s.j.stop(); const r = await again(); if (r !== true && !s.off) return stop(d.id, r); } else if (s.gone || still > 60e3) return stop(d.id);
+  }
+}

@@ -16,6 +16,7 @@ import { homeNav, setBrand, shell } from './rahmen.js';
 import { deviceView, wizard } from './einrichtung.js';
 import { guestPreview } from './vorschau.js';
 import { blendenWahl } from './blenden.js';
+import { screenPanel } from './bildschirme.js';
 import { bookView } from './fotobuch.js';
 import { tripCard, tripStart } from './reisen.js';
 import { selfRow } from './selbst.js';
@@ -36,7 +37,7 @@ const TRIPNAMES = { leute: T`Mitreisende`, gaeste: T`Wer dabei ist`, karte: T`Re
 /* Passende Tour je Seite */
 const TOUR = { start: 'planen', einladen: 'einladen', karte: 'einladen', bilder: 'bilder', gaeste: 'bilder', fotobuch: 'danach', film: 'danach', fotobox: 'fotobox', challenges: 'challenges', slideshow: 'fernseher', admins: 'team', einstellungen: 'bilder' };
 const last = {};
-let D, ME, sortBy = 'bilder', tab, liveFor, filter = 'alle', filmP = null, viewing;
+let D, ME, sortBy = 'bilder', tab, liveFor, filter = 'alle', filmP = null, viewing, senders;
 const url = (x = '') => `${A}/events/${D.event.id}${x}`;
 const guardLogin = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (e.status === 401) return login(); throw e; } };
 
@@ -86,7 +87,7 @@ const route = guardLogin(async () => {
     live(url('/live'), {
       media(m) { const i = D.media.findIndex((x) => x.id === m.id), was = D.media[i]; if (i < 0) { D.media.push(m); D.media.sort((a, b) => b.at - a.at); } else D.media[i] = m; if (m.sus && !(i >= 0 && was?.sus)) toast(T`Ein Bild wartet auf deine Freigabe`); viewing?.refresh?.(m); head(); paint('bilder', 'einladen', 'start'); },
       scan(s) { scan = s.done < s.total ? s : null; const el = $('#scan'); if (el) el.textContent = scanText(s); if (!scan) toast(s.found ? T`${plural(s.found, T`Bild wartet`, T`Bilder warten`)} auf deine Freigabe` : T`Alles unauffällig`); },
-      boxen({ count }) { D.event.boxes = count; paint('start', 'fotobox'); }, reise(t) { D.trip = t; paint('start'); }, druck(p) { D.prints = p; dispatchEvent(new CustomEvent('druck', { detail: p })); },
+      boxen({ count }) { D.event.boxes = count; paint('start', 'fotobox'); }, reise(t) { D.trip = t; paint('start'); }, schirme() { senders?.load().catch(() => {}); }, druck(p) { D.prints = p; dispatchEvent(new CustomEvent('druck', { detail: p })); },
       gone({ id: x }) { D.media = D.media.filter((m) => m.id !== x); paint('bilder', 'einladen'); }, hearts({ id: x, hearts }) { const m = D.media.find((y) => y.id === x); if (m) { m.hearts = hearts; paint('bilder'); } },
       challenges(c) { D.challenges = c; paint('challenges', 'start', 'slideshow'); }, ranking(r) { D.ranking = r; paint('gaeste', 'einladen', 'start'); }, guests() {}, wieder(l) { const n = l.length > (D.claims?.length || 0); D.claims = l; if (n) toast(T`${l.at(-1).name} möchte wieder rein`); paint('start', 'gaeste'); },
       event(e) { D.event = e; if (e.rendering === null) filmP = null; head(); paint('film', 'einladen', 'start'); }, tv({ count }) { D.event.tvs = count; paint('start'); const el = $('#tvs'); if (el) el.replaceWith(tvState()); },
@@ -286,7 +287,8 @@ const VIEWS = {
       h('ol', { class: 'steps' }, h('li', {}, T`Öffne auf dem Bildschirm oder dem Gerät, das du spiegelst: `, h('b', { class: 'link' }, D.tv)), h('li', {}, T`Gib hier den Code ein, der dort erscheint.`)),
       h('form', { class: 'row', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', url('/tv'), { code: codeIn.value }); codeIn.value = ''; toast(T`Bildschirm verbunden`); }) }, h('div', { class: 'grow' }, codeIn), btn(T`Verbinden`, null, { type: 'submit', cls: 'main' })),
       h('a', { class: 'btn', href: D.tvDirect, target: '_blank' }, icon('play'), T`Auf diesem Gerät starten`),
-      h('details', { open: Boolean(window.WebKitPlaybackTargetAvailabilityEvent) }, h('summary', {}, T`Ohne Browser: per AirPlay`), h('div', { class: 'stack small', style: 'padding-top:10px' }, h('p', {}, T`Dein Fernseher kann AirPlay, oder du hast ein Apple TV? Dann sendet die Knipsrunde die Slideshow als Video dorthin. Dein Handy bleibt dabei frei.`), h('a', { class: 'btn small', href: `/strom/${D.event.tv}/seite`, target: '_blank', onclick: () => { api('POST', url('/strom'), { lang: document.documentElement.lang }).catch(() => {}); } }, icon('cast'), T`Per AirPlay senden`), h('p', { class: 'soft' }, T`Geht mit Safari auf iPhone, iPad und Mac. Alternativ die Slideshow auf dem Gerät starten und über „Bildschirmsynchronisierung“ spiegeln, dann sind auch Countdown und Fotowand zu sehen.`))),
+      h('details', { open: true }, h('summary', {}, T`Chromecast, Apple TV und AirPlay`), h('div', { style: 'padding-top:10px' }, (senders ??= screenPanel(url)).el,
+        window.WebKitPlaybackTargetAvailabilityEvent && h('p', { class: 'small' }, T`Dein Fernseher fehlt in der Liste?`, ' ', h('a', { class: 'link', href: `/strom/${D.event.tv}/seite`, target: '_blank', onclick: () => { api('POST', url('/strom'), { lang: document.documentElement.lang }).catch(() => {}); } }, T`Über dieses Gerät per AirPlay senden`)))),
       h('details', {}, h('summary', {}, T`Beamer, Monitor oder älterer Fernseher`), h('div', { class: 'stack small', style: 'padding-top:10px' }, h('p', {}, T`Jeder Bildschirm mit HDMI passt. Es fehlt nur ein Gerät mit aktuellem Browser:`), h('ul', { class: 'plain' }, h('li', {}, h('b', {}, T`Laptop: `), T`per HDMI anschließen, Slideshow starten, Vollbild. Bildschirmsperre so lange ausschalten.`), h('li', {}, h('b', {}, T`Raspberry Pi: `), T`zeigt die Slideshow von selbst, sobald er Strom bekommt. Anleitung im Handbuch.`), h('li', {}, h('b', {}, T`Streaming-Stick mit Browser: `), T`die Adresse oben öffnen und den Code hier eingeben.`)))),
       btn(T`Alle Bildschirme trennen`, attempt(async () => { if (await ask(T`Bildschirme trennen?`, T`Bisherige Slideshow-Links gelten dann nicht mehr.`, T`Trennen`)) { await api('POST', url('/tv/reset')); await load(D.event.id); paint('slideshow'); } }), { cls: 'small' })),
     h('div', { class: 'panel', 'data-tour': 'fernbedienung' }, h('h2', {}, T`Fernbedienung`), h('div', { class: 'remote' }, btn(T`Zurück`, cmd('prev')), btn(T`Pause`, cmd('pause')), btn(T`Weiter`, cmd('play')), btn(T`Nächstes`, cmd('next'))), h('div', { class: 'two' }, btn(T`Rangliste zeigen`, cmd('ranking')), btn(T`Challenges zeigen`, cmd('challenges'))), h('p', { class: 'small soft' }, T`Ein bestimmtes Bild schickst du aus der Bildansicht auf den Bildschirm.`))),

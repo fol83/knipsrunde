@@ -123,7 +123,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Funktion | Was sie macht |
 |---|---|
 | Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge |
-| AirPlay | direkt an Fernseher und Apple TV, ohne das Handy zu spiegeln |
+| Chromecast und AirPlay | der Server sendet direkt an Chromecast, Google TV, Apple TV und AirPlay-Fernseher, aus jedem Browser |
 | Fernbedienung | blättern, pausieren, Rangliste zeigen, ein bestimmtes Bild schicken |
 | Challenges | Fotoaufgaben mit Punkten, auch als Blitz-Challenge gegen die Uhr |
 | Zeitplan | Challenges zu fester Uhrzeit mit Countdown, Extrapunkten und Ergebnis |
@@ -177,6 +177,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 **Bildschirm**
 
 - **AirPlay:** Die Slideshow geht direkt an AirPlay-Fernseher und Apple TV, dein Handy bleibt frei.
+- **Chromecast und Google TV:** ebenso, vom Server aus und mit jedem Browser, auch Chrome und Edge unter Windows (seit 3.1).
 - **Raspberry Pi 5:** als Anzeige, Server oder beides, mit fertigen Dateien aus der App.
 - **Der Bildschirm merkt sich seine Feier** und macht nach einem Stromausfall ohne neuen Code weiter.
 
@@ -575,11 +576,19 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 | Du hast | So geht es |
 |---|---|
 | Fernseher mit Browser | die Adresse dort öffnen |
-| AirPlay-Fernseher oder Apple TV | in Safari unter „Slideshow“, „Ohne Browser: per AirPlay“ auf „Per AirPlay senden“ tippen |
+| Chromecast, Google TV, Apple TV, AirPlay-Fernseher | unter „Slideshow“ suchen und auf „Senden“ tippen, siehe unten |
 | Beamer oder Monitor | Laptop oder Raspberry Pi per HDMI anschließen |
 | Mac oder iPad | Slideshow starten und den Bildschirm spiegeln |
 
-**Per AirPlay ohne Spiegeln:** Die Knipsrunde rechnet die Slideshow als Video und der Fernseher holt es sich selbst. Dein Handy bleibt frei. Countdown und Fotowand gibt es dabei nicht, die Bilder wechseln mit einer weichen Blende.
+**Direkt an Chromecast, Apple TV und AirPlay-Fernseher senden:** Der Server rechnet die Slideshow als Video und schickt sie selbst hin. Es ist egal, welches Gerät und welchen Browser du dafür benutzt.
+
+1. Tippe unter „Slideshow“ auf „Bildschirme suchen“. Wird nichts gefunden, trage die IP-Adresse des Fernsehers ein.
+2. Apple TV und AirPlay-Fernseher koppelst du einmal: Auf dem Bildschirm steht eine PIN, die gibst du ein.
+3. Tippe auf „Senden“. Nach höchstens einer halben Minute läuft es. „Stoppen“ beendet es wieder.
+
+Countdown und Fotowand gibt es dabei nicht, die Bilder wechseln mit einer weichen Blende. Steht der Fernseher in einem anderen Netz als der Server, muss die Firewall Verbindungen in beide Richtungen erlauben.
+
+**Aus Safari:** Auf iPhone, iPad und Mac kannst du auch ohne Koppeln senden. Der Link „Über dieses Gerät per AirPlay senden“ steht unter der Liste. Gerät und Fernseher müssen dafür im selben Netz sein.
 
 **Übergänge:** Unter „Aussehen“ stehen zwölf Übergänge zur Wahl, vom Überblenden bis zum Aufklappen. „Zufällig“ nimmt jedes Mal einen anderen. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
 
@@ -914,7 +923,8 @@ Die Knipsrunde kommt als Ganzes. Alle Bausteine wie Bilderfilter, Videotechnik u
 | Drucker antwortet nicht | Eingeschaltet, im Netz, feste IP-Adresse? Testseite unter „Server“ drucken |
 | Keine Benachrichtigungen | Braucht https und Internet auf dem Server. Am iPhone die Seite erst auf den Home-Bildschirm legen und dort öffnen. Nicht im Browser von WhatsApp oder Instagram |
 | Von außen „gerade geschlossen“ | Es steht keine Veranstaltung an oder die Galerie ist geschlossen. Unter „Server“, „Wann ist der Zugang offen?“ ändern |
-| Fernseher fehlt bei AirPlay | Handy und Fernseher müssen im selben WLAN sein, die Seite in Safari öffnen |
+| Fernseher wird nicht gefunden | Einschalten, dann die IP-Adresse von Hand eintragen. Der Server muss im selben Netz sein oder den Fernseher erreichen dürfen |
+| Apple TV lässt sich nicht koppeln | Am Apple TV unter „AirPlay und HomeKit“ den Zugriff für alle im selben Netzwerk erlauben |
 | Hochladen ist langsam | Im WLAN der Feier geht es schneller. Unterwegs zählt der Upload deines Anschlusses zu Hause |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 

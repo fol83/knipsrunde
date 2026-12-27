@@ -31,6 +31,9 @@ export function enter(req) {
 /** Adresse der App außerhalb von Home Assistant, für Gäste, Fernseher und Fotobox */
 export const direct = () => PUBLIC_URL || `http://${host || 'homeassistant.local'}:${lanPort}`;
 
+/** Heimadresse, auch wenn es eine öffentliche gibt */
+export const home = () => (HA && host ? `http://${host}:${lanPort}` : '');
+
 export async function init(o) {
   if (!HA) return null;
   host = o.host || ''; save = o.save;

@@ -51,7 +51,7 @@ The question mark at the top right helps you on every page: it shows you around 
 | Feature | What it does |
 |---|---|
 | Slideshow | new pictures right away on a TV, projector or monitor, twelve transitions |
-| AirPlay | straight to TVs and Apple TV without mirroring the phone |
+| Chromecast and AirPlay | the server sends straight to Chromecast, Google TV, Apple TV and AirPlay TVs, from any browser |
 | Remote control | skip, pause, show the ranking, send a certain picture |
 | Challenges | photo tasks with points, also as a flash challenge against the clock |
 | Schedule | challenges at a set time with countdown, extra points and a result |
@@ -104,6 +104,7 @@ The question mark at the top right helps you on every page: it shows you around 
 **Screen**
 
 - **AirPlay:** The slideshow goes straight to AirPlay TVs and Apple TV, your phone stays free.
+- **Chromecast and Google TV:** the same, sent by the server and with any browser, including Chrome and Edge on Windows (since 3.1).
 - **Raspberry Pi 5:** as display, server or both, with ready-made files from the app.
 - **The screen remembers its party** and carries on after a power cut without a new code.
 
@@ -387,11 +388,19 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 | You have | How it works |
 |---|---|
 | TV with a browser | open the address there |
-| AirPlay TV or Apple TV | in Safari, under “Slideshow”, “Without a browser: AirPlay”, tap “Send via AirPlay” |
+| Chromecast, Google TV, Apple TV, AirPlay TV | search under “Slideshow” and tap “Send”, see below |
 | Projector or monitor | connect a laptop or Raspberry Pi via HDMI |
 | Mac or iPad | start the slideshow and mirror the screen |
 
-**AirPlay without mirroring:** Knipsrunde turns the slideshow into a video and the TV fetches it by itself. Your phone stays free. Countdown and photo wall are not included, and pictures change with a soft fade.
+**Send straight to Chromecast, Apple TV and AirPlay TVs:** The server turns the slideshow into a video and sends it there by itself. It doesn’t matter which device or browser you use.
+
+1. Under “Slideshow”, tap “Search for screens”. If nothing is found, enter the TV’s IP address.
+2. Pair Apple TV and AirPlay TVs once: the screen shows a PIN, and you enter it.
+3. Tap “Send”. It runs within half a minute. “Stop” ends it again.
+
+Countdown and photo wall are not included, and pictures change with a soft fade. If the TV is on a different network from the server, the firewall must allow connections in both directions.
+
+**From Safari:** On iPhone, iPad and Mac you can also send without pairing. The link “Send via AirPlay from this device” is below the list. Device and TV must be on the same network.
 
 **Transitions:** Under “Appearance” there are twelve transitions to choose from, from fading to folding open. “Random” picks a different one each time. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
 
@@ -691,7 +700,8 @@ Knipsrunde comes as one piece. All components such as the picture filter, video 
 | Printer doesn’t answer | Switched on, on the network, fixed IP address? Print a test page under “Server” |
 | No notifications | Needs https and internet on the server. On an iPhone, first add the page to the home screen and open it there. Not in the browser of WhatsApp or Instagram |
 | Can’t be reached from outside | No event is coming up or the gallery is closed. Change it under “Server” in the access settings |
-| TV missing in AirPlay | Phone and TV must be on the same Wi-Fi, and the page must be open in Safari |
+| TV isn’t found | Switch it on, then enter its IP address by hand. The server must be on the same network or be allowed to reach the TV |
+| Apple TV won’t pair | On the Apple TV, under “AirPlay and HomeKit”, allow access for everyone on the same network |
 | Uploads are slow | It is faster on the party’s Wi-Fi. On the move, the upload speed of your home connection counts |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 

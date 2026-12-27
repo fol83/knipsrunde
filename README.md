@@ -61,7 +61,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 | Funktion | Was sie macht |
 |---|---|
 | Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge |
-| AirPlay | direkt an Fernseher und Apple TV, ohne das Handy zu spiegeln |
+| Chromecast und AirPlay | der Server sendet direkt an Chromecast, Google TV, Apple TV und AirPlay-Fernseher, aus jedem Browser |
 | Fernbedienung | blättern, pausieren, Rangliste zeigen, ein bestimmtes Bild schicken |
 | Challenges | Fotoaufgaben mit Punkten, auch als Blitz-Challenge gegen die Uhr |
 | Zeitplan | Challenges zu fester Uhrzeit mit Countdown, Extrapunkten und Ergebnis |

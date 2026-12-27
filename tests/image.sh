@@ -14,6 +14,9 @@ done
 echo "Anmelde-Link von Tailscale ist da."
 test "$(docker exec "$C" sh -c 'for p in /proc/[0-9]*; do grep -q tailscaled $p/comm 2>/dev/null && grep ^Uid $p/status; done' | cut -f2)" = 1000
 echo "Tailscale läuft ohne Root-Rechte."
+docker exec -u 1000 "$C" env PYTHONPATH=/opt/airplay python3 -c "import pyatv.protocols.raop.protocols.airplayv2 as a; a.RCS_CLIENT_TYPE_UUID"
+echo '{"do":"suche","hosts":[{"ip":"127.0.0.1","port":9}]}' | docker exec -i -u 1000 "$C" env PYTHONPATH=/opt/airplay python3 /app/server/airplay/airplay.py | grep -q '"found": \[\]'
+echo "AirPlay ist einsatzbereit."
 # Ohne Liste der Zertifikatsstellen bekäme Tailscale nie ein Zertifikat von Let's Encrypt
 docker exec "$C" sh -c 'f=${SSL_CERT_FILE:-$(ls /tmp/kr-*/ca.pem)}; cat "$f"' | grep -c "BEGIN CERTIFICATE" | grep -qE "^[0-9]{2,}$"
 echo "Tailscale kennt die Zertifikatsstellen."
