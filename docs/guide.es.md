@@ -127,6 +127,8 @@ No escribí el código a mano. Se lo escribí a una IA. Esta fue mi primera peti
 
 Después fui probando y pidiendo más. A esto se le llama vibe coding.
 
+**El proyecto en GitHub:** código fuente, nuevas versiones y lugar para avisar de errores e ideas: https://github.com/fol83/knipsrunde
+
 <a name="hinweise"></a>
 ### Lo que debes saber
 - **Proyecto privado:** es una afición. No hay empresa, ni atención al cliente, ni actualizaciones prometidas.
@@ -158,4 +160,6 @@ Fotografía solo a quien esté de acuerdo y pregunta a los padres en el caso de 
 
 <a name="gast-wieder"></a>
 ### Volver más tarde
+**¿Otro idioma?** La aplicación sigue el de tu dispositivo. Puedes elegir otro en el menú, al participar y arriba en la ayuda.
+
 En el mismo móvil basta con el enlace. Añade la página a la pantalla de inicio desde el menú y se abrirá como una aplicación. Para otro dispositivo, el menú contiene tu enlace personal. No lo compartas.

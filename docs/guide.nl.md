@@ -127,6 +127,8 @@ Ik heb de code niet met de hand geschreven. Ik schreef het aan een AI. Dit was m
 
 Daarna heb ik geprobeerd en steeds meer gevraagd. Dat heet vibe coding.
 
+**Het project op GitHub:** broncode, nieuwe versies en de plek om fouten en ideeën te melden: https://github.com/fol83/knipsrunde
+
 <a name="hinweise"></a>
 ### Wat je moet weten
 - **Privéproject:** het is een hobby. Er zit geen bedrijf achter, geen klantenservice en er zijn geen beloofde updates.
@@ -158,4 +160,6 @@ Sta je op een beeld en wil je dat niet? Zeg het meteen of vraag de gastheer het 
 
 <a name="gast-wieder"></a>
 ### Later terugkomen
+**Een andere taal?** De app volgt je apparaat. Je kiest een andere in het menu, bij het meedoen en bovenaan in de hulp.
+
 Op dezelfde telefoon is de link genoeg. Zet de pagina via het menu op je beginscherm, dan opent ze als een app. Voor een ander apparaat staat je persoonlijke link in het menu. Geef die niet door.

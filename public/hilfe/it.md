@@ -28,6 +28,8 @@ Non ho scritto il codice a mano. Ho scritto a un’IA. Questa è stata la mia pr
 
 Poi ho provato e chiesto sempre di più. Questo si chiama vibe coding.
 
+**Il progetto su GitHub:** codice sorgente, nuove versioni e posto per segnalare errori e idee: https://github.com/fol83/knipsrunde
+
 ## [hinweise] Che cosa devi sapere
 - **Progetto privato:** è un hobby. Non c’è un’azienda, né un’assistenza clienti, né aggiornamenti promessi.
 - **Scritto da un’IA:** la maggior parte del codice, dei testi e delle traduzioni viene da un’IA. L’app viene provata, ma nessuno di indipendente ne ha verificato la sicurezza.
@@ -54,4 +56,6 @@ Fotografa solo chi è d’accordo e, per i bambini, chiedi ai genitori. Tutti gl
 Sei in un’immagine e non lo vuoi? Dillo direttamente o chiedi a chi ospita di eliminarla.
 
 ## [gast-wieder] Tornare più tardi
+**Un’altra lingua?** L’app segue il tuo dispositivo. Puoi sceglierne un’altra nel menu, quando partecipi e in alto nell’aiuto.
+
 Sullo stesso telefono basta il link. Aggiungi la pagina alla schermata Home dal menu e si aprirà come un’app. Per un altro dispositivo, nel menu trovi il tuo link personale. Non darlo ad altri.

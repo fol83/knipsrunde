@@ -1,6 +1,6 @@
 // Hilfe und Handbuch: Die Texte stehen in hilfe/de.md und hilfe/en.md und werden hier angezeigt und durchsucht
 import { lang, T } from './i18n.js';
-import { $, at, btn, fill, h, icon } from './common.js';
+import { $, at, btn, fill, h, icon, langPick } from './common.js';
 const guest = new URLSearchParams(location.search).has('gast');
 import { tourList } from './touren.js';
 const load = async (l) => { const r = await fetch(at(`/hilfe/${l}.md`)); return r.ok ? r.text() : ''; };
@@ -8,7 +8,7 @@ const load = async (l) => { const r = await fetch(at(`/hilfe/${l}.md`)); return 
 const mine = await load(lang), full = ['de', 'en'].includes(lang) ? '' : await load('en');
 
 /** Fett, Code und sonst nichts. Alles läuft über textContent. */
-const inline = (t) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((x) => (x.startsWith('**') ? h('b', {}, x.slice(2, -2)) : x.startsWith('`') ? h('code', {}, x.slice(1, -1)) : x));
+const inline = (t) => t.split(/(\*\*[^*]+\*\*|`[^`]+`|https:\/\/github\.com\/[\w/-]+)/).filter(Boolean).map((x) => (x.startsWith('**') ? h('b', {}, x.slice(2, -2)) : x.startsWith('`') ? h('code', {}, x.slice(1, -1)) : /^https:/.test(x) ? h('a', { href: x, target: '_blank', rel: 'noopener' }, x) : x));
 function blocks(lines) {
   const out = []; let i = 0; const take = (re) => { const l = []; while (i < lines.length && re.test(lines[i])) l.push(lines[i++].replace(re, '')); return l; };
   while (i < lines.length) {
@@ -36,7 +36,7 @@ const paint = () => {
 };
 q.addEventListener('input', paint);
 document.documentElement.lang = lang; document.title = T`Hilfe`;
-fill($('#app'), h('header', { class: 'helptop' }, h('div', { class: 'row' }, h('a', { class: 'btn small', href: guest ? '/' : '/admin', onclick: (e) => { if (guest || (history.length > 1 && document.referrer.startsWith(location.origin))) { e.preventDefault(); history.back(); } } }, icon('back'), T`Zurück`), !guest && btn(T`Drucken oder als PDF sichern`, () => window.print(), { ic: 'printer', cls: 'small' })), h('h1', {}, T`Hilfe`), !guest && q), !guest && toc, doc);
+fill($('#app'), h('header', { class: 'helptop' }, h('div', { class: 'row' }, h('a', { class: 'btn small', href: guest ? '/' : '/admin', onclick: (e) => { if (guest || (history.length > 1 && document.referrer.startsWith(location.origin))) { e.preventDefault(); history.back(); } } }, icon('back'), T`Zurück`), !guest && btn(T`Drucken oder als PDF sichern`, () => window.print(), { ic: 'printer', cls: 'small' }), langPick('langpick')), h('h1', {}, T`Hilfe`), !guest && q), !guest && toc, doc);
 paint();
 const jump = () => { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) { el.scrollIntoView(); for (const a of links.querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === location.hash); } };
 addEventListener('hashchange', jump); jump(); document.fonts?.ready.then(jump);

@@ -969,7 +969,6 @@
  "Über die Knipsrunde": "About Knipsrunde",
  "Version {0}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.": "Version {0}. Free and open source under the AGPL-3.0, without warranty.",
  "Lizenzen": "Licenses",
- "Quellcode": "Source code",
  "Projekt unterstützen": "Support the project",
  "Nie": "Never",
  "Speicher höchstens, in GB": "Maximum storage, in GB",
@@ -1775,5 +1774,9 @@
  "Wie es dazu kam": "How it came about",
  "Die folgenden Kapitel gibt es nur auf Englisch.": "The following chapters are in English only.",
  "Geführte Touren": "Guided tours",
- "Klappe ein Thema auf und lies die Schritte. Mit „Zeig es mir“ führt dich die Verwaltung an die richtigen Stellen.": "Open a topic and read the steps. With “Show me”, the admin area takes you to the right places."
+ "Klappe ein Thema auf und lies die Schritte. Mit „Zeig es mir“ führt dich die Verwaltung an die richtigen Stellen.": "Open a topic and read the steps. With “Show me”, the admin area takes you to the right places.",
+ "Projekt auf GitHub": "Project on GitHub",
+ "Sprache": "Language",
+ "Automatisch, wie das Gerät": "Automatic, same as the device",
+ "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Applies to this device. The admin area is available in German and English, guest pages, help and tours in all languages."
 }

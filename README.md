@@ -34,7 +34,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
 
-Wie alles funktioniert, steht im [Handbuch](docs/handbuch.md). In der App zeigen dir geführte Touren Schritt für Schritt, wo du was findest.
+Wie alles funktioniert, steht im [Handbuch](docs/handbuch.md). Die App folgt der Sprache des Geräts, unter „Anmeldung“ oder in der Hilfe lässt sie sich umstellen. In der App zeigen dir geführte Touren Schritt für Schritt, wo du was findest.
 
 ## Installieren mit Docker
 

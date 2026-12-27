@@ -472,7 +472,7 @@ In Home Assistant sind alle Admins von Home Assistant hier Hauptverwaltung. Benu
 
 <a name="anmeldung"></a>
 ### Passwort, Passkeys und Geräte
-Unter „Anmeldung“ änderst du Benutzername und Passwort, legst Passkeys an und siehst alle angemeldeten Geräte.
+Unter „Anmeldung“ änderst du Benutzername, Passwort und Sprache, legst Passkeys an und siehst alle angemeldeten Geräte.
 
 Die Anzeige unter dem Passwort schätzt, wie leicht es zu erraten ist. Sehr schwache Passwörter wie „Sommer2026!“ nimmt die Knipsrunde nicht an. Gut sind drei oder vier Wörter, die nichts miteinander zu tun haben. Die Prüfung läuft auf deinem Gerät und deinem Server, nichts davon geht an andere. Hast du dich früher mit einer E-Mail-Adresse angemeldet, gilt sie als Benutzername weiter.
 
@@ -547,6 +547,8 @@ Programmiert habe ich das nicht von Hand. Ich habe es einer KI geschrieben. Das 
 
 Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, Reisetagebuch und vieles mehr dazu. Das nennt man Vibecoding.
 
+**Das Projekt auf GitHub:** Quellcode, neue Versionen und der Platz für Fehlermeldungen und Ideen: https://github.com/fol83/knipsrunde
+
 <a name="hinweise"></a>
 ### Was du wissen solltest
 - **Privates Hobbyprojekt:** Dahinter steht keine Firma. Es gibt keinen Kundendienst und keine zugesagten Updates.
@@ -580,4 +582,6 @@ Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gas
 
 <a name="gast-wieder"></a>
 ### Später wiederkommen
+**Andere Sprache?** Die App folgt deinem Gerät. Im Menü, beim Mitmachen und oben in der Hilfe wählst du eine andere.
+
 Auf demselben Handy genügt der Link. Lege die Seite über das Menü auf den Home-Bildschirm, dann öffnest du sie wie eine App und bleibst auch angemeldet, wenn du deine Browserdaten löschst. Für ein anderes Gerät gibt es im Menü deinen persönlichen Link. Gib ihn nicht weiter.

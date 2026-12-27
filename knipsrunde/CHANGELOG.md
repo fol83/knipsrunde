@@ -1,3 +1,9 @@
+# 2.8.1
+
+- Neu: Sprache selbst wählen, unter „Anmeldung“, in der Hilfe, beim Mitmachen und im Menü der Gäste
+- Neu: Hinweis auf das GitHub-Projekt in der App
+- Behoben: „Lizenzen“ zeigte in Home Assistant eine Fehlermeldung
+
 # 2.8.0
 
 - Neu: Geführte Touren zeigen dir direkt in der Verwaltung, wo du was findest, von der Einrichtung bis zum Fotobuch. Start über das Fragezeichen, die Startseite oder die Hilfe

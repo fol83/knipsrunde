@@ -1,5 +1,5 @@
 import { locale, T } from './i18n.js';
-import { $, api, ask, role, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, inHa, live, plural, serverClock, sheet, time, toast, viewer, alike, stack } from './common.js';
+import { $, api, ask, langPick, role, avatar, byShots, topShots, attempt, btn, castButton, clock, copy, day, dayTime, fill, h, icon, iconBtn, inHa, live, plural, serverClock, sheet, time, toast, viewer, alike, stack } from './common.js';
 import { TEMPLATES } from './templates.js';
 import { OCCASIONS, findOccasions, guessOccasion } from './anlass.js';
 import { dress } from './looks.js';
@@ -55,7 +55,7 @@ async function login() {
   fill(app, h('form', { class: 'welcome', onsubmit: send(async () => { await api('POST', `${A}/login`, { user: user?.value, password: pw.input.value }); weakHint(pw.input.value, user?.value); }) }, h('div', { class: 'stack' }, h('h1', {}, me.title || T`Knipsrunde`), h('p', {}, T`Anmelden, um Veranstaltungen zu planen.`)),
     h('div', { class: 'stack glass' }, key && btn(T`Mit Passkey anmelden`, send(passkeyLogin), { ic: 'key', cls: 'main wide' }),
       me.only || me.setup ? [err, h('p', { class: 'small soft' }, key ? T`Über diese Adresse geht die Anmeldung nur mit Passkey.` : T`Über diese Adresse geht die Anmeldung nur mit Passkey, und dieser Browser unterstützt keine.`)]
-        : [user ? h('label', { class: 'f' }, T`Benutzername`, me.blank ? h('small', {}, T`Hauptverwaltung: leer lassen.`) : me.mails && h('small', {}, T`Bisher mit E-Mail angemeldet? Sie gilt weiter.`), user) : h('input', { type: 'text', value: 'admin', autocomplete: 'username', hidden: true }), h('label', { class: 'f' }, T`Passwort`, pw.el), err, btn(T`Anmelden`, null, { type: 'submit', cls: `wide ${key ? 'host' : 'main'}` })])));
+        : [user ? h('label', { class: 'f' }, T`Benutzername`, me.blank ? h('small', {}, T`Hauptverwaltung: leer lassen.`) : me.mails && h('small', {}, T`Bisher mit E-Mail angemeldet? Sie gilt weiter.`), user) : h('input', { type: 'text', value: 'admin', autocomplete: 'username', hidden: true }), h('label', { class: 'f' }, T`Passwort`, pw.el), err, btn(T`Anmelden`, null, { type: 'submit', cls: `wide ${key ? 'host' : 'main'}` })], langPick('langpick'))));
 }
 
 /* ---------- Navigation ---------- */

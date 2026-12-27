@@ -3,7 +3,7 @@ import { strength } from './staerke.js';
 import { homeNav, shell } from './rahmen.js';
 import { printerSheet } from './fotobox.js';
 import { T } from './i18n.js';
-import { $, api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
+import { $, api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, langPick, plural, sheet, toast } from './common.js';
 import { reachPanel } from './erreichbar.js';
 
 const A = '/api/admin', K = `${A}/konto`;
@@ -98,7 +98,7 @@ export async function accountView(app, part, ME, logout) {
   }
   const about = h('div', { class: 'panel' });
   api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`), h('p', { class: 'small soft' }, T`Privates Hobbyprojekt, mit Hilfe von KI programmiert (Vibecoding). Es steht keine Firma dahinter.`),
-    h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/hilfe#projekt' }, T`Wie es dazu kam`), h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+    h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/hilfe#projekt' }, T`Wie es dazu kam`), h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Projekt auf GitHub`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
   let refresh = () => {}, reach;
   /* Impressum und Datenschutz */
   const law = h('form', { class: 'panel' });
@@ -113,6 +113,7 @@ export async function accountView(app, part, ME, logout) {
     fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' },
       h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(() => api('PUT', `${K}/user`, { user: user.value }), T`Gespeichert`)(); } }, h('h2', {}, T`Benutzername`), h('p', { class: 'small soft' }, c.user ? c.user.includes('@') ? T`Deine bisherige E-Mail-Adresse gilt weiter als Benutzername. Du kannst sie hier durch einen kürzeren Namen ersetzen.` : c.boss ? T`Beim Anmelden brauchst du Benutzername und Passwort.` : T`Damit meldest du dich an.` : T`Zurzeit genügt das Passwort. Mit Benutzername muss ein Fremder beides kennen.`),
         h('label', { class: 'f' }, T`Benutzername`, h('small', {}, T`Groß- und Kleinschreibung ist egal.`), user), btn(T`Speichern`, null, { type: 'submit' })),
+      h('div', { class: 'panel' }, h('h2', {}, T`Sprache`), langPick('f', T`Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.`)),
       c.fixed ? h('div', { class: 'panel', 'data-tour': 'passwort' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
         : h('form', { class: 'panel', 'data-tour': 'passwort', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, c.pw ? T`Passwort ändern` : T`Passwort festlegen`), h('input', { type: 'text', value: c.user || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(c.pw ? T`Passwort ändern` : T`Passwort festlegen`, null, { type: 'submit' }),
           !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, der Benutzername wird dabei entfernt.`)))),

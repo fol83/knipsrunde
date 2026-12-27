@@ -127,6 +127,8 @@ Kodu nie napisałem ręcznie. Napisałem do sztucznej inteligencji. To było moj
 
 Potem próbowałem i prosiłem o więcej. To się nazywa vibe coding.
 
+**Projekt na GitHubie:** kod źródłowy, nowe wersje oraz miejsce na zgłaszanie błędów i pomysłów: https://github.com/fol83/knipsrunde
+
 <a name="hinweise"></a>
 ### Co warto wiedzieć
 - **Projekt prywatny:** to hobby. Nie stoi za nim żadna firma, nie ma obsługi klienta ani obiecanych aktualizacji.
@@ -158,4 +160,6 @@ Jesteś na zdjęciu i nie chcesz tego? Powiedz to od razu albo poproś gospodarz
 
 <a name="gast-wieder"></a>
 ### Wróć później
+**Inny język?** Aplikacja używa języka urządzenia. Inny wybierzesz w menu, przy dołączaniu i u góry pomocy.
+
 Na tym samym telefonie wystarczy link. Dodaj stronę z menu do ekranu głównego, a będzie otwierać się jak aplikacja. Dla innego urządzenia w menu jest twój osobisty link. Nie przekazuj go nikomu.

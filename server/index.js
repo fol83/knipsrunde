@@ -1464,7 +1464,7 @@ const LANGS = ['de', 'en', ...fs.readdirSync(new URL('./sprachen/', import.meta.
 const english = words('en');
 const DICT = new Map(LANGS.map((l) => [l, `export const lang = '${l}', dict = ${JSON.stringify(l === 'de' ? {} : l === 'en' ? english : { ...english, ...words(l) })};`]));
 app.get('/sprache.js', (req, res) => {
-  const wanted = req.get('accept-language') ? req.acceptsLanguages() : ['de'];
+  const own = cookies(req).sprache, wanted = DICT.has(own) ? [own] : req.get('accept-language') ? req.acceptsLanguages() : ['de']; // Selbst gewählt geht vor Gerät
   const l = wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
   res.set({ 'Cache-Control': 'private, no-store', Vary: 'Accept-Language' }).type('text/javascript').send(DICT.get(l));
 });

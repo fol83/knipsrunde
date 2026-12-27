@@ -487,5 +487,8 @@
  "Inhalt": "İçindekiler",
  "Drucken oder als PDF sichern": "Yazdır veya PDF olarak kaydet",
  "Nichts gefunden": "Bir şey bulunamadı",
- "Versuch es mit einem anderen Wort.": "Başka bir sözcük dene."
+ "Versuch es mit einem anderen Wort.": "Başka bir sözcük dene.",
+ "Sprache": "Dil",
+ "Automatisch, wie das Gerät": "Otomatik, cihazla aynı",
+ "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Bu cihaz için geçerlidir. Yönetim Almanca ve İngilizce; misafir sayfaları, yardım ve turlar tüm dillerdedir."
 }

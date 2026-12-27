@@ -28,6 +28,8 @@ Kodu elle yazmadım. Bir yapay zekâya yazdım. İlk isteğim, düzeltilmiş ve 
 
 Sonra denedim ve hep daha fazlasını istedim. Buna vibe coding deniyor.
 
+**GitHub’daki proje:** kaynak kodu, yeni sürümler, hata ve fikir bildirimi: https://github.com/fol83/knipsrunde
+
 ## [hinweise] Bilmen gerekenler
 - **Özel proje:** Bu bir hobi. Arkasında şirket, müşteri hizmeti veya söz verilmiş güncelleme yok.
 - **Yapay zekâ yazdı:** Kodun, metinlerin ve çevirilerin büyük bölümü yapay zekâdan geliyor. Uygulama test ediliyor, ancak güvenliğini bağımsız kimse incelemedi.
@@ -54,4 +56,6 @@ Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan gör
 Bir görüntüde varsın ve bunu istemiyor musun? Doğrudan söyle veya ev sahibinden silmesini iste.
 
 ## [gast-wieder] Sonra geri dön
+**Başka bir dil mi?** Uygulama cihazının dilini kullanır. Menüden, katılırken ve yardımın üst kısmından başka bir dil seçebilirsin.
+
 Aynı telefonda bağlantı yeterlidir. Sayfayı menüden ana ekrana ekle, uygulama gibi açılır. Başka bir cihaz için menüde kişisel bağlantın var. Onu kimseyle paylaşma.

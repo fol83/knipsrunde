@@ -3,7 +3,7 @@ import { lang, locale, manyForm, T, ts } from './i18n.js';
 // In Home Assistant liegt die Verwaltung unter einem eigenen Pfad. Seiten für Gäste öffnen sich dort unter der eigentlichen Adresse der App.
 const meta = (n) => document.querySelector(`meta[name=${n}]`)?.content || '', PATH = meta('pfad'), DIRECT = meta('direkt');
 export const inHa = Boolean(PATH);
-export const at = (u) => (!PATH || typeof u !== 'string' || !/^\/(?!\/)/.test(u) ? u : /^\/(e|g|tv|box|impressum|datenschutz|ueber)(\/|$)/.test(u) ? DIRECT + u : PATH + u);
+export const at = (u) => (!PATH || typeof u !== 'string' || !/^\/(?!\/)/.test(u) ? u : /^\/(e|g|tv|box|impressum|datenschutz)(\/|$)/.test(u) ? DIRECT + u : PATH + u);
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -14,11 +14,20 @@ export function h(tag, props = {}, ...kids) {
     else if (['value', 'checked', 'disabled', 'muted', 'selected', 'hidden', 'multiple', 'autoplay', 'controls', 'loop'].includes(k)) el[k] = v;
     else el.setAttribute(k, v === true ? '' : k === 'src' || k === 'href' || k === 'poster' ? at(v) : v);
   }
+  // Gästeseiten lassen sich nicht in Home Assistant einbetten, sie öffnen sich in einem eigenen Fenster
+  if (PATH && tag === 'a' && !el.target && typeof props?.href === 'string' && DIRECT && at(props.href).startsWith(DIRECT)) { el.target = '_blank'; el.rel = 'noopener'; }
   el.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false));
   return el;
 }
 export const $ = (s, r = document) => r.querySelector(s);
 export const fill = (el, ...kids) => { el.textContent = ''; el.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false)); return el; };
+
+const NAMES = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', tr: 'Türkçe' };
+/** Sprache wählen. Merkt sich dieses Gerät, sonst gilt die Sprache des Geräts. */
+export function langPick(cls = 'f', note) {
+  const now = document.cookie.match(/(?:^|; )sprache=(\w\w)/)?.[1] || '';
+  return h('label', { class: cls }, T`Sprache`, note && h('small', {}, note), h('select', { onchange: (e) => { document.cookie = `sprache=${e.target.value}; Path=${PATH || '/'}; SameSite=Lax; Max-Age=${e.target.value ? 31536e3 : 0}`; location.reload(); } }, h('option', { value: '' }, T`Automatisch, wie das Gerät`), Object.entries(NAMES).map(([v, n]) => h('option', { value: v, lang: v, selected: v === now }, n))));
+}
 
 /** Links zu Impressum und Datenschutz, sobald der Betreiber sie hinterlegt hat */
 export function legal(el = h('p', { class: 'small soft legal' })) {

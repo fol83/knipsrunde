@@ -1,5 +1,5 @@
 import { T } from './i18n.js';
-import { $, alike, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, taskPhase, time, toast, viewer, legal } from './common.js';
+import { $, alike, langPick, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, taskPhase, time, toast, viewer, legal } from './common.js';
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
 import { journal } from './tagebuch.js';
@@ -49,7 +49,7 @@ function join(ev, needsWord, known) {
     try { await api('POST', `${root}/join`, { name: name.value, word: word?.value, age: old ? old.checked : undefined }); await boot(); } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; (x.data?.word ? word : name).focus(); back.hidden = !x.data?.taken; }
   } }, h('div', { class: 'stack' }, h('h1', { lang: 'de' }, ev.name), h('p', {}, when(ev), ev.place && h('br'), ev.place), ev.welcome && h('p', { style: 'white-space:pre-line' }, ev.welcome)),
   h('div', { class: 'stack glass' }, word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
-    h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), legal())));
+    h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), langPick('langpick'), legal())));
 }
 /** Der Gastgeber bestätigt, dass es wirklich diese Person ist */
 async function claim(name, word) {
@@ -225,7 +225,7 @@ function menu() {
     canInstall() && btn(T`Auf den Home-Bildschirm`, attempt(install), { ic: 'plus', cls: 'box wide' }),
     h('div', { class: 'stack' }, S.media.some((m) => m.st === 'ready') && h('a', { class: 'btn', href: `/e/${code}/live` }, icon('play'), T`Slideshow ansehen`), (S.event.download ? S.media.length : mine().length) > 0 && btn(T`Bilder herunterladen`, () => { d.close(); download(); }, { ic: 'download' })),
     h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', `${root}/join`, { name: name.value }); await load(); toast(T`Name geändert`); }) }, h('label', { class: 'f' }, T`Dein Name`, name), btn(T`Namen ändern`, null, { type: 'submit' })),
-    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host, h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
+    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host, langPick(), h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
 }
 
 /* ---------- Aufnehmen ---------- */

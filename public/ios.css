@@ -255,3 +255,6 @@ canvas.globe { display: block; width: 100%; height: 100%; }
 @media (max-width: 899px) { .tourcard { left: 12px; right: 12px; width: auto; bottom: calc(92px + var(--safe-b)); } .touring main { padding-bottom: 320px; } }
 .tours { display: grid; } .tours > details { border-top: 1px solid var(--line); padding: 4px 0; } .tours summary { padding: 10px 0; } .tours summary span { display: inline-grid; vertical-align: middle; gap: 2px; } .tours summary small { font-weight: 400; color: var(--soft); } .tours details > ol { margin: 4px 0 16px; padding-left: 1.4em; display: grid; gap: 8px; line-height: 1.5; } .tours .btn { margin-bottom: 14px; }
 @media print { .tours .btn { display: none; } }
+
+.langpick { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: .875rem; } .langpick select { width: auto; min-height: 44px; font-size: 1rem; }
+@media print { .langpick { display: none; } }

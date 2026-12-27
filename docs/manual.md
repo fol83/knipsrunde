@@ -472,7 +472,7 @@ In Home Assistant, all Home Assistant admins are main administrators here. Users
 
 <a name="anmeldung"></a>
 ### Password, passkeys and devices
-Under “Sign-in” you change username and password, create passkeys and see all signed-in devices.
+Under “Sign-in” you change username, password and language, create passkeys and see all signed-in devices.
 
 The bar below the password estimates how easy it is to guess. Knipsrunde rejects very weak passwords such as “Summer2026!”. Three or four unrelated words work well. The check runs on your device and your server, nothing is sent to anyone else. If you used to sign in with an email address, it still works as your username.
 
@@ -547,6 +547,8 @@ I did not write the code by hand. I wrote to an AI instead. This was my first pr
 
 After that I tried things out and kept wishing for more. That is how challenges, the photo booth, the travel diary and much more were added. This is called vibe coding.
 
+**The project on GitHub:** source code, new versions and the place to report bugs and ideas: https://github.com/fol83/knipsrunde
+
 <a name="hinweise"></a>
 ### What you should know
 - **Private hobby project:** There is no company behind it, no customer service and no promised updates.
@@ -580,4 +582,6 @@ If you are in a picture and don’t want that, say so directly or ask the host o
 
 <a name="gast-wieder"></a>
 ### Come back later
+**Another language?** The app follows your device. You can choose a different one in the menu, when joining and at the top of the help.
+
 On the same phone the link is enough. Add the page to your home screen from the menu, then it opens like an app and you stay signed in even if you clear your browser data. For another device there is a personal link in the menu. Don’t pass it on.
