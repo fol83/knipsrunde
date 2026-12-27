@@ -2,7 +2,7 @@
 import { T } from './i18n.js';
 import { api, ask, attempt, btn, fill, h, icon, iconBtn, sheet, toast } from './common.js';
 
-const WHY = { weg: T`Antwortet nicht. Ist das Gerät eingeschaltet und im selben Netz?`, koppeln: T`Koppeln ist nötig, zum Beispiel weil sich am Gerät etwas geändert hat.`, abgelehnt: T`Das Gerät hat die Übertragung abgelehnt.`, fehler: T`Das Bild kommt dort nicht an. Der Fernseher muss die Adresse der Knipsrunde erreichen können.` };
+const WHY = { weg: T`Antwortet nicht. Ist das Gerät eingeschaltet und im selben Netz?`, koppeln: T`Dieses Gerät muss einmal gekoppelt werden.`, abgelehnt: T`Das Gerät hat die Übertragung abgelehnt.`, fehler: T`Das Bild kommt dort nicht an. Der Fernseher muss die Adresse der Knipsrunde erreichen können.` };
 const KIND = { cast: 'Google Cast', airplay: 'AirPlay' };
 
 export function screenPanel(url) {
@@ -19,14 +19,14 @@ export function screenPanel(url) {
   const pair = (x) => attempt(async () => {
     toast(T`Der Fernseher zeigt gleich eine PIN …`); await api('POST', url(`/schirme/${x.id}/koppeln`));
     const pin = h('input', { required: true, inputmode: 'numeric', pattern: '[0-9]{4,8}', maxlength: 8, autocomplete: 'one-time-code', class: 'code', 'aria-label': T`PIN` });
-    const d = sheet(T`Mit ${x.name} koppeln`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); D = await api('POST', url(`/schirme/${x.id}/koppeln`), { pin: pin.value }); d.close(); paint(); toast(T`Gekoppelt. Jetzt kannst du senden.`); }) }, h('p', {}, T`Gib die PIN ein, die auf dem Bildschirm steht. Das ist nur einmal nötig.`), h('label', { class: 'f' }, T`PIN`, pin), btn(T`Koppeln`, null, { type: 'submit', cls: 'main wide' })));
+    const d = sheet(T`Mit ${x.name} koppeln`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); D = await api('POST', url(`/schirme/${x.id}/koppeln`), { pin: pin.value }); d.close(); paint(); toast(T`Gekoppelt. Die Slideshow startet.`); await send(x)(); }) }, h('p', {}, T`Gib die PIN ein, die auf dem Bildschirm steht. Das ist nur einmal nötig.`), h('label', { class: 'f' }, T`PIN`, pin), btn(T`Koppeln und senden`, null, { type: 'submit', cls: 'main wide' })));
     pin.focus();
   });
   const drop = (x) => attempt(async () => { if (await ask(T`${x.name} entfernen?`, T`Der Bildschirm verschwindet aus der Liste. Du kannst ihn jederzeit wieder suchen.`, T`Entfernen`)) { D = await api('DELETE', url(`/schirme/${x.id}`)); paint(); } });
-  const state = (x) => (x.state === 'startet' ? T`Verbindet, das dauert bis zu 30 Sekunden …` : x.state === 'laeuft' ? T`Slideshow läuft` : x.state === 'andere' ? T`Zeigt gerade eine andere Veranstaltung` : x.error ? WHY[x.error] || WHY.fehler : [KIND[x.kind], /^AppleTV/.test(x.model) ? 'Apple TV' : x.model].filter(Boolean).join(', '));
+  const state = (x) => (x.state === 'startet' ? T`Verbindet, das dauert bis zu 30 Sekunden …` : x.state === 'laeuft' ? T`Slideshow läuft` : x.state === 'andere' ? T`Zeigt gerade eine andere Veranstaltung` : x.error ? WHY[x.error] || WHY.fehler : [!x.paired && T`Noch nicht gekoppelt`, KIND[x.kind], /^AppleTV/.test(x.model) ? 'Apple TV' : x.model].filter(Boolean).join(', '));
   const row = (x) => h('div', { class: 'row rank' }, icon('tv'), h('div', { class: 'grow' }, h('b', {}, x.name), h('span', { class: `small ${x.error && !x.state ? 'warn' : 'soft'}`, style: 'display:block' }, state(x))),
-    x.state === 'startet' || x.state === 'laeuft' ? btn(T`Stoppen`, end(x), { cls: 'small' }) : !x.paired || x.error === 'koppeln' ? D.boss && btn(T`Koppeln`, pair(x), { cls: 'small' }) : null,
-    !x.state && btn(T`Senden`, send(x), { cls: `small ${x.paired && x.error !== 'koppeln' ? 'main' : ''}` }), D.boss && !x.state && iconBtn('close', T`${x.name} entfernen`, drop(x)));
+    x.state === 'startet' || x.state === 'laeuft' ? btn(T`Stoppen`, end(x), { cls: 'small' }) : x.paired && x.error !== 'koppeln' ? btn(T`Senden`, send(x), { cls: 'small main' }) : D.boss && btn(T`Koppeln und senden`, pair(x), { cls: 'small main' }),
+    D.boss && !x.state && iconBtn('close', T`${x.name} entfernen`, drop(x)));
   function paint() {
     fill(box, h('p', { class: 'small soft' }, T`Der Server schickt die Slideshow selbst hin. Das geht mit jedem Browser, auch Chrome und Edge unter Windows, und dein Gerät bleibt frei.`),
       D.list.map(row), looking && h('p', { class: 'small soft', role: 'status' }, T`Suche im Heimnetz …`),

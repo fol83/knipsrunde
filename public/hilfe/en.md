@@ -389,14 +389,16 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 |---|---|
 | TV with a browser | open the address there |
 | Chromecast, Google TV, Apple TV, AirPlay TV | search under “Slideshow” and tap “Send”, see below |
+| Fire TV set | many support AirPlay, so search and send as above |
+| Fire TV Stick | open the Silk browser and go to the address with `/tv`. The sticks support neither AirPlay nor Chromecast |
 | Projector or monitor | connect a laptop or Raspberry Pi via HDMI |
 | Mac or iPad | start the slideshow and mirror the screen |
 
 **Send straight to Chromecast, Apple TV and AirPlay TVs:** The server turns the slideshow into a video and sends it there by itself. It doesn’t matter which device or browser you use.
 
 1. Under “Slideshow”, tap “Search for screens”. If nothing is found, enter the TV’s IP address.
-2. Pair Apple TV and AirPlay TVs once: the screen shows a PIN, and you enter it.
-3. Tap “Send”. It runs within half a minute. “Stop” ends it again.
+2. Pair Apple TV and AirPlay devices once: tap “Pair and send” and enter the PIN shown on the screen.
+3. After that, “Send” is enough. It runs within half a minute. “Stop” ends it again.
 
 Countdown and photo wall are not included, and pictures change with a soft fade. If the TV is on a different network from the server, the firewall must allow connections in both directions.
 

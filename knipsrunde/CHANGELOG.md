@@ -1,3 +1,9 @@
+# 3.1.2
+
+- Behoben: Fire TV und andere AirPlay-Fernseher brachen die Übertragung sofort ab
+- Koppeln und Senden ist jetzt ein Schritt: PIN eingeben, dann startet die Slideshow
+- Anleitung für Fire TV Sticks über den Silk-Browser
+
 # 3.1.1
 
 - Behoben: Fire TV erschien bei der Suche zusätzlich als Chromecast

@@ -389,14 +389,16 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 |---|---|
 | Fernseher mit Browser | die Adresse dort öffnen |
 | Chromecast, Google TV, Apple TV, AirPlay-Fernseher | unter „Slideshow“ suchen und auf „Senden“ tippen, siehe unten |
+| Fire TV als Fernseher | viele können AirPlay, dann wie oben suchen und senden |
+| Fire TV Stick | Silk-Browser öffnen, dort die Adresse mit `/tv`. AirPlay und Chromecast können die Sticks nicht |
 | Beamer oder Monitor | Laptop oder Raspberry Pi per HDMI anschließen |
 | Mac oder iPad | Slideshow starten und den Bildschirm spiegeln |
 
 **Direkt an Chromecast, Apple TV und AirPlay-Fernseher senden:** Der Server rechnet die Slideshow als Video und schickt sie selbst hin. Es ist egal, welches Gerät und welchen Browser du dafür benutzt.
 
 1. Tippe unter „Slideshow“ auf „Bildschirme suchen“. Wird nichts gefunden, trage die IP-Adresse des Fernsehers ein.
-2. Apple TV und AirPlay-Fernseher koppelst du einmal: Auf dem Bildschirm steht eine PIN, die gibst du ein.
-3. Tippe auf „Senden“. Nach höchstens einer halben Minute läuft es. „Stoppen“ beendet es wieder.
+2. Apple TV und AirPlay-Geräte koppelst du einmal: Tippe auf „Koppeln und senden“ und gib die PIN ein, die auf dem Bildschirm steht.
+3. Danach genügt „Senden“. Nach höchstens einer halben Minute läuft es. „Stoppen“ beendet es wieder.
 
 Countdown und Fotowand gibt es dabei nicht, die Bilder wechseln mit einer weichen Blende. Steht der Fernseher in einem anderen Netz als der Server, muss die Firewall Verbindungen in beide Richtungen erlauben.
 

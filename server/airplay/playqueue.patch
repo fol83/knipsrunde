@@ -1,12 +1,12 @@
 Video an aktuelle Apple TVs (tvOS 26 und 27) über die Wiedergabeliste statt POST /play.
 Quelle: https://github.com/postlund/pyatv/pull/2899 von Mike Lambert, MIT-Lizenz wie pyatv.
-Angepasst: Name des Absenders und die Adresse des Servers, weil er in Docker läuft.
+Angepasst: Name des Absenders, Adresse des Servers in Docker, Fernseher anderer Hersteller und Live-Videos.
 
 diff --git a/pyatv/protocols/airplay/channels.py b/pyatv/protocols/airplay/channels.py
-index a5730293..639acb5a 100644
---- a/pyatv/protocols/airplay/channels.py
-+++ b/pyatv/protocols/airplay/channels.py
-@@ -6,7 +6,7 @@ This module only deals with AirPlay 2 related channels right now.
+diff -ruN -x __pycache__ a/pyatv/protocols/airplay/channels.py b/pyatv/protocols/airplay/channels.py
+--- a/pyatv/protocols/airplay/channels.py	2026-12-27 19:56:08.284574814 +0100
++++ b/pyatv/protocols/airplay/channels.py	2026-12-27 19:56:08.349422424 +0100
+@@ -6,7 +6,7 @@
  from abc import ABC
  import logging
  from random import randrange
@@ -15,7 +15,7 @@ index a5730293..639acb5a 100644
  
  from pyatv.auth.hap_channel import AbstractHAPChannel
  from pyatv.protocols.airplay.utils import decode_plist_body, encode_plist_body
-@@ -57,8 +57,23 @@ class BaseEventChannel(AbstractHAPChannel, ABC):
+@@ -57,8 +57,23 @@
          return response, data[: len(data) - len(rest)], rest
  
  
@@ -40,7 +40,7 @@ index a5730293..639acb5a 100644
  
      def handle_received(self) -> None:
          """Handle received data that was put in buffer."""
-@@ -71,6 +86,7 @@ class EventChannel(BaseEventChannel):
+@@ -71,6 +86,7 @@
                      break
  
                  _LOGGER.debug("Got message on event channel: %s", request)
@@ -48,7 +48,7 @@ index a5730293..639acb5a 100644
  
                  # Send a positive response to satisfy the other end of the channel
                  headers = {
-@@ -96,6 +112,24 @@ class EventChannel(BaseEventChannel):
+@@ -96,6 +112,24 @@
              except Exception:
                  _LOGGER.exception("Failed to handle message on event channel")
  
@@ -73,14 +73,24 @@ index a5730293..639acb5a 100644
  
  class DataStreamListener(ABC):
      """Listener interface for DataStreamChannel."""
-diff --git a/pyatv/protocols/airplay/player.py b/pyatv/protocols/airplay/player.py
-index e2c073cb..9380dea8 100644
---- a/pyatv/protocols/airplay/player.py
-+++ b/pyatv/protocols/airplay/player.py
-@@ -76,6 +76,16 @@ class AirPlayPlayer:
-         attempts: int = WAIT_RETRIES
-         video_started: bool = False
+diff -ruN -x __pycache__ a/pyatv/protocols/airplay/player.py b/pyatv/protocols/airplay/player.py
+--- a/pyatv/protocols/airplay/player.py	2026-12-27 19:56:08.285008980 +0100
++++ b/pyatv/protocols/airplay/player.py	2026-12-27 19:56:08.366509564 +0100
+@@ -12,7 +12,6 @@
+ _LOGGER = logging.getLogger(__name__)
  
+ PLAY_RETRIES = 3
+-WAIT_RETRIES = 5
+ HEADERS = {
+     "User-Agent": "AirPlay/550.10",
+     "Content-Type": "application/x-apple-binary-plist",
+@@ -73,28 +72,31 @@
+     # Poll playback-info to find out if something is playing. It might take
+     # some time until the media starts playing, give it 5 seconds (attempts)
+     async def _wait_for_media_to_end(self) -> None:
+-        attempts: int = WAIT_RETRIES
+-        video_started: bool = False
+-
 +        # Receivers that report playback state themselves are not polled: the
 +        # endpoint below is not part of such a session and answers with an error.
 +        try:
@@ -91,14 +101,59 @@ index e2c073cb..9380dea8 100644
 +            _LOGGER.debug("Connection was lost, assuming video playback stopped")
 +            return
 +
++        # A live stream has no duration and some receivers do not answer at all, so
++        # neither means that playback ended. The server notices when the receiver
++        # stops fetching the stream. Asking regularly keeps the connection open.
          while True:
-             # In some cases this call will fail if video was stopped by the sender,
-             # e.g. stopping video via remote control. For now, handle this gracefully
-diff --git a/pyatv/protocols/raop/protocols/__init__.py b/pyatv/protocols/raop/protocols/__init__.py
-index fbaefd44..fdf68bad 100644
---- a/pyatv/protocols/raop/protocols/__init__.py
-+++ b/pyatv/protocols/raop/protocols/__init__.py
-@@ -98,6 +98,14 @@ class StreamProtocol(ABC):
+-            # In some cases this call will fail if video was stopped by the sender,
+-            # e.g. stopping video via remote control. For now, handle this gracefully
+-            # by not spewing an exception.
++            parsed = {}
+             try:
+                 resp = await self.rtsp.connection.get("/playback-info")
++                if resp.body:
++                    parsed = decode_bplist_from_body(resp)
+             except (RuntimeError, exceptions.ConnectionLostError):
+                 _LOGGER.debug("Connection was lost, assuming video playback stopped")
+                 break
++            except Exception as ex:  # pylint: disable=broad-except
++                _LOGGER.debug("No playback-info: %s", ex)
+ 
+-            _LOGGER.debug("Playback-info: %s", resp)
+-
+-            if resp.body:
+-                parsed = decode_bplist_from_body(resp)
+-            else:
+-                parsed = {}
+-                _LOGGER.debug("Got playback-info response without content")
+-
+-            # In case we got an error, abort with that here
+             if "error" in parsed:
+                 code = parsed["error"].get("code", "unknown")
+                 domain = parsed["error"].get("domain", "unknown domain")
+@@ -102,17 +104,4 @@
+                     f"got error {code} ({domain}) when playing video"
+                 )
+ 
+-            # duration is only available if something is playing
+-            if "duration" in parsed:
+-                video_started = True
+-                attempts = -1
+-            else:
+-                video_started = False
+-                if attempts >= 0:
+-                    attempts -= 1
+-
+-            if not video_started and attempts < 0:
+-                _LOGGER.debug("media playback ended")
+-                break
+-
+-            await asyncio.sleep(1)
++            await asyncio.sleep(2)
+diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/__init__.py b/pyatv/protocols/raop/protocols/__init__.py
+--- a/pyatv/protocols/raop/protocols/__init__.py	2026-12-27 19:56:08.294572161 +0100
++++ b/pyatv/protocols/raop/protocols/__init__.py	2026-12-27 19:56:08.349555247 +0100
+@@ -98,6 +98,14 @@
      async def play_url(self, timing_server_port: int, url: str, position: float = 0.0):
          """Play media from a URL."""
  
@@ -113,11 +168,11 @@ index fbaefd44..fdf68bad 100644
  
  class TimingServer(asyncio.Protocol):
      """Basic timing server responding to timing requests."""
-diff --git a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/protocols/raop/protocols/airplayv2.py
-index 3d61a34e..de274aad 100644
---- a/pyatv/protocols/raop/protocols/airplayv2.py
-+++ b/pyatv/protocols/raop/protocols/airplayv2.py
-@@ -3,17 +3,18 @@
+diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/protocols/raop/protocols/airplayv2.py
+--- a/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 19:56:08.294680211 +0100
++++ b/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 19:56:08.366129613 +0100
+@@ -2,18 +2,19 @@
+ 
  import asyncio
  import logging
 +import os
@@ -139,7 +194,7 @@ index 3d61a34e..de274aad 100644
  from pyatv.support.rtsp import RtspSession
  
  _LOGGER = logging.getLogger(__name__)
-@@ -32,8 +32,19 @@ HEADERS = {
+@@ -32,8 +33,19 @@
      "X-Apple-Stream-ID": "1",
  }
  
@@ -153,14 +208,14 @@ index 3d61a34e..de274aad 100644
 +# controlType 1). Distinct from the MRP data channel, which uses controlType 2
 +# and clientTypeUUID 1910A70F-DBC0-4242-AF95-115DB30604E1.
 +RCS_CLIENT_TYPE_UUID = "A6B27562-B43A-4F2D-B75F-82391E250194"
-+
  
 -class AirPlayV2(StreamProtocol):
++
 +class AirPlayV2(StreamProtocol, EventChannelListener):
      """Stream protocol used for AirPlay v1 support."""
  
      def __init__(self, context: StreamContext, rtsp: RtspSession) -> None:
-@@ -45,13 +56,23 @@ class AirPlayV2(StreamProtocol):
+@@ -45,13 +57,23 @@
          self._verifier: Optional[PairVerifyProcedure] = None
          self._cipher: Optional[Chacha20Cipher] = None
          self._feedback_task: Optional[asyncio.Task] = None
@@ -187,7 +242,7 @@ index 3d61a34e..de274aad 100644
  
          setup_resp = await self.rtsp.setup(
              body={
-@@ -157,6 +178,7 @@ class AirPlayV2(StreamProtocol):
+@@ -157,6 +179,7 @@
  
      def teardown(self) -> None:
          """Teardown resources allocated by setup efter streaming finished."""
@@ -195,7 +250,7 @@ index 3d61a34e..de274aad 100644
          if self._feedback_task:
              self._feedback_task.cancel()
              self._feedback_task = None
-@@ -207,12 +229,239 @@ class AirPlayV2(StreamProtocol):
+@@ -207,12 +230,239 @@
  
          return self.context.rtpseq, packet
  
@@ -385,7 +440,7 @@ index 3d61a34e..de274aad 100644
 +        resp = await self._play_url_legacy(url, position)
 +        await self.start_feedback()
 +        return resp
-+
+ 
 +    def _queue_item(self, url: str, position: float) -> Dict[str, Any]:
 +        """Build a play queue item for the current item uuid."""
 +        return {
@@ -432,9 +487,42 @@ index 3d61a34e..de274aad 100644
 +        # Playback starts paused without this.
 +        await self.send_command({"type": "setRate", "rate": 1.0})
 +        return resp
- 
++
 +    async def _play_url_legacy(self, url: str, position: float) -> HttpResponse:
 +        """Start playback using POST /play, for receivers without /command."""
          # Most fields are not needed here, but keeping them for reference
          body = {
              "Content-Location": url,
+@@ -248,26 +498,14 @@
+             allow_error=True,
+         )
+ 
+-        # Various commands, most of which are probably not needed for pyatv. Doing them
+-        # anyways, just to be sure things work. Most important command is "/rate" as
+-        # that sets playback rate to 100% (will start paused otherwise).
+-        # TODO: Maybe check some return values?
+-        await self.rtsp.exchange(
+-            "PUT", uri="/setProperty?isInterestedInDateRange", body={"value": True}
+-        )
+-        await self.rtsp.exchange(
+-            "PUT", uri="/setProperty?actionAtItemEnd", body={"value": 0}
+-        )
+-        await self.rtsp.exchange("POST", uri="/rate?value=1.000000")
++        # Extra commands only Apple's own receivers need. TVs and streaming sticks
++        # answer with 501 (Not Implemented), which does not stop playback.
+         await self.rtsp.exchange(
+             "PUT",
+-            uri="/setProperty?forwardEndTime",
+-            body={"value": {"flags": 0, "value": 0, "epoch": 0, "timescale": 0}},
+-        )
+-        await self.rtsp.exchange(
+-            "PUT",
+-            uri="/setProperty?reverseEndTime",
+-            body={"value": {"flags": 0, "value": 0, "epoch": 0, "timescale": 0}},
++            uri="/setProperty?isInterestedInDateRange",
++            body={"value": True},
++            allow_error=True,
+         )
++        await self.rtsp.exchange("POST", uri="/rate?value=1.000000", allow_error=True)
+ 
+         return resp
