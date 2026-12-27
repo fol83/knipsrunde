@@ -1,11 +1,23 @@
 # Knipsrunde manual
 
-This manual is also in the app under “Help”, with search and printing.
+This manual is also in the app under “Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What Knipsrunde does](#ueberblick)
+  - [All features at a glance](#funktionen)
   - [First setup](#einrichtung)
   - [Party checklist](#ablauf)
+- **Explained step by step**
+  - [Set up Knipsrunde](#tour-einrichtung)
+  - [Plan your first party](#tour-planen)
+  - [Invite guests](#tour-einladen)
+  - [Manage pictures](#tour-bilder)
+  - [Slideshow on the TV](#tour-fernseher)
+  - [Timed challenges](#tour-challenges)
+  - [Tablet as a photo booth](#tour-fotobox)
+  - [Trip with diary](#tour-reise)
+  - [After the party](#tour-danach)
+  - [Get help](#tour-team)
 - **Event**
   - [Plan an event](#planen)
   - [Invite guests](#einladen)
@@ -40,6 +52,10 @@ This manual is also in the app under “Help”, with search and printing.
   - [Back up and restore](#sicherung)
   - [Update](#update)
   - [Troubleshooting](#probleme)
+- **About this project**
+  - [How it came about](#projekt)
+  - [What you should know](#hinweise)
+  - [Licenses](#lizenzen)
 - **For guests**
   - [Join in](#gast-start)
   - [Your pictures](#gast-bilder)
@@ -63,15 +79,33 @@ The admin area of an event has five sections:
 
 Holidays have their own section, see “Trip with diary”.
 
-The question mark at the top right always opens the help for the page you are on.
+The question mark at the top right helps you on every page: it shows you around in a short tour or opens the matching chapter of this manual.
+
+<a name="funktionen"></a>
+### All features at a glance
+| Feature | What it does |
+|---|---|
+| QR code and link | guests join without an app or account, with a code word if you like |
+| Invitation cards | 27 layouts to send or print, from small QR cards to A3 |
+| Shared gallery | photos and videos by time taken, with hearts, names and captions |
+| Slideshow | new pictures on the TV right away, also on the guests’ phones |
+| Challenges | photo tasks with points, optionally at a set time with a countdown |
+| Photo booth | tablet with countdown, eight frames, seven filters and printing |
+| Memory film | a finished film from all pictures |
+| Photo book | draft in eight formats as PDF, plus all pictures in full size |
+| Travel diary | pictures, places and notes day by day, with map and travel book |
+| Protection | nudity filter, approval, age rating, deletion dates |
+| Several admins | each one sees only their own event |
+| Sign-in | username and password, or passkey |
+| Languages | guests in eight languages, admin area in German and English |
 
 <a name="einrichtung"></a>
 ### First setup
-1. Open `http://<server-ip>:8430/admin` on your home network and set a password. In Home Assistant, open Knipsrunde in the sidebar and you are signed in right away.
+1. Open `http://<server-ip>:8430/admin` on your home network and set a username and password. In Home Assistant, open Knipsrunde in the sidebar and you are signed in right away.
 2. The assistant guides you through name, access, passkeys, protection and legal texts. You can skip any step.
 3. Plan your first event.
 
-You will find the assistant later under “Server”.
+You will find the assistant later under “Server”. The guided tours show you what comes next.
 
 > Set the password before you make Knipsrunde reachable from the internet. The first password can’t be set from the internet.
 
@@ -95,6 +129,73 @@ You will find the assistant later under “Server”.
 - Approve or delete held-back pictures
 - Create the memory film and share it with guests
 - Download everything as a ZIP and back it up
+
+## Explained step by step
+
+<a name="tour-einrichtung"></a>
+### Set up Knipsrunde
+1. The assistant guides you through everything important. You can skip any step and do it later.
+2. Here you make Knipsrunde reachable from anywhere. Without this step it only works on your Wi-Fi.
+3. Choose a good password. The bar below it shows how easy it is to guess.
+4. With a passkey you sign in with your face or fingerprint. Knipsrunde needs an internet address first.
+5. All pictures are stored on your own server. Back up the data folder regularly, ideally to a second device.
+
+<a name="tour-planen"></a>
+### Plan your first party
+1. This button creates a party. Name and date are enough, the app picks a matching look from the name.
+2. The overview shows how many guests and pictures there are and what is waiting for your approval.
+3. From here you reach all features. You don’t have to use any of them, taking pictures always works.
+4. The question mark explains the page you are on at any time.
+
+<a name="tour-einladen"></a>
+### Invite guests
+1. Your guests scan this QR code. They need neither an app nor an account.
+2. This button opens a ready-made message with date and link for WhatsApp, email and others.
+3. If the link ends up in a large group, set a code word. Then only people who know it get in.
+4. Design the invitation card here. You can send or print it, also as a stand for the tables.
+5. This is what your guests see. Try it once with your own phone before the party.
+
+<a name="tour-bilder"></a>
+### Manage pictures
+1. All pictures arrive here. Tap one to approve, hide, delete or print it.
+2. The filter holds back nude pictures. You can also have every picture wait for your okay first.
+3. Here you see who has joined. If you remove someone, all of their pictures disappear too.
+4. Limit the storage if needed, or have the party deleted automatically on a certain day.
+
+<a name="tour-fernseher"></a>
+### Slideshow on the TV
+1. Open the address on the TV and enter the code shown there here. Or start the slideshow on a laptop or tablet and mirror the screen.
+2. Control the TV from your phone: pause, skip pictures or show the ranking.
+3. Set how long a picture stays and what is displayed. The TV picks it up right away.
+
+<a name="tour-challenges"></a>
+### Timed challenges
+1. Challenges are small photo tasks with points. Create your own or use a ready-made template.
+2. Here you get timed ideas to match the occasion. For example pictures of the buffet at 10 pm, with a countdown and bonus points.
+3. When a challenge begins, the TV shows it large until the end, followed by the result. Set here for how long.
+
+<a name="tour-fotobox"></a>
+### Tablet as a photo booth
+1. Scan the code with the tablet. It becomes a photo booth that can only be closed with the PIN.
+2. Choose which frames and filters your guests may use.
+3. The camera only works over an https address. Take a test picture before the party and, if you print, make a test print.
+
+<a name="tour-reise"></a>
+### Trip with diary
+1. Trips have their own section. Create one here and choose the first and last day.
+2. Invite all travellers. Everyone adds pictures, places and notes day by day, and a map shows the route.
+3. In the end you have a shared travel book that you can save as a PDF or print.
+
+<a name="tour-danach"></a>
+### After the party
+1. One tap turns all pictures into a film. Your guests only see it once you release it.
+2. Pick the best pictures and view the photo book as a draft. You can have it printed wherever you like.
+3. Finally, download all originals and keep them in a second place.
+
+<a name="tour-team"></a>
+### Get help
+1. Invite someone here to help manage this party. The link works only once, and the person sets their own password.
+2. Admins of a party see only that party. Server, printer and other parties remain yours.
 
 ## Event
 
@@ -335,7 +436,7 @@ If you celebrate without an internet address, your guests must be on the same ne
 <a name="regeln"></a>
 ### The ten security rules
 1. **Never open port 8430 on your router.** Password and pictures would travel unencrypted. From outside only via https.
-2. **Strong password or passkey.** At least 12 characters, used nowhere else. Ideally a passkey on two devices.
+2. **Strong password or passkey.** The bar below the field should say at least “Good”. Use it nowhere else. Ideally a passkey on two devices.
 3. **Set a code word** if the link ends up in large groups. Tell people separately from the link.
 4. **Invite few admins** and remove them after the party.
 5. **Don’t pass on device codes and personal links.** Whoever has them is signed in.
@@ -371,7 +472,9 @@ In Home Assistant, all Home Assistant admins are main administrators here. Users
 
 <a name="anmeldung"></a>
 ### Password, passkeys and devices
-Under “Sign-in” you change password and email, create passkeys and see all signed-in devices.
+Under “Sign-in” you change username and password, create passkeys and see all signed-in devices.
+
+The bar below the password estimates how easy it is to guess. Knipsrunde rejects very weak passwords such as “Summer2026!”. Three or four unrelated words work well. The check runs on your device and your server, nothing is sent to anyone else. If you used to sign in with an email address, it still works as your username.
 
 **Passkey:** It needs the https address. The assistant shows a QR code for your phone. Your password manager decides where the passkey is stored: in Apple Passwords, Google, 1Password or Bitwarden it works on all your devices, with Windows Hello usually only on that PC.
 
@@ -381,7 +484,7 @@ Under “Sign-in” you change password and email, create passkeys and see all s
 ### If something happened
 **Phone or laptop lost:** Under “Sign-in”, sign out the device, delete its passkey and change the password. That signs out all other devices.
 
-**Password forgotten:** In the data folder, create a text file called `neues-passwort.txt` that contains only the new password, at least 8 characters. Sign in with it. The file disappears by itself and all devices are signed out.
+**Password forgotten:** In the data folder, create a text file called `neues-passwort.txt` that contains only the new password, at least 8 characters. Sign in with just this password. The file disappears by itself, the username is removed and all devices are signed out.
 
 **Link in the wrong hands:** Set a code word. It applies to new guests. Remove anyone who doesn’t belong from the guest list.
 
@@ -432,6 +535,33 @@ Docker: `docker compose pull && docker compose up -d`, or “Update” in your N
 | Printer doesn’t answer | Switched on, on the network, fixed IP address? Print a test page under “Server” |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 
+## About this project
+
+<a name="projekt"></a>
+### How it came about
+**It is Christmas Eve, and I have an idea.** People take pictures at every party, and afterwards those pictures are scattered across everyone’s phones. A few end up shrunk in a group chat, the rest nowhere. What if every guest just scanned a QR code, started snapping, and the pictures appeared on the TV right away? No app store, no account and no third-party cloud, on your own server at home.
+
+I did not write the code by hand. I wrote to an AI instead. This was my first prompt, polished and translated:
+
+> “Can you build me a web app where guests can take photos and videos with their smartphones (iOS and Android), which are then brought together in the app? The admin can adjust a few things for a slideshow and stream it to the TV, for example via AirPlay. The admin can plan events, and guests can still access the pictures afterwards. It should also be possible to keep the guests busy with challenges.”
+
+After that I tried things out and kept wishing for more. That is how challenges, the photo booth, the travel diary and much more were added. This is called vibe coding.
+
+<a name="hinweise"></a>
+### What you should know
+- **Private hobby project:** There is no company behind it, no customer service and no promised updates.
+- **Written by AI:** Most of the code, texts and translations were produced by an AI. The app is tested, but nobody independent has reviewed its security.
+- **No warranty:** You use Knipsrunde at your own risk, unless the law says otherwise. Back up your pictures and try everything before the party.
+- **Free of charge:** The app has no ads and reports nothing to the developer.
+
+<a name="lizenzen"></a>
+### Licenses
+Knipsrunde is free software under the GNU AGPL-3.0. You may use, change and share it. If you offer a changed version over a network, you must give its users the source code.
+
+Components by others keep their own licenses. These include the picture filter NudeNet, FFmpeg, Leaflet, Tailscale, the fonts Inter and Anybody, place names from GeoNames and maps from OpenStreetMap. The full list with license texts is in the admin area under “Sign-in”, “Licenses”, and at your Knipsrunde address with `/ueber` at the end.
+
+Trademarks belong to their owners. There is no connection to them.
+
 ## For guests
 
 <a name="gast-start"></a>
@@ -450,4 +580,4 @@ If you are in a picture and don’t want that, say so directly or ask the host o
 
 <a name="gast-wieder"></a>
 ### Come back later
-On the same phone the link is enough. Add the page to your home screen from the menu, then you stay signed in even if you clear your browser data. For another device there is a personal link in the menu. Don’t pass it on.
+On the same phone the link is enough. Add the page to your home screen from the menu, then it opens like an app and you stay signed in even if you clear your browser data. For another device there is a personal link in the menu. Don’t pass it on.

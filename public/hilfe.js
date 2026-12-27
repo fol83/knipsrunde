@@ -2,7 +2,10 @@
 import { lang, T } from './i18n.js';
 import { $, at, btn, fill, h, icon } from './common.js';
 const guest = new URLSearchParams(location.search).has('gast');
-const src = await (await fetch(at(`/hilfe/${lang === 'de' ? 'de' : 'en'}.md`))).text();
+import { tourList } from './touren.js';
+const load = async (l) => { const r = await fetch(at(`/hilfe/${l}.md`)); return r.ok ? r.text() : ''; };
+// Deutsch und Englisch haben das ganze Handbuch. Andere Sprachen haben die wichtigsten Kapitel, der Rest folgt auf Englisch.
+const mine = await load(lang), full = ['de', 'en'].includes(lang) ? '' : await load('en');
 
 /** Fett, Code und sonst nichts. Alles läuft über textContent. */
 const inline = (t) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((x) => (x.startsWith('**') ? h('b', {}, x.slice(2, -2)) : x.startsWith('`') ? h('code', {}, x.slice(1, -1)) : x));
@@ -19,14 +22,17 @@ function blocks(lines) {
   }
   return out;
 }
-const groups = src.split(/^# /m).slice(1).map((g) => { const [head, ...rest] = g.split(/^## /m); return { title: head.trim(), topics: rest.map((t) => { const [first, ...lines] = t.split('\n'), m = first.match(/^\[([\w-]+)\] (.*)$/); return { id: m[1], title: m[2], el: h('article', { class: 'topic', id: m[1] }, h('h3', {}, m[2]), blocks(lines)), text: `${m[2]} ${lines.join(' ')}`.toLowerCase() }; }) }; }).filter((g) => !guest || g.topics[0].id.startsWith('gast'));
+const parse = (src) => src.split(/^# /m).slice(1).map((g) => { const [head, ...rest] = g.split(/^## /m); return { title: head.trim(), topics: rest.map((t) => { const [first, ...lines] = t.split('\n'), m = first.match(/^\[([\w-]+)\] (.*)$/); return { id: m[1], title: m[2], el: h('article', { class: 'topic', id: m[1] }, h('h3', {}, m[2]), blocks(lines)), text: `${m[2]} ${lines.join(' ')}`.toLowerCase() }; }) }; }).filter((g) => !guest || g.topics[0].id.startsWith('gast'));
+let groups = parse(mine);
+if (full) { const have = new Set(groups.flatMap((g) => g.topics.map((t) => t.id))), rest = parse(full).map((g) => ({ ...g, topics: g.topics.filter((t) => !have.has(t.id)) })).filter((g) => g.topics.length); if (rest.length) rest[0].note = T`Die folgenden Kapitel gibt es nur auf Englisch.`; groups = guest ? groups : [...groups, ...rest]; if (!mine) groups = parse(full); }
+if (!guest) groups.splice(1, 0, { title: T`Schritt für Schritt erklärt`, topics: [{ id: 'touren', title: T`Geführte Touren`, el: h('article', { class: 'topic', id: 'touren' }, h('h3', {}, T`Geführte Touren`), h('p', {}, T`Klappe ein Thema auf und lies die Schritte. Mit „Zeig es mir“ führt dich die Verwaltung an die richtigen Stellen.`), tourList()), text: 'tutorial tour '+tourList().textContent.toLowerCase() }] });
 
 const q = h('input', { type: 'search', placeholder: T`Suchen, zum Beispiel Gäste-WLAN`, 'aria-label': T`Hilfe durchsuchen`, autocomplete: 'off' }), doc = h('div', { class: 'doc' }), links = h('nav', { 'aria-label': T`Inhalt` });
 const toc = h('details', { class: 'toc', open: matchMedia('(min-width: 900px)').matches }, h('summary', {}, T`Inhalt`), links);
 const paint = () => {
   const words = q.value.toLowerCase().split(/\s+/).filter(Boolean), hit = groups.map((g) => ({ ...g, topics: g.topics.filter((t) => words.every((w) => t.text.includes(w))) })).filter((g) => g.topics.length);
   fill(links, hit.map((g) => [h('b', {}, g.title), g.topics.map((t) => h('a', { href: `#${t.id}`, onclick: () => { if (innerWidth < 900) toc.open = false; } }, t.title))]));
-  fill(doc, hit.length ? hit.map((g) => h('section', {}, h('h2', {}, g.title), g.topics.map((t) => t.el))) : h('div', { class: 'empty' }, h('h2', {}, T`Nichts gefunden`), h('p', { class: 'soft' }, T`Versuch es mit einem anderen Wort.`)));
+  fill(doc, hit.length ? hit.map((g) => h('section', {}, g.note && h('p', { class: 'note' }, g.note), h('h2', {}, g.title), g.topics.map((t) => t.el))) : h('div', { class: 'empty' }, h('h2', {}, T`Nichts gefunden`), h('p', { class: 'soft' }, T`Versuch es mit einem anderen Wort.`)));
 };
 q.addEventListener('input', paint);
 document.documentElement.lang = lang; document.title = T`Hilfe`;

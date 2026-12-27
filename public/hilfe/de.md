@@ -15,14 +15,31 @@ Die Verwaltung einer Veranstaltung hat fünf Bereiche:
 
 Urlaub und Ferien haben einen eigenen Bereich, siehe „Reise mit Tagebuch“.
 
-Das Fragezeichen oben rechts öffnet immer die Hilfe zu der Seite, auf der du gerade bist.
+Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die Stellen in einer kurzen Tour oder öffnet das passende Kapitel hier im Handbuch.
+
+## [funktionen] Alle Funktionen auf einen Blick
+| Funktion | Was sie macht |
+|---|---|
+| QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
+| Einladungskarten | 27 Layouts, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
+| Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
+| Slideshow | neue Bilder sofort auf dem Fernseher, auch auf den Handys der Gäste |
+| Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
+| Fotobox | Tablet mit Countdown, acht Rahmen, sieben Filtern und Ausdruck |
+| Erinnerungsfilm | fertiger Film aus allen Bildern |
+| Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
+| Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
+| Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung |
+| Anmeldung | Benutzername und Passwort oder Passkey |
+| Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
 
 ## [einrichtung] Erste Einrichtung
-1. Öffne `http://<IP-des-Servers>:8430/admin` im Heimnetz und lege ein Passwort fest. In Home Assistant öffnest du die Knipsrunde in der Seitenleiste und bist gleich angemeldet.
+1. Öffne `http://<IP-des-Servers>:8430/admin` im Heimnetz und lege Benutzername und Passwort fest. In Home Assistant öffnest du die Knipsrunde in der Seitenleiste und bist gleich angemeldet.
 2. Der Assistent führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches. Jeder Schritt lässt sich überspringen.
 3. Plane deine erste Veranstaltung.
 
-Den Assistenten findest du später unter „Server“.
+Den Assistenten findest du später unter „Server“. Wie es danach weitergeht, zeigen dir die geführten Touren.
 
 > Lege das Passwort fest, bevor du die Knipsrunde aus dem Internet erreichbar machst. Aus dem Internet lässt sich kein erstes Passwort festlegen.
 
@@ -265,7 +282,7 @@ Feierst du ohne Internetadresse, müssen deine Gäste im selben Netz sein wie de
 
 ## [regeln] Die zehn Sicherheitsregeln
 1. **Nie Port 8430 am Router freigeben.** Passwort und Bilder wären sonst unverschlüsselt unterwegs. Von außen nur über https.
-2. **Gutes Passwort oder Passkey.** Mindestens 12 Zeichen, nirgends sonst benutzt. Am besten auf zwei Geräten einen Passkey.
+2. **Gutes Passwort oder Passkey.** Der Balken bei der Eingabe sollte mindestens „Gut“ zeigen. Nirgends sonst benutzen. Am besten auf zwei Geräten einen Passkey.
 3. **Codewort setzen,** wenn der Link in großen Gruppen landet. Sage es getrennt vom Link.
 4. **Admins sparsam einladen** und nach der Feier wieder entfernen.
 5. **Geräte-Codes und persönliche Links nicht weitergeben.** Wer sie hat, ist angemeldet.
@@ -298,7 +315,9 @@ In Home Assistant sind alle Admins von Home Assistant hier Hauptverwaltung. Benu
 - Die App lädt nichts von fremden Diensten nach und sendet keine Nutzungsdaten. Ausnahme: Bei Reisen holt der Server Kartenbilder von OpenStreetMap.
 
 ## [anmeldung] Passwort, Passkeys und Geräte
-Unter „Anmeldung“ änderst du Passwort und E-Mail, legst Passkeys an und siehst alle angemeldeten Geräte.
+Unter „Anmeldung“ änderst du Benutzername und Passwort, legst Passkeys an und siehst alle angemeldeten Geräte.
+
+Die Anzeige unter dem Passwort schätzt, wie leicht es zu erraten ist. Sehr schwache Passwörter wie „Sommer2026!“ nimmt die Knipsrunde nicht an. Gut sind drei oder vier Wörter, die nichts miteinander zu tun haben. Die Prüfung läuft auf deinem Gerät und deinem Server, nichts davon geht an andere. Hast du dich früher mit einer E-Mail-Adresse angemeldet, gilt sie als Benutzername weiter.
 
 **Passkey:** Er braucht die https-Adresse. Der Assistent zeigt für das Handy einen QR-Code. Wo der Passkey landet, bestimmt dein Passwort-Manager: In Apple Passwörter, Google, 1Password oder Bitwarden gilt er auf allen deinen Geräten, bei Windows Hello meist nur an diesem PC.
 
@@ -307,7 +326,7 @@ Unter „Anmeldung“ änderst du Passwort und E-Mail, legst Passkeys an und sie
 ## [notfall] Wenn etwas passiert ist
 **Handy oder Laptop verloren:** Unter „Anmeldung“ das Gerät abmelden, seinen Passkey löschen und das Passwort ändern. Das meldet alle anderen Geräte ab.
 
-**Passwort vergessen:** Lege im Datenordner eine Textdatei `neues-passwort.txt` an, in der nur das neue Passwort steht, mindestens 8 Zeichen. Melde dich damit an. Die Datei verschwindet von selbst, alle Geräte werden abgemeldet.
+**Passwort vergessen:** Lege im Datenordner eine Textdatei `neues-passwort.txt` an, in der nur das neue Passwort steht, mindestens 8 Zeichen. Melde dich nur mit diesem Passwort an. Die Datei verschwindet von selbst, der Benutzername wird entfernt und alle Geräte werden abgemeldet.
 
 **Link in falsche Hände geraten:** Setze ein Codewort. Es gilt für neue Gäste. Wer schon drin ist und nicht dazugehört, wird in der Gästeliste entfernt.
 
@@ -353,6 +372,30 @@ Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren�
 | Drucker antwortet nicht | Eingeschaltet, im Netz, feste IP-Adresse? Testseite unter „Server“ drucken |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 
+# Über dieses Projekt
+
+## [projekt] Wie es dazu kam
+**Es ist Heiligabend, und ich habe eine Idee.** Auf jeder Feier wird geknipst, und danach liegen die Bilder verstreut auf allen Handys. Ein paar landen klein gerechnet in einer Chatgruppe, der Rest nirgends. Was wäre, wenn alle Gäste nur einen QR-Code scannen, losknipsen und die Bilder sofort auf dem Fernseher laufen? Ohne App-Store, ohne Konto und ohne fremde Cloud, auf dem eigenen Server zu Hause.
+
+Programmiert habe ich das nicht von Hand. Ich habe es einer KI geschrieben. Das war mein erster Prompt, nur sprachlich geglättet:
+
+> „Kannst du mir eine Web-App bauen, in der Gäste per Smartphone (iOS und Android) Fotos und Videos machen können, die dann in der App zusammengeführt werden? Der Admin kann noch einiges für eine Slideshow einstellen und diese zum Beispiel per AirPlay auf den Fernseher streamen. Er kann Veranstaltungen planen, und die Gäste können auch im Nachhinein noch auf die Bilder zugreifen. Außerdem soll es möglich sein, die Gäste mit Challenges etwas zu beschäftigen.“
+
+Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, Reisetagebuch und vieles mehr dazu. Das nennt man Vibecoding.
+
+## [hinweise] Was du wissen solltest
+- **Privates Hobbyprojekt:** Dahinter steht keine Firma. Es gibt keinen Kundendienst und keine zugesagten Updates.
+- **Von KI geschrieben:** Der größte Teil des Codes, der Texte und der Übersetzungen stammt von einer KI. Die App wird getestet, aber niemand Unabhängiges hat ihre Sicherheit geprüft.
+- **Ohne Gewähr:** Du nutzt die Knipsrunde auf eigene Verantwortung, soweit das Gesetz nichts anderes vorschreibt. Sichere deine Bilder und probiere vor der Feier alles aus.
+- **Kostenlos:** Die App hat keine Werbung und meldet nichts an den Entwickler.
+
+## [lizenzen] Lizenzen
+Die Knipsrunde ist freie Software unter der GNU AGPL-3.0. Du darfst sie benutzen, verändern und weitergeben. Bietest du eine veränderte Fassung über ein Netz an, musst du deren Nutzern den Quellcode geben.
+
+Bausteine anderer behalten ihre eigenen Lizenzen. Dazu gehören der Bilderfilter NudeNet, FFmpeg, Leaflet, Tailscale, die Schriften Inter und Anybody, Ortsnamen von GeoNames und Karten von OpenStreetMap. Die vollständige Liste mit den Lizenztexten steht in der Verwaltung unter „Anmeldung“, „Lizenzen“, und unter der Adresse deiner Knipsrunde mit `/ueber` am Ende.
+
+Genannte Marken gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.
+
 # Für Gäste
 
 ## [gast-start] Mitmachen
@@ -368,4 +411,4 @@ Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle 
 Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gastgeber oder einen Admin, es zu löschen.
 
 ## [gast-wieder] Später wiederkommen
-Auf demselben Handy genügt der Link. Lege die Seite über das Menü auf den Home-Bildschirm, dann bleibst du auch angemeldet, wenn du deine Browserdaten löschst. Für ein anderes Gerät gibt es im Menü deinen persönlichen Link. Gib ihn nicht weiter.
+Auf demselben Handy genügt der Link. Lege die Seite über das Menü auf den Home-Bildschirm, dann öffnest du sie wie eine App und bleibst auch angemeldet, wenn du deine Browserdaten löschst. Für ein anderes Gerät gibt es im Menü deinen persönlichen Link. Gib ihn nicht weiter.

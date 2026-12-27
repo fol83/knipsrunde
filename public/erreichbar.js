@@ -40,7 +40,7 @@ function checks() {
 }
 /** c: Angaben zum Konto, changed: wird bei jedem neuen Schritt aufgerufen */
 export function reachPanel(c, changed = () => {}) {
-  const out = h('div', { class: 'panel', 'aria-live': 'polite' });
+  const out = h('div', { class: 'panel', 'aria-live': 'polite', 'data-tour': 'zugang' });
   let seen = '', last = null;
   const outside = async () => {
     const a = await api('GET', `${K}/aussen`), sig = JSON.stringify(a);

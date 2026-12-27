@@ -4,6 +4,8 @@
 
 Beschreibe kurz, was passiert und wie man es nachstellt. Die Knipsrunde ist ein Freizeitprojekt, eine feste Antwortzeit kann ich nicht zusagen. Unterstützt wird nur die neueste Version.
 
+Der größte Teil des Codes stammt von einer KI. Er wird getestet, aber niemand Unabhängiges hat ihn auf Sicherheit geprüft. Hinweise sind deshalb besonders willkommen.
+
 ## Was die App schützt
 
 - Bilder werden nur an Gäste der Veranstaltung, ihre Admins und verbundene Fernseher ausgeliefert. Für AirPlay und Downloads gibt es Adressen mit einer Unterschrift, die höchstens zwei Tage gilt, beim QR-Code der Fotobox sieben Tage. Wer eine solche Adresse weitergibt, gibt das Bild so lange weiter.
@@ -21,4 +23,4 @@ Beschreibe kurz, was passiert und wie man es nachstellt. Die Knipsrunde ist ein 
 
 ---
 
-*English: Please report vulnerabilities privately through the “Security” tab, not as a public issue. This is a spare-time project; only the latest version is supported.*
+*English: Please report vulnerabilities privately through the “Security” tab, not as a public issue. This is a spare-time project; only the latest version is supported. Most of the code was written by an AI and has not been independently audited.*

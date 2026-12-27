@@ -1,16 +1,40 @@
 # Knipsrunde
 
-**Alle knipsen, alle sehen es.** Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einer gemeinsamen Galerie bei dir zu Hause, auf Wunsch live auf dem Fernseher. Ohne App-Store, ohne Konto, ohne fremde Cloud.
+**Alle knipsen, alle sehen es.** Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einer gemeinsamen Galerie bei dir zu Hause, auf Wunsch live auf dem Fernseher.
 
-**[Handbuch mit allen Funktionen und Sicherheitsregeln](docs/handbuch.md)**, in der App unter „Hilfe“
+> **Privates Hobbyprojekt (Vibecoding):** Der größte Teil dieser App stammt von einer KI. Es gibt keine Firma dahinter, keinen Kundendienst und keine Gewähr. [Was das für dich heißt](#hinweise)
 
-*[English summary below](#english)*
+[Handbuch](docs/handbuch.md) | [English](#english) | [Français](docs/guide.fr.md) | [Español](docs/guide.es.md) | [Italiano](docs/guide.it.md) | [Nederlands](docs/guide.nl.md) | [Polski](docs/guide.pl.md) | [Türkçe](docs/guide.tr.md)
 
-- **Für Feiern:** Einladungskarten, Challenges mit Rangliste, Slideshow, Fotobox mit Ausdruck, Erinnerungsfilm
-- **Für Reisen:** Tagebuch, das alle füllen, Landkarte, Reisebuch als PDF
-- **Im Hintergrund:** Filter für Nacktaufnahmen, Altersfreigabe, doppelte und unscharfe Bilder, mehrere Admins, 8 Sprachen für Gäste
+## Wie es dazu kam
 
-Die Knipsrunde ist ein Freizeitprojekt: kostenlos, quelloffen, ohne Gewähr. Fragen beantworte ich nach Lust und Zeit.
+**Es ist Heiligabend, und ich habe eine Idee.** Auf jeder Feier wird geknipst, und danach liegen die Bilder verstreut auf allen Handys. Ein paar landen klein gerechnet in einer Chatgruppe, der Rest nirgends. Was wäre, wenn alle Gäste nur einen QR-Code scannen, losknipsen und die Bilder sofort auf dem Fernseher laufen? Ohne App-Store, ohne Konto und ohne fremde Cloud, auf dem eigenen Server zu Hause.
+
+Programmiert habe ich das nicht von Hand. Ich habe es einer KI geschrieben. Das war mein erster Prompt, nur sprachlich geglättet:
+
+> „Kannst du mir eine Web-App bauen, in der Gäste per Smartphone (iOS und Android) Fotos und Videos machen können, die dann in der App zusammengeführt werden? Der Admin kann noch einiges für eine Slideshow einstellen und diese zum Beispiel per AirPlay auf den Fernseher streamen. Er kann Veranstaltungen planen, und die Gäste können auch im Nachhinein noch auf die Bilder zugreifen. Außerdem soll es möglich sein, die Gäste mit Challenges etwas zu beschäftigen.“
+
+Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, Reisetagebuch und vieles mehr dazu. Das nennt man Vibecoding.
+
+## Was sie kann
+
+| Funktion | Was sie macht |
+|---|---|
+| QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
+| Einladungskarten | 27 Layouts, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
+| Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
+| Slideshow | neue Bilder sofort auf dem Fernseher, auch auf den Handys der Gäste |
+| Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
+| Fotobox | Tablet mit Countdown, acht Rahmen, sieben Filtern und Ausdruck |
+| Erinnerungsfilm | fertiger Film aus allen Bildern |
+| Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
+| Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
+| Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung |
+| Anmeldung | Benutzername und Passwort oder Passkey |
+| Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
+
+Wie alles funktioniert, steht im [Handbuch](docs/handbuch.md). In der App zeigen dir geführte Touren Schritt für Schritt, wo du was findest.
 
 ## Installieren mit Docker
 
@@ -18,7 +42,7 @@ Für NAS, Mini-PC und Raspberry Pi mit 64-Bit-System (amd64 und arm64).
 
 1. Einen Ordner anlegen und die [`docker-compose.yml`](docker-compose.yml) hineinlegen.
 2. `PUID` und `PGID` an deinen Benutzer anpassen und `docker compose up -d` ausführen, oder in der Docker-App deines NAS ein Projekt damit anlegen.
-3. `http://<IP-des-Servers>:8430/admin` im Heimnetz öffnen und ein Passwort festlegen. Das geht nur im Heimnetz. Mach es, **bevor** du die App von außen erreichbar machst. Danach führt dich ein Assistent durch den Rest: Name, Zugang von unterwegs, Passkeys, Voreinstellungen und Rechtliches.
+3. `http://<IP-des-Servers>:8430/admin` im Heimnetz öffnen, Benutzername und Passwort festlegen. Das geht nur im Heimnetz. Mach es, **bevor** du die App von außen erreichbar machst. Danach führt dich ein Assistent durch den Rest: Name, Zugang von unterwegs, Passkeys, Voreinstellungen und Rechtliches.
 
 Windows und Mac: mit Docker Desktop und derselben Datei. Der Rechner muss während der Feier eingeschaltet bleiben.
 
@@ -61,42 +85,7 @@ Ein eigener Proxy muss `Host` und `X-Forwarded-Proto` weitergeben und Uploads bi
 
 Port 8430 nicht direkt am Router freigeben, denn dann wären Passwort und Bilder unverschlüsselt unterwegs.
 
-## Nur im WLAN feiern
-
-Ohne Internetadresse müssen alle Gäste im selben Netz sein wie der Server. Ein Gäste-WLAN trennt sie davon. Welche Firewallregel hilft und was sicherer ist, steht im [Handbuch](docs/handbuch.md#netzwerk).
-
-## Reihenfolge der Bilder
-
-Es zählt das Aufnahmedatum aus der Datei, auch bei Bildern aus der Mediathek. Fehlt es (z. B. bei Bildern aus WhatsApp oder Screenshots), gilt das Dateidatum des Handys.
-
-## Konto und Sicherheit
-
-In der Verwaltung **Anmeldung** öffnen. Dort gibt es E-Mail als Login, Passwort ändern, Passkeys (nur über die öffentliche https-Adresse) und die Liste der angemeldeten Geräte. Ein Passkey gilt nur für die Adresse, unter der er angelegt wurde.
-
-**Passwort vergessen:** Im Datenordner eine Textdatei `neues-passwort.txt` anlegen, in der nur das neue Passwort steht (mindestens 8 Zeichen), und sich damit anmelden. Die Datei wird dabei gelöscht, die E-Mail und der Schalter „Über das Internet nur mit Passkey“ werden zurückgesetzt, alle Geräte abgemeldet.
-
-## Codewort, Einladung und Sprachen
-
-- **Codewort:** freiwillig je Veranstaltung. Neue Gäste geben es einmal ein. Es steckt nicht im Link, kann aber auf die Einladung gedruckt werden.
-- **Einladungskarte:** 19 Layouts für Feste und 8 für Reisen, passend zum Motto. Verschicken per WhatsApp, E-Mail oder Messenger. Drucken von QR-Kärtchen bis A3, auch beidseitig und als Tischaufsteller. Ein Foto-Hinweis bittet um Rücksicht.
-- **Slideshow in der App:** Gäste sehen auf dem Handy dieselben Bilder wie auf dem Fernseher. Ohne Fernseher läuft sie von selbst.
-- **Sprachen:** Die App folgt der Sprache des Geräts. Gäste: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türkisch. Verwaltung: Deutsch und Englisch. Alle anderen Geräte sehen Englisch. Die Texte liegen in `server/sprachen/`; nach Änderungen neu starten.
-
-## Auf den Home-Bildschirm
-
-Gäste finden im Menü (drei Punkte) den Knopf „Auf den Home-Bildschirm“. Nach dem ersten eigenen Bild erscheint zusätzlich ein Hinweis. Symbol und Name passen zur Veranstaltung, und der Gast bleibt angemeldet.
-
-- **iPhone und iPad:** geht auch im Heimnetz ohne https.
-- **Android:** Eine echte App-Installation im eigenen Fenster gibt es nur über eine https-Adresse. Ohne https legt Chrome eine Verknüpfung an, die sich im Browser öffnet.
-
-Das Symbol merkt sich die Adresse, unter der es angelegt wurde. Richte eine öffentliche Adresse deshalb **vor** der Feier ein, sonst funktioniert das Symbol unterwegs nicht.
-
-## Auf den Fernseher
-
-- **Mac per AirPlay:** Slideshow auf dem Mac starten, im Kontrollzentrum die Bildschirmsynchronisierung wählen, einmal ins Bild klicken.
-- **iPad oder iPhone per AirPlay:** genauso, Gerät quer halten. Automatische Sperre so lange ausschalten.
-- **Browser im Fernseher:** `http://<IP-des-Servers>:8430/tv` öffnen und den Zahlencode im Admin-Bereich eingeben. Der Browser darf nicht zu alt sein (etwa Geräte ab 2022).
-- **Film:** Der Erinnerungsfilm ist ein normales Video und lässt sich ohne Spiegeln direkt per AirPlay senden.
+Feierst du nur im WLAN, lies vorher im Handbuch das Kapitel [WLAN, Gäste-WLAN, VLAN und Firewall](docs/handbuch.md#netzwerk).
 
 ## Daten, Sicherung, Aktualisierung
 
@@ -113,12 +102,11 @@ Das Symbol merkt sich die Adresse, unter der es angelegt wurde. Richte eine öff
   Bitte dort nichts umbenennen oder verschieben, sonst findet die App das Original nicht mehr. Kopieren ist kein Problem.
 - **Neue Version:** bei Docker `docker compose pull && docker compose up -d`, bei Home Assistant auf „Aktualisieren“ tippen. Lies vorher das Änderungsprotokoll und sichere deine Daten.
 
-## Speicherlimit und automatisches Löschen
+## Anmeldung
 
-Unter „Einstellungen“ je Veranstaltung:
+Unter **Anmeldung** änderst du Benutzername und Passwort, legst Passkeys an und siehst alle angemeldeten Geräte. Passkeys gehen nur über die https-Adresse und gelten nur für die Adresse, unter der sie angelegt wurden.
 
-- **Speicher höchstens** und **Bilder je Gast höchstens** begrenzen neue Uploads. Leer heißt unbegrenzt.
-- **Automatisch löschen am** löscht an diesem Tag die ganze Veranstaltung mit allen Originalen endgültig. Das Datum setzt nur die Hauptverwaltung, frühestens sieben Tage nach heute und nach dem Ende. Gäste und Admins sehen vorher einen Hinweis.
+**Passwort vergessen:** Im Datenordner eine Textdatei `neues-passwort.txt` anlegen, in der nur das neue Passwort steht (mindestens 8 Zeichen), und sich nur mit diesem Passwort anmelden. Die Datei wird dabei gelöscht. Benutzername und der Schalter „Über das Internet nur mit Passkey“ werden zurückgesetzt, alle Geräte abgemeldet.
 
 ## Wenn etwas hakt
 
@@ -126,82 +114,6 @@ Unter „Einstellungen“ je Veranstaltung:
 2. „Der Ordner ist nicht beschreibbar“: `PUID` und `PGID` an deinen Benutzer anpassen.
 3. Port 8430 belegt: eine andere Zahl links vom Doppelpunkt eintragen.
 4. Videos hängen auf „Wird vorbereitet“: Sie werden nacheinander umgewandelt, damit sie überall laufen. Das kann je nach Gerät dauern.
-
-## Hinweis zu den Gästen
-
-Informiere deine Gäste, dass Bilder auf dem Fernseher laufen und gespeichert werden. Bei öffentlichen oder geschäftlichen Veranstaltungen gelten die Regeln der DSGVO. Frage dort vorher nach, was nötig ist.
-
-## Fotobox und Fotodrucker
-
-**Tablet anmelden:** In der Verwaltung die Veranstaltung öffnen, Reiter „Fotobox“. Den QR-Code mit dem Tablet scannen, oder dort `/box` öffnen und Code und PIN eingeben. Die Fotobox kann nur knipsen und drucken. Beenden geht nur mit der PIN. „Neue PIN“ meldet alle Tablets ab. Die Kamera geht nur über die https-Adresse.
-
-**Tablet sperren:** Damit niemand die Seite verlässt, am iPad „Geführter Zugriff“ (Einstellungen, Bedienungshilfen) und auf Android „App anpinnen“ einschalten.
-
-**Drucker:** Der Server druckt selbst über IPP, die Sprache von AirPrint. Er braucht keinen Treiber und keinen Druckdialog. Der Drucker muss vom Server aus erreichbar sein und JPEG annehmen. Unter „Fotodrucker“ die IP-Adresse eintragen, „Verbinden und prüfen“, dann eine Testseite drucken. Gib dem Drucker im Router eine feste IP-Adresse.
-
-**Wann gedruckt wird:** automatisch jedes Bild der Fotobox, auf Knopfdruck der Gäste, oder gar nicht. Bilder vom Handy werden nie von allein gedruckt, du druckst sie einzeln aus der Bildansicht. Ist das Papier leer, warten die Bilder und kommen nach dem Nachlegen.
-
-## Filter für anstößige Bilder
-
-Jedes neue Foto und Video wird geprüft, bevor es jemand sieht. Erkennt der Filter eine Nacktaufnahme, bleibt sie unsichtbar: nicht in der Galerie, nicht auf dem Fernseher, nicht im Film und nicht im Druck. In der Verwaltung erscheint sie unter „Bilder“, „Auffällig“ unscharf, bis ein Admin sie freigibt oder löscht. Der Gast sieht nur „Wartet auf Freigabe“.
-
-- Einstellen je Veranstaltung unter „Einstellungen“: An, Streng (auch freie Oberkörper, dafür mehr Fehlalarme) oder Aus.
-- „Vorhandene Bilder prüfen“ untersucht auch, was schon hochgeladen ist. Was ein Admin freigegeben hat, bleibt frei.
-- Die Erkennung läuft auf deinem Server (Ordner `server/erkennung`), kein Bild geht ins Internet. Fällt sie aus, werden neue Bilder zurückgehalten.
-- Kein Filter ist vollkommen. Er erkennt Nacktheit, aber keine Gesten, Gewalt, Texte oder Symbole. Bei Videos prüft er bis zu 16 Standbilder. Wer sichergehen will, schaltet zusätzlich „Bilder erst freigeben“ ein.
-
-## Wenn ein Gast seine Browserdaten löscht
-
-- Wer die App nach dem Mitmachen auf den Home-Bildschirm gelegt hat, wird beim Öffnen über das Symbol wieder erkannt. Das Symbol enthält einen persönlichen Schlüssel.
-- Sonst gibt der Gast seinen alten Namen ein und tippt „Ja, das bin ich“. In der Verwaltung erscheint die Anfrage, ein Admin bestätigt sie. Frühere Geräte dieser Person werden dabei abgemeldet.
-- Das gilt für Gäste. Die Verwaltung verlangt nach dem Löschen immer eine neue Anmeldung.
-
-## Doppelte, ähnliche und unscharfe Bilder
-
-- **Doppelt:** Dasselbe Bild gibt es je Veranstaltung nur einmal, egal wer es schickt. Das Handy prüft das schon vor dem Übertragen.
-- **Ähnlich:** Serienbilder und Kopien aus dem Messenger bleiben erhalten, liegen in der Galerie aber als Stapel. Obenauf liegt der Favorit, sonst das Bild mit den meisten Herzen, sonst das schärfste. Slideshow und Film zeigen nur dieses. In der Großansicht kannst du ein Bild aus dem Stapel lösen.
-- **Unscharf oder verwackelt:** Solche Fotos warten unter „Bilder“, „Unscharf“ auf dein Okay.
-
-Beides lässt sich unter „Einstellungen“ abschalten.
-
-## Altersfreigabe
-
-Unter „Einstellungen“ gilt eine Veranstaltung auf Wunsch erst ab 12, 16 oder 18 Jahren. Gäste bestätigen ihr Alter mit einem Haken, bevor sie etwas sehen. Einzelne Bilder gibst du in der Großansicht „ab 18“ frei: Sie erscheinen nur bei Gästen, die 18 bestätigt haben, und nie auf dem Fernseher, im Film oder in der Zählung. Es ist eine Selbstauskunft, keine Altersprüfung.
-
-## Reise mit Tagebuch
-
-Unter „Reisen“, getrennt von den Veranstaltungen, trägst du ersten und letzten Tag ein und lädst die Familie wie gewohnt ein. In der App gibt es dann den Reiter „Reise“:
-
-- Jeder ergänzt Tag für Tag Bilder, eine eigene Notiz und den Ort. Fotos mit Standort ordnen sich selbst zu.
-- Die Landkarte zeigt die Route. Der Server holt die Kartenbilder einmal bei OpenStreetMap und hebt sie in `data/karte` auf. Die Handys der Mitreisenden fragen nur der Server.
-- Wechselt der Ort um mehr als 30 km, zoomt in Slideshow, Film und Reisebuch der Globus vom alten zum neuen Ort.
-- Das Reisebuch fasst alles zusammen und lässt sich als PDF sichern. Es ist jederzeit abrufbar.
-- Standorte sehen Gäste nur bei einer Reise. In heruntergeladenen Bildern stecken sie weiterhin nicht.
-- Fehlt der Standort: Auf dem iPhone muss er beim Auswählen unter „Optionen“ eingeschaltet sein. Android entfernt ihn oft, dann den Ort des Tages eintragen.
-
-## Fotobuch
-
-Unter „Bilder“, „Fotobuch“ wählst du eure besten Bilder aus, siehst einen Entwurf in acht Formaten und sicherst ihn als PDF. Dazu gibt es die Fotos in voller Größe als Paket, nummeriert und ohne Standort. Wo du drucken lässt, entscheidest du.
-
-## Aussehen nach Anlass
-
-Es gibt 61 Anlässe in zwei Bereichen, „Feste und Feiern“ und „Urlaub und Ferien“, jeder mit eigenem Motiv: von Geburtstag, Pinkelparty und Einschulung über Konfirmation, Petersilien-, Silber- und Goldhochzeit bis Straßenfest, Feuerwehrfest, Karneval, Halloween und Spieleabend. Beim Planen erkennt die App den Anlass am Namen („Feuerwehrfest 2027“). Mit „Anderen Anlass wählen“ suchst du selbst aus, später auch unter „Einstellungen“. Passt nichts, nimm „Eigenes Fest“.
-
-Der Anlass bestimmt Hintergrund, Schrift und Bildanordnung für Gäste, Fernseher und Fotobox und schlägt Farbe und Challenges vor. Beides lässt sich ändern.
-
-Eigenes Motiv: eine SVG-Datei (600 × 640, oben mittig) mit einem Namen aus Kleinbuchstaben nach `public/motiv/` legen, in `public/anlass.js` eine Zeile und eine Gruppe ergänzen und das Projekt neu starten.
-
-Die Oberfläche passt sich an: kleine und große Handys, hochkant und quer, Klapp-Handys, Tablets, Laptops, große Monitore, Fernseher bis 4K (auch hochkant) und Beamer im Format 4:3.
-
-## Mehrere Admins
-
-**Hauptverwaltung:** Das bist du. Du legst Veranstaltungen an, siehst alle, richtest den Drucker ein und verteilst die Zugänge.
-
-**Admins einer Veranstaltung:** Öffne die Veranstaltung, Reiter „Admins“, und erstelle eine Einladung. Du bekommst einen Link, der einmal und sieben Tage lang gilt. Die Person legt damit E-Mail und Passwort selbst fest und sieht danach nur diese Veranstaltung. Sie kann alles darin einstellen, Bilder freigeben und löschen, aber keine Veranstaltungen anlegen oder löschen, keinen Drucker einrichten und keine Admins verwalten.
-
-Macht ein Admin im selben Browser als Gast mit, steht in der Gäste-App „Admin“ neben dem Namen, und der Knopf „Verwalten“ führt direkt zur Veranstaltung.
-
-Dieselbe Person kann mehrere Veranstaltungen verwalten. Passwort vergessen: der Schlüssel neben dem Namen erstellt einen Link für ein neues. Entfernst du jemanden, endet der Zugang sofort. Ohne weitere Veranstaltung wird auch das Konto gelöscht.
 
 ## Datenschutz
 
@@ -211,25 +123,70 @@ Du betreibst die App selbst und bist für die Bilder deiner Gäste verantwortlic
 
 Alles, was die Seiten brauchen, liefert dein eigener Server aus, auch die Schriften. Die App lädt nichts von Google oder anderen Diensten nach und setzt nur technisch notwendige Cookies.
 
+<a name="hinweise"></a>
+## Was du wissen solltest
+
+- **Privates Hobbyprojekt:** Dahinter steht keine Firma. Es gibt keinen Kundendienst und keine zugesagten Updates.
+- **Von KI geschrieben:** Der größte Teil des Codes, der Texte und der Übersetzungen stammt von einer KI. Die App wird getestet, aber niemand Unabhängiges hat ihre Sicherheit geprüft.
+- **Ohne Gewähr:** Du nutzt die Knipsrunde auf eigene Verantwortung, soweit das Gesetz nichts anderes vorschreibt. Sichere deine Bilder und probiere vor der Feier alles aus.
+- **Kostenlos:** Die App hat keine Werbung und meldet nichts an den Entwickler.
+
 ## Mitmachen
 
-Fehler und Ideen gern als Issue, Sicherheitslücken bitte [vertraulich](SECURITY.md). Zum Entwickeln: Node 24, `ffmpeg` und `libheif` installieren, dann `npm ci`, `npm test` und `DATA_DIR=./data PORT=8430 npm start`.
+Fehler und Ideen gern als Issue, Sicherheitslücken bitte [vertraulich](SECURITY.md). Zum Entwickeln Node 24, `ffmpeg` und `libheif` installieren, dann `npm ci`, `npm test` und `DATA_DIR=./data PORT=8430 npm start`.
 
-## Lizenz
+- **Texte der Hilfe:** `public/hilfe/` und `public/touren-texte.js`. Danach `npm run doku` ausführen, das erneuert `docs/` und die Paketliste.
+- **Übersetzungen:** `server/sprachen/`. Der deutsche Text ist der Schlüssel.
+- **Eigenes Motiv:** eine SVG-Datei (600 × 640, oben mittig) nach `public/motiv/` legen und in `public/anlass.js` eine Zeile und eine Gruppe ergänzen.
 
-[GNU AGPL-3.0](LICENSE). Du darfst die App nutzen, weitergeben und verändern. Wer eine veränderte Fassung über das Netz anbietet, muss deren Quellcode offenlegen. Verwendete Bausteine stehen in [DRITTE.txt](DRITTE.txt).
+## Lizenzen
 
-Die Knipsrunde ist ein unabhängiges Freizeitprojekt. Genannte Marken wie Apple, AirPlay, Home Assistant oder Docker gehören ihren Inhabern, es besteht keine Verbindung.
+Die Knipsrunde steht unter der [GNU AGPL-3.0](LICENSE). Du darfst sie nutzen, weitergeben und verändern. Wer eine veränderte Fassung über ein Netz anbietet, muss deren Nutzern den Quellcode geben.
+
+Bausteine anderer behalten ihre eigenen Lizenzen:
+
+| Baustein | Wofür | Lizenz |
+|---|---|---|
+| NudeNet | Bilderfilter | AGPL-3.0 |
+| onnxruntime-web | führt den Bilderfilter aus | MIT |
+| FFmpeg, libheif, libde265 | Videos und iPhone-Fotos | LGPL und GPL |
+| sharp mit libvips | Bilder verkleinern | Apache-2.0 und LGPL-3.0 |
+| Leaflet, d3-geo, topojson, world-atlas | Landkarten | BSD-2-Clause und ISC |
+| Tailscale | Zugang von unterwegs | BSD-3-Clause |
+| Inter, Anybody | Schriften | SIL OFL 1.1 |
+| OpenStreetMap | Kartenbilder | ODbL |
+| GeoNames | Ortsnamen | CC BY 4.0 |
+
+Die vollständige Liste mit Lizenztexten steht in [DRITTE.txt](DRITTE.txt) und in der App unter `/ueber`.
+
+Genannte Marken wie Apple, AirPlay, Home Assistant oder Docker gehören ihren Inhabern, es besteht keine Verbindung.
 
 <a name="english"></a>
 ## English
 
-Knipsrunde is a self-hosted photo sharing app for parties and trips. Guests scan a QR code, enter their name and take pictures, no app store or account needed. Everything ends up in one shared gallery on your own server, live on your TV if you like. It includes a travel diary, photo challenges, a photo booth with printing and a nudity filter that runs locally.
+Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared gallery on your own server, live on your TV if you like.
 
-- **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a password. A setup assistant guides you through the rest.
+### How it came about
+
+**It is Christmas Eve, and I have an idea.** People take pictures at every party, and afterwards those pictures are scattered across everyone’s phones. A few end up shrunk in a group chat, the rest nowhere. What if every guest just scanned a QR code, started snapping, and the pictures appeared on the TV right away? No app store, no account and no third-party cloud, on your own server at home.
+
+I did not write the code by hand. I wrote to an AI instead. This was my first prompt, polished and translated:
+
+> “Can you build me a web app where guests can take photos and videos with their smartphones (iOS and Android), which are then brought together in the app? The admin can adjust a few things for a slideshow and stream it to the TV, for example via AirPlay. The admin can plan events, and guests can still access the pictures afterwards. It should also be possible to keep the guests busy with challenges.”
+
+After that I tried things out and kept wishing for more. That is how challenges, the photo booth, the travel diary and much more were added. This is called vibe coding.
+
+### What you should know
+
+- **Private hobby project:** There is no company behind it, no customer service and no promised updates.
+- **Written by AI:** Most of the code, texts and translations were produced by an AI. The app is tested, but nobody independent has reviewed its security.
+- **No warranty:** You use Knipsrunde at your own risk, unless the law says otherwise. Back up your pictures and try everything before the party.
+- **Free of charge:** The app has no ads and reports nothing to the developer.
+
+### Install
+
+- **Docker:** use the [`docker-compose.yml`](docker-compose.yml), run `docker compose up -d`, then open `http://<server-ip>:8430/admin` on your home network and set a username and password. An assistant guides you through the rest.
 - **Home Assistant:** add `https://github.com/fol83/knipsrunde` as an app repository and install “Knipsrunde”.
 - **Access from anywhere:** turn on “Reachable from anywhere” on the “Server” page. It uses Tailscale Funnel, so you need a free Tailscale account but no domain and no open ports. Guests need no account.
-- **Manual:** all features and security rules are in the [manual](docs/manual.md), also in the app under “Help”.
-- The guest interface is available in 8 languages, the admin interface in German and English.
 
-Licensed under the GNU AGPL-3.0, provided without warranty.
+All features, tutorials and security rules are in the [manual](docs/manual.md). Guests can use the app in 8 languages, the admin area is in German and English. Licensed under the [GNU AGPL-3.0](LICENSE), third-party components are listed in [DRITTE.txt](DRITTE.txt).

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
 import { ZipArchive } from 'archiver';
+import { strength } from '../public/staerke.js';
 import { ADMIN_PASSWORD, DATA, FIXED_URL, INTERN, LOCKED_URL, MAX_UPLOAD, MIN_FREE, PORT, PUBLIC_URL, TMP, onPublicUrl, saveOwnUrl } from './config.js';
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
@@ -110,8 +111,9 @@ const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:$
 const same = (a, b) => crypto.timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)));
 const matches = (pw, stored) => same(hashPw(pw, stored.split(':')[0]), stored);
 const checkPw = (pw) => (ADMIN_PASSWORD ? same(pw, ADMIN_PASSWORD) : storedPw() ? same(hashPw(pw, storedPw().split(':')[0]), storedPw()) : false);
-const plainMail = (x) => str(x, 200).toLowerCase();
-const goodPw = (x) => { const pw = String(x || ''); if (pw.length < 8) throw new Err(400, 'Mindestens 8 Zeichen, bitte.'); if (pw.length > 200) throw new Err(400, 'Höchstens 200 Zeichen, bitte.'); return pw; };
+// Der Benutzername steht aus alter Gewohnheit in der Spalte email. Früher war es eine Adresse, die gilt als Name weiter.
+const plainUser = (x) => str(x, 200).toLowerCase();
+const goodPw = (x, ...own) => { const pw = String(x || ''); if (pw.length < 8) throw new Err(400, 'Mindestens 8 Zeichen, bitte.'); if (pw.length > 200) throw new Err(400, 'Höchstens 200 Zeichen, bitte.'); if (!strength(pw, own).level) throw new Err(400, 'Dieses Passwort ist zu leicht zu erraten. Nimm lieber drei oder vier Wörter, die nichts miteinander zu tun haben.'); return pw; };
 const passkeys = (id) => get('SELECT COUNT(*) n FROM passkeys WHERE admin = ?', id).n;
 const anyPasskey = () => Boolean(get('SELECT 1 x FROM passkeys LIMIT 1')), anyAdmin = () => Boolean(get('SELECT 1 x FROM admins LIMIT 1'));
 /** Passwort vergessen: Wer an den Ordner data kommt, legt dort neues-passwort.txt mit dem neuen Passwort ab. */
@@ -164,13 +166,13 @@ const guardTries = (req) => {
 };
 function passwordOk(req) {
   rescue();
-  const pw = String(req.body?.password || '').slice(0, 1000), given = plainMail(req.body?.email), mail = kv('email');
-  const a = given && given !== mail ? get('SELECT id, pw FROM admins WHERE email = ?', given) : null;
-  // Immer genau eine Prüfung, damit die Antwortzeit nicht verrät, welche E-Mail es gibt
+  const pw = String(req.body?.password || '').slice(0, 1000), given = plainUser(req.body?.user), user = kv('email');
+  const a = given && given !== user ? get('SELECT id, pw FROM admins WHERE email = ?', given) : null;
+  // Immer genau eine Prüfung, damit die Antwortzeit nicht verrät, welchen Namen es gibt
   const ok = a ? matches(pw, a.pw) : checkPw(pw);
   if (a && ok) return a.id;
   if (kv('only_passkey') && !isLocal(req)) throw new Err(403, 'Über diese Adresse geht die Anmeldung nur mit Passkey.');
-  if (a || !ok || (mail ? !same(given, mail) : given && anyAdmin())) throw new Err(401, mail || anyAdmin() ? 'E-Mail oder Passwort stimmt nicht.' : 'Das Passwort stimmt nicht.');
+  if (a || !ok || (user ? !same(given, user) : given && anyAdmin())) throw new Err(401, user || anyAdmin() ? 'Benutzername oder Passwort stimmt nicht.' : 'Das Passwort stimmt nicht.');
   return 0;
 }
 function passkeyOk(req) {
@@ -183,15 +185,15 @@ app.get('/api/admin/me', (req, res) => {
   if (isAdmin(req) && !req.ha) setCookie(req, res, 'kr_admin', cookies(req).kr_admin, 60); // bei jedem Besuch verlängern
   res.json({
   in: isAdmin(req), boss: isBoss(req), name: adminId(req) ? get('SELECT name FROM admins WHERE id = ?', adminId(req))?.name : null, setup: !ADMIN_PASSWORD && !storedPw(), local: isLocal(req), ha: req.ha ? { name: req.ha.name } : null, viaHa: ha.setupByHa() && !req.ha, title: kv('name') || '', start: Boolean(req.ha) && !kv('einrichtung') && !get('SELECT 1 x FROM events LIMIT 1'),
-  email: Boolean(kv('email')) || anyAdmin(), blank: !kv('email'), passkey: atHome(req) && anyPasskey(), only: Boolean(kv('only_passkey')) && !isLocal(req) && !anyAdmin(),
+  user: Boolean(kv('email')) || anyAdmin(), blank: !kv('email'), mails: Boolean(kv('email')?.includes('@') || get("SELECT 1 x FROM admins WHERE email LIKE '%@%' LIMIT 1")), passkey: atHome(req) && anyPasskey(), only: Boolean(kv('only_passkey')) && !isLocal(req) && !anyAdmin(),
   });
 });
 app.post('/api/admin/setup', (req, res) => {
   if (ADMIN_PASSWORD || storedPw()) throw new Err(409, 'Das Passwort ist schon festgelegt.');
   if (ha.setupByHa()) throw new Err(403, 'Öffne die Knipsrunde in Home Assistant. Dort bist du als Admin gleich angemeldet.');
   if (!isLocal(req)) throw new Err(403, 'Die Einrichtung geht nur direkt aus dem Heimnetz.');
-  const pw = goodPw(req.body?.password), mail = mailOf(req.body?.email);
-  setKv('admin', hashPw(pw)); setKv('email', mail);
+  const user = userOf(req.body?.user), pw = goodPw(req.body?.password, user);
+  setKv('admin', hashPw(pw)); setKv('email', user);
   login(req, res, 0);
 });
 app.post('/api/admin/login', (req, res) => { guardTries(req); login(req, res, passwordOk(req)); });
@@ -212,13 +214,13 @@ app.post('/api/admin/logout', admin, (req, res) => {
 
 /* ---------- Konto ---------- */
 app.use('/api/admin/konto', admin);
-const mailOf = (x) => { const m = plainMail(x); if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.'); return m; };
+const userOf = (x) => { const u = plainUser(x); if (u && !/^[\p{L}\d][\p{L}\d._@+-]{2,59}$/u.test(u)) throw new Err(400, 'Der Benutzername braucht 3 bis 60 Zeichen: Buchstaben, Ziffern, Punkt, Bindestrich oder Unterstrich, ohne Leerzeichen.'); return u; };
 // Heikle Änderungen nur kurz nach einer Anmeldung oder Bestätigung, falls jemand ein offenes Gerät in die Hand bekommt
 const fresh = (req, _res, next) => next(session(req).fresh > Date.now() - 10 * 60e3 ? undefined : new Err(403, 'Bitte bestätige kurz, dass du es bist.', { confirm: true }));
 rescue();
 const me = (req) => (isBoss(req) ? null : get('SELECT * FROM admins WHERE id = ?', adminId(req)));
 app.get('/api/admin/konto', (req, res) => res.set('Cache-Control', 'no-store').json({
-  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, email: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
+  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, user: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
   passkeys: all('SELECT id, name, created, used FROM passkeys WHERE admin = ? ORDER BY created', adminId(req)),
   devices: all('SELECT rowid id, agent, created, seen, hash FROM sessions WHERE admin = ? AND expires > ? ORDER BY seen DESC', adminId(req), Date.now()).map(({ hash, ...s }) => ({ ...s, me: hash === session(req).hash })),
 }));
@@ -230,17 +232,17 @@ app.post('/api/admin/konto/confirm', (req, res) => {
   run('UPDATE sessions SET fresh = ? WHERE hash = ?', Date.now(), session(req).hash);
   res.json({ ok: true });
 });
-/** Jede E-Mail gehört zu genau einem Konto */
-const freeMail = (mail, id) => { if (mail && ((id !== 0 && mail === kv('email')) || get('SELECT 1 x FROM admins WHERE email = ? AND id != ?', mail, id))) throw new Err(409, 'Diese E-Mail-Adresse wird schon benutzt.'); return mail; };
-app.put('/api/admin/konto/email', fresh, (req, res) => {
-  const mail = freeMail(mailOf(req.body?.email), adminId(req));
-  if (isBoss(req)) setKv('email', mail);
-  else { if (!mail) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.'); run('UPDATE admins SET email = ? WHERE id = ?', mail, adminId(req)); }
+/** Jeder Benutzername gehört zu genau einem Konto */
+const freeUser = (user, id) => { if (user && ((id !== 0 && user === kv('email')) || get('SELECT 1 x FROM admins WHERE email = ? AND id != ?', user, id))) throw new Err(409, 'Diesen Benutzernamen gibt es schon.'); return user; };
+app.put('/api/admin/konto/user', fresh, (req, res) => {
+  const user = freeUser(userOf(req.body?.user), adminId(req));
+  if (isBoss(req)) setKv('email', user);
+  else { if (!user) throw new Err(400, 'Der Benutzername fehlt.'); run('UPDATE admins SET email = ? WHERE id = ?', user, adminId(req)); }
   res.json({ ok: true });
 });
 app.put('/api/admin/konto/password', fresh, (req, res) => {
   if (isBoss(req) && ADMIN_PASSWORD) throw new Err(409, 'Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.');
-  const pw = hashPw(goodPw(req.body?.password));
+  const pw = hashPw(goodPw(req.body?.password, isBoss(req) ? kv('email') : me(req).email, me(req)?.name));
   if (isBoss(req)) setKv('admin', pw); else run('UPDATE admins SET pw = ? WHERE id = ?', pw, adminId(req));
   run('DELETE FROM sessions WHERE admin = ? AND hash != ?', adminId(req), session(req).hash);
   tickets.clear();
@@ -352,8 +354,8 @@ app.post('/api/admin/konto/passkeys/start', fresh, (req, res) => {
   if (!atHome(req)) throw new Err(400, 'Passkeys gehen nur über die öffentliche https-Adresse.');
   if (passkeys(adminId(req)) >= 20) throw new Err(400, 'Mehr als 20 Passkeys gehen nicht. Lösche zuerst einen alten.');
   if (!kv('uid')) setKv('uid', crypto.randomBytes(16).toString('base64url'));
-  const a = me(req), mail = a ? a.email : kv('email');
-  res.json({ challenge: challenge('neu'), rp: { id: RP.id, name: 'Knipsrunde' }, user: { id: a ? a.uid : kv('uid'), name: mail || kv('name') || 'Verwaltung', displayName: a?.name || kv('name') || mail || 'Knipsrunde Verwaltung' }, exclude: all('SELECT id FROM passkeys WHERE admin = ?', adminId(req)).map((p) => p.id) });
+  const a = me(req), user = a ? a.email : kv('email');
+  res.json({ challenge: challenge('neu'), rp: { id: RP.id, name: 'Knipsrunde' }, user: { id: a ? a.uid : kv('uid'), name: user || kv('name') || 'Verwaltung', displayName: a?.name || kv('name') || user || 'Knipsrunde Verwaltung' }, exclude: all('SELECT id FROM passkeys WHERE admin = ?', adminId(req)).map((p) => p.id) });
 });
 app.post('/api/admin/konto/passkeys', fresh, (req, res) => {
   const p = atHome(req) ? register(req.body) : null;
@@ -1062,9 +1064,9 @@ function dropOrphans() {
   }
 }
 const adminsOf = (ev) => ({
-  admins: all('SELECT a.id, a.name, a.email, a.created, (SELECT MAX(seen) FROM sessions s WHERE s.admin = a.id) seen FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', ev.id),
+  admins: all('SELECT a.id, a.name, a.email user, a.created, (SELECT MAX(seen) FROM sessions s WHERE s.admin = a.id) seen FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', ev.id),
   invites: all('SELECT rowid id, name, expires, admin_id IS NOT NULL reset FROM invites WHERE event_id = ? AND expires > ? ORDER BY created', ev.id, Date.now()),
-  others: all('SELECT id, name, email FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins WHERE event_id = ?) ORDER BY name', ev.id),
+  others: all('SELECT id, name, email user FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins WHERE event_id = ?) ORDER BY name', ev.id),
 });
 const invite = async (req, days, name, aid = null) => {
   const t = token(), link = `${base(req)}/admin#/einladung/${t}`;
@@ -1103,13 +1105,13 @@ const invited = (req) => {
   return i;
 };
 app.get('/api/admin/einladung/:token', (req, res) => {
-  const i = invited(req), a = i.admin_id && get('SELECT email FROM admins WHERE id = ?', i.admin_id);
-  res.set('Cache-Control', 'no-store').json({ event: evById(i.event_id).name, name: i.name, reset: Boolean(a), email: a?.email || null, boss: isBoss(req), me: me(req)?.name || null });
+  const i = invited(req), a = i.admin_id && get('SELECT email user FROM admins WHERE id = ?', i.admin_id);
+  res.set('Cache-Control', 'no-store').json({ event: evById(i.event_id).name, name: i.name, reset: Boolean(a), user: a?.user || null, boss: isBoss(req), me: me(req)?.name || null });
 });
 app.post('/api/admin/einladung/:token', (req, res) => {
   const i = invited(req), used = () => run('DELETE FROM invites WHERE hash = ?', i.hash);
   if (i.admin_id) {
-    const pw = hashPw(goodPw(req.body?.password));
+    const a = get('SELECT name, email FROM admins WHERE id = ?', i.admin_id), pw = hashPw(goodPw(req.body?.password, a?.name, a?.email));
     run('UPDATE admins SET pw = ? WHERE id = ?', pw, i.admin_id); run('DELETE FROM sessions WHERE admin = ?', i.admin_id);
     used(); recheck();
     return login(req, res, i.admin_id);
@@ -1119,18 +1121,18 @@ app.post('/api/admin/einladung/:token', (req, res) => {
     if (!adminId(req)) throw new Err(400, 'Melde dich zuerst an.');
     join(adminId(req)); return res.json({ ok: true });
   }
-  const mail = mailOf(req.body?.email), name = str(req.body?.name, 40);
-  if (!mail) throw new Err(400, 'Bitte gib eine gültige E-Mail-Adresse ein.');
-  const old = get('SELECT id, pw FROM admins WHERE email = ?', mail);
+  const user = userOf(req.body?.user), name = str(req.body?.name, 40);
+  if (!user) throw new Err(400, 'Der Benutzername fehlt.');
+  const old = get('SELECT id, pw FROM admins WHERE email = ?', user);
   if (old) {
     const wrong = !matches(String(req.body?.password || '').slice(0, 1000), old.pw);
     failing(`einladung-pw:${old.id}`, 10, 10 * 60e3, wrong);
-    if (wrong) throw new Err(409, 'Für diese E-Mail gibt es schon einen Zugang. Gib das Passwort ein, das du dafür festgelegt hast.');
+    if (wrong) throw new Err(409, 'Diesen Benutzernamen gibt es schon. Gehört er dir, gib dein bisheriges Passwort ein. Sonst nimm einen anderen Namen.');
     join(old.id); return login(req, res, old.id);
   }
   if (!name) throw new Err(400, 'Der Name fehlt.');
-  const pw = hashPw(goodPw(req.body?.password)); freeMail(mail, -1);
-  const id = Number(run('INSERT INTO admins (name, email, pw, uid, created) VALUES (?, ?, ?, ?, ?)', name, mail, pw, crypto.randomBytes(16).toString('base64url'), Date.now()).lastInsertRowid);
+  const pw = hashPw(goodPw(req.body?.password, user, name)); freeUser(user, -1);
+  const id = Number(run('INSERT INTO admins (name, email, pw, uid, created) VALUES (?, ?, ?, ?, ?)', name, user, pw, crypto.randomBytes(16).toString('base64url'), Date.now()).lastInsertRowid);
   join(id); login(req, res, id);
 });
 

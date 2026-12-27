@@ -19,7 +19,7 @@ const NAMES = () => ({ q15: T`Quadrat, klein`, q21: T`Quadrat, mittel`, q30: T`Q
 const cm = (f) => FORMATS[f].map((x) => (x / 10).toLocaleString(locale)).join(' × ');
 export function bookView(D, url) {
   const list = printable(D).sort((a, b) => a.at - b.at), trip = Boolean(D.event.trip), favs = list.filter((m) => m.fav).length;
-  if (!list.length) return h('div', { class: 'empty' }, h('h2', {}, T`Noch keine Fotos für ein Buch`), h('p', { class: 'soft' }, T`Sobald freigegebene Fotos da sind, stellst du hier dein Fotobuch zusammen.`));
+  if (!list.length) return h('div', { class: 'empty', 'data-tour': 'fotobuch' }, h('h2', {}, T`Noch keine Fotos für ein Buch`), h('p', { class: 'soft' }, T`Sobald freigegebene Fotos da sind, stellst du hier dein Fotobuch zusammen.`));
   const book = { ev: D.event, format: 'l28', title: D.event.name, texts: true }; let density = 'mittel', pages = [], timer;
   const about = (n) => T`etwa ${pagesOf([...choose(list, n, trip)].map((id) => list.find((m) => m.id === id)).sort((a, b) => a.at - b.at), D.event, trip && D.trip).length - 2} Seiten`;
   const sizes = [[40, T`Klein, etwa 40 Fotos`], [80, T`Mittel, etwa 80 Fotos`], [150, T`Groß, etwa 150 Fotos`], favs > 0 && [0, T`Nur Favoriten`, plural(favs, T`Foto`, T`Fotos`)], [1e6, T`Alle geeigneten`, plural(list.length, T`Foto`, T`Fotos`)]].filter((x) => x && (x[0] < list.length || [0, 1e6].includes(x[0])));
@@ -54,7 +54,7 @@ export function bookView(D, url) {
     } finally { say.textContent = was; pdf.disabled = !chosen.size; }
   }));
   pick(); clearTimeout(timer); plan();
-  const step = (n, t, ...x) => h('div', { class: 'panel' }, h('h2', {}, `${n}. ${t}`), x), ul = (l, ol) => h(ol ? 'ol' : 'ul', { class: ol ? 'steps' : 'plain small' }, l.map((t) => h('li', {}, t)));
+  const step = (n, t, ...x) => h('div', { class: 'panel', 'data-tour': n === 1 ? 'fotobuch' : null }, h('h2', {}, `${n}. ${t}`), x), ul = (l, ol) => h(ol ? 'ol' : 'ul', { class: ol ? 'steps' : 'plain small' }, l.map((t) => h('li', {}, t)));
   return [h('p', { class: 'soft' }, T`Aus euren besten Bildern wird ein gedrucktes Buch. Hier wählst du die Bilder aus und siehst einen Entwurf. Wo du drucken lässt, entscheidest du.`),
     step(1, T`Bilder auswählen`, kinds, h('p', { class: 'small soft' }, T`Ausgewählt werden Favoriten und Bilder mit Herzen, gut über die Zeit verteilt. Doppelte, unscharfe und zurückgehaltene bleiben draußen.`), h('div', { class: 'row between' }, sum, h('span', { class: 'small soft' }, T`Antippen nimmt ein Bild dazu oder lässt es weg.`)), grid),
     step(2, T`Entwurf ansehen`, h('div', { class: 'two bookopts' }, opt(T`Titel`, title), opt(T`Format`, format), opt(T`Bilder je Seite`, dense), h('label', { class: 'switch' }, h('span', {}, trip ? T`Bildtexte und Notizen zeigen` : T`Bildtexte zeigen`), texts)), strip, info,

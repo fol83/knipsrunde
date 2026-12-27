@@ -1,4 +1,5 @@
-// Verwaltung: Anmeldung und Konto (E-Mail, Passwort, Passkeys, Geräte)
+// Verwaltung: Anmeldung und Konto (Benutzername, Passwort, Passkeys, Geräte)
+import { strength } from './staerke.js';
 import { homeNav, shell } from './rahmen.js';
 import { printerSheet } from './fotobox.js';
 import { T } from './i18n.js';
@@ -31,14 +32,23 @@ export function pwField(autocomplete, props = {}) {
   const eye = h('button', { type: 'button', class: 'ibtn', 'aria-label': T`Passwort anzeigen`, onclick: () => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; eye.setAttribute('aria-label', on ? T`Passwort verbergen` : T`Passwort anzeigen`); eye.replaceChildren(icon(on ? 'hide' : 'show')); input.focus(); } }, icon('show'));
   return { el: h('div', { class: 'pwbox' }, input, eye), input };
 }
-/** Neues Passwort zweimal eingeben, mit Hinweis zur Länge */
-export function newPassword() {
+/** Feld für den Benutzernamen, ohne Autokorrektur und automatische Großschreibung */
+export const userField = (props = {}) => h('input', { type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', required: true, minlength: 3, maxlength: 60, ...props });
+/** Schwaches Passwort beim Anmelden: Nur hier im Browser ist es kurz lesbar, gespeichert wird es verschlüsselt */
+export const weakHint = (pw, user) => { if (pw && strength(pw, [user]).level < 2) toast(T`Dein Passwort ist leicht zu erraten. Ändere es unter „Anmeldung“.`); };
+/** Neues Passwort zweimal eingeben, mit Anzeige der Stärke. own liefert Namen, die nicht darin stehen sollten */
+export function newPassword(own = () => []) {
   const a = pwField('new-password', { minlength: 8, maxlength: 200 }), b = pwField('new-password', { name: 'password2', maxlength: 200 });
-  const hint = h('p', { class: 'small soft', 'aria-live': 'polite' });
-  const say = () => { const n = a.input.value.length; hint.textContent = n > 0 && n < 8 ? T`Noch ${8 - n} Zeichen` : n >= 8 && n < 12 ? T`Reicht aus. Ab 12 Zeichen ist es deutlich sicherer.` : n >= 12 ? T`Gute Länge.` : T`Mindestens 8 Zeichen, am besten ein ganzer Satz.`; };
+  const bar = h('div', { class: 'force', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(() => h('i'))), word = h('b'), tip = h('span'), hint = h('p', { class: 'small soft', 'aria-live': 'polite' }, word, ' ', tip);
+  const say = () => {
+    const pw = a.input.value, n = pw.length, s = strength(pw, own()), lv = n ? s.level : -1;
+    bar.dataset.level = lv; word.textContent = n ? [T`Sehr schwach.`, T`Schwach.`, T`Gut.`, T`Sehr stark.`][lv] : '';
+    tip.textContent = !n ? T`Am besten vier Wörter, die nichts miteinander zu tun haben. Mindestens 8 Zeichen.` : n < 8 ? T`Noch ${8 - n} Zeichen` : lv > 2 ? '' : lv > 1 ? T`Mit einem weiteren Wort wird es noch besser.`
+      : { eigen: T`Dein Name oder Benutzername gehört nicht ins Passwort.`, reihe: T`Reihen wie 1234 und Wiederholungen machen es kaum sicherer.`, wort: T`Häufige Wörter und Namen werden zuerst ausprobiert.`, datum: T`Jahreszahlen und Geburtstage werden zuerst ausprobiert.` }[s.why] || T`Häng noch ein oder zwei Wörter an.`;
+  };
   a.input.addEventListener('input', say); say();
   return {
-    el: [h('div', { class: 'f' }, h('label', { class: 'f' }, T`Neues Passwort`, a.el), hint), h('label', { class: 'f' }, T`Passwort wiederholen`, b.el)],
+    el: [h('div', { class: 'f' }, h('label', { class: 'f' }, T`Neues Passwort`, a.el), bar, hint), h('label', { class: 'f' }, T`Passwort wiederholen`, b.el)],
     get: () => { if (a.input.value !== b.input.value) throw new ApiError(0, { error: T`Die beiden Passwörter sind nicht gleich.` }); return a.input.value; },
   };
 }
@@ -87,8 +97,8 @@ export async function accountView(app, part, ME, logout) {
     const d = sheet(T`Passkey umbenennen`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('PATCH', `${K}/passkeys/${p.id}`, { name: n.value }); d.close(); await again(); }) }, h('label', { class: 'f' }, T`Name`, n), btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' })));
   }
   const about = h('div', { class: 'panel' });
-  api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`),
-    h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
+  api('GET', '/api/ueber').then((a) => fill(about, h('h2', {}, T`Über die Knipsrunde`), h('p', { class: 'small soft' }, T`Version ${a.version}. Kostenlos und quelloffen unter der AGPL-3.0, ohne Gewähr.`), h('p', { class: 'small soft' }, T`Privates Hobbyprojekt, mit Hilfe von KI programmiert (Vibecoding). Es steht keine Firma dahinter.`),
+    h('div', { class: 'row' }, h('a', { class: 'btn small', href: '/hilfe#projekt' }, T`Wie es dazu kam`), h('a', { class: 'btn small', href: '/ueber' }, T`Lizenzen`), a.source && h('a', { class: 'btn small', href: a.source, target: '_blank', rel: 'noopener' }, T`Quellcode`), a.support && h('a', { class: 'btn small', href: a.support, target: '_blank', rel: 'noopener' }, T`Projekt unterstützen`)))).catch(() => about.remove());
   let refresh = () => {}, reach;
   /* Impressum und Datenschutz */
   const law = h('form', { class: 'panel' });
@@ -99,15 +109,15 @@ export async function accountView(app, part, ME, logout) {
       h('label', { class: 'f' }, T`Impressum`, imp), h('label', { class: 'f' }, T`Datenschutzhinweise`, dat), btn(T`Speichern`, null, { type: 'submit', cls: 'main' }));
   }).catch(() => law.remove());
   function draw() {
-    const mail = h('input', { type: 'email', required: !c.boss, value: c.email, autocomplete: 'username', maxlength: 200, inputmode: 'email' }), pw = newPassword(), others = c.devices.length - 1;
+    const user = userField({ value: c.user, required: !c.boss, maxlength: 200 }), pw = newPassword(() => [c.user, c.name]), others = c.devices.length - 1;
     fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' },
-      h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(() => api('PUT', `${K}/email`, { email: mail.value }), T`Gespeichert`)(); } }, h('h2', {}, T`E-Mail als Login`), h('p', { class: 'small soft' }, c.email ? c.boss ? T`Beim Anmelden brauchst du E-Mail und Passwort.` : T`Damit meldest du dich an.` : T`Zurzeit genügt das Passwort. Mit E-Mail muss ein Fremder beides kennen.`),
-        h('label', { class: 'f' }, T`E-Mail-Adresse`, h('small', {}, T`Dient nur zum Anmelden. Die Knipsrunde verschickt keine E-Mails.`), mail), btn(T`Speichern`, null, { type: 'submit' })),
-      c.fixed ? h('div', { class: 'panel' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
-        : h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, c.pw ? T`Passwort ändern` : T`Passwort festlegen`), h('input', { type: 'text', value: c.email || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(c.pw ? T`Passwort ändern` : T`Passwort festlegen`, null, { type: 'submit' }),
-          !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, die E-Mail wird dabei entfernt.`)))),
+      h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); act(() => api('PUT', `${K}/user`, { user: user.value }), T`Gespeichert`)(); } }, h('h2', {}, T`Benutzername`), h('p', { class: 'small soft' }, c.user ? c.user.includes('@') ? T`Deine bisherige E-Mail-Adresse gilt weiter als Benutzername. Du kannst sie hier durch einen kürzeren Namen ersetzen.` : c.boss ? T`Beim Anmelden brauchst du Benutzername und Passwort.` : T`Damit meldest du dich an.` : T`Zurzeit genügt das Passwort. Mit Benutzername muss ein Fremder beides kennen.`),
+        h('label', { class: 'f' }, T`Benutzername`, h('small', {}, T`Groß- und Kleinschreibung ist egal.`), user), btn(T`Speichern`, null, { type: 'submit' })),
+      c.fixed ? h('div', { class: 'panel', 'data-tour': 'passwort' }, h('h2', {}, T`Passwort`), h('p', { class: 'soft' }, T`Das Passwort steht in der Compose-Datei und lässt sich nur dort ändern.`))
+        : h('form', { class: 'panel', 'data-tour': 'passwort', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, c.pw ? T`Passwort ändern` : T`Passwort festlegen`), h('input', { type: 'text', value: c.user || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(c.pw ? T`Passwort ändern` : T`Passwort festlegen`, null, { type: 'submit' }),
+          !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, der Benutzername wird dabei entfernt.`)))),
     h('div', { class: 'stack' }, c.ha && h('div', { class: 'panel' }, h('h2', {}, T`Über Home Assistant angemeldet`), h('p', { class: 'soft' }, T`Alle Admins von Home Assistant sind hier Hauptverwaltung. Benutzer ohne Adminrechte kommen nicht hinein.`), h('p', { class: 'small soft' }, c.pw ? T`Zusätzlich kannst du dich ohne Home Assistant mit Passwort anmelden.` : T`Ein Passwort brauchst du nur, wenn du die Verwaltung auch ohne Home Assistant öffnen willst, zum Beispiel direkt aus der Gäste-App.`)),
-      !c.ha && h('div', { class: 'panel' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
+      !c.ha && h('div', { class: 'panel', 'data-tour': 'passkey' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
         c.passkeys.length > 0 && h('div', {}, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
           iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); }))))),
         c.can && canPasskey() ? btn(c.passkeys.length ? T`Weiteren Passkey anlegen` : T`Passkey anlegen`, attempt(addKey), { ic: 'plus', cls: 'main' }) : h('p', { class: 'note small' }, c.address ? [T`Passkeys gehen nur über die öffentliche Adresse: ${c.address}/admin`, ' ', c.boss && h('a', { href: '#/einrichtung/passkey' }, T`Schritt für Schritt anlegen`)] : T`Passkeys brauchen eine öffentliche https-Adresse.`),
@@ -128,7 +138,7 @@ export async function accountView(app, part, ME, logout) {
       fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))),
         line('globe', T`Adresse für Gäste`, s.address || (s.soon ? T`${s.soon}, wird gerade freigeschaltet` : T`Nur im Heimnetz`), btn(s.address ? T`Ändern` : s.soon ? T`Anzeigen` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
         line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' })),
-        line('check', T`Einrichtungs-Assistent`, T`Führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches.`, h('a', { class: 'btn small', href: '#/einrichtung' }, T`Öffnen`))));
+        line('check', T`Einrichtungs-Assistent`, T`Führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches.`, h('a', { class: 'btn small', href: '#/einrichtung', 'data-tour': 'assistent' }, T`Öffnen`))));
     });
     await Promise.all([refresh(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
     return;

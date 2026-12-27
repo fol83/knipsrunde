@@ -47,3 +47,9 @@ test('Bilder bekommt nur, wer dazugehört', async () => {
   assert.equal((await call('GET', `${url}?s=${pic.s}`)).status, 200);
   assert.equal((await call('GET', `/m/${pic.id}/orig?s=${pic.s}`)).status, 404);
 });
+
+test('Handbuch und Lizenzliste sind vollständig', async () => {
+  const root = path.join(import.meta.dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')), files = [...docs.map((f) => `docs/${f}`), 'DRITTE.txt', 'public/lizenz/DRITTE.txt'], old = files.map(read);
+  await import('../werkzeug/doku.mjs');
+  files.forEach((f, i) => { const now = read(f); fs.writeFileSync(path.join(root, f), old[i]); assert.equal(now, old[i], `${f} ist veraltet, bitte „npm run doku“ ausführen`); });
+});

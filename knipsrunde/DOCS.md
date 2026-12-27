@@ -1,11 +1,15 @@
 # Knipsrunde für Home Assistant
 
+> **Privates Hobbyprojekt:** zum größten Teil von einer KI geschrieben (Vibecoding), ohne Firma dahinter und ohne Gewähr. Sichere deine Bilder und probiere vor der Feier alles aus.
+
 ## Erste Schritte
 
 1. App installieren, **In Seitenleiste anzeigen** einschalten und starten. Der erste Start dauert etwas.
 2. In der Seitenleiste **Knipsrunde** öffnen. Du bist als Admin von Home Assistant gleich angemeldet, ein Passwort brauchst du nicht.
 3. Ein Assistent führt dich durch die Einrichtung: Name, Zugang von unterwegs, Voreinstellungen und Rechtliches. Jeder Schritt lässt sich überspringen.
 4. Eine Veranstaltung planen. Danach siehst du den QR-Code für deine Gäste.
+
+Kurze Touren zeigen dir in der Verwaltung, wo du was findest. Du startest sie auf der Startseite oder über das Fragezeichen. Das ganze Handbuch steht unter **Hilfe**.
 
 ## Wer darf was?
 
@@ -14,7 +18,7 @@
 - **Admins einer Veranstaltung** lädst du in der Knipsrunde ein (Gäste, Admins). Sie brauchen keinen Zugang zu Home Assistant.
 - **Gäste** nutzen nur die Adresse der App und kommen nicht in dein Smart Home.
 
-Willst du die Verwaltung auch ohne Home Assistant öffnen, zum Beispiel direkt aus der Gäste-App, lege unter **Anmeldung** ein Passwort fest.
+Willst du die Verwaltung auch ohne Home Assistant öffnen, zum Beispiel direkt aus der Gäste-App, lege unter **Anmeldung** Benutzername und Passwort fest.
 
 ## Von unterwegs erreichbar
 
@@ -71,4 +75,8 @@ Videos werden für alle Geräte umgewandelt, und jedes Bild läuft durch den Bil
 
 ## Passwort vergessen
 
-In `share/knipsrunde` eine Textdatei `neues-passwort.txt` anlegen, in der nur das neue Passwort steht (mindestens 8 Zeichen), und dich damit anmelden. Die Datei wird dabei gelöscht.
+In `share/knipsrunde` eine Textdatei `neues-passwort.txt` anlegen, in der nur das neue Passwort steht (mindestens 8 Zeichen), und dich nur mit diesem Passwort anmelden. Die Datei wird dabei gelöscht und der Benutzername entfernt.
+
+## Lizenzen
+
+Die Knipsrunde steht unter der [GNU AGPL-3.0](https://github.com/fol83/knipsrunde/blob/main/LICENSE). Alle verwendeten Bausteine stehen in der App unter **Anmeldung**, **Lizenzen**.

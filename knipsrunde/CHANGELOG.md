@@ -1,3 +1,12 @@
+# 2.8.0
+
+- Neu: Geführte Touren zeigen dir direkt in der Verwaltung, wo du was findest, von der Einrichtung bis zum Fotobuch. Start über das Fragezeichen, die Startseite oder die Hilfe
+- Neu: Hilfe und Touren gibt es auch auf Französisch, Spanisch, Italienisch, Niederländisch, Polnisch und Türkisch
+- Neu: Benutzername statt E-Mail-Adresse beim Anmelden. Eine bisherige E-Mail-Adresse gilt als Benutzername weiter
+- Neu: Anzeige, wie gut ein Passwort ist. Sehr schwache nimmt die App nicht mehr an, bestehende gelten weiter
+- Neu: Wie die Knipsrunde entstand, was ein Vibecoding-Projekt für dich bedeutet und alle Lizenzen
+- Handbuch und README überarbeitet, Liste der verwendeten Bausteine vervollständigt
+
 # 2.7.0
 
 - Neu: Challenges nach Zeitplan. Sie starten zu einer festen Uhrzeit mit Countdown bei allen Gästen und auf dem Fernseher, zum Beispiel um 22 Uhr „Fotos vom Buffet“
