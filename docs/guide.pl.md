@@ -62,8 +62,9 @@ Panel zarządzania jest po niemiecku i angielsku. Przewodniki prowadzą cię po 
 ### Zaplanuj pierwszą imprezę
 1. Tym przyciskiem tworzysz imprezę. Wystarczą nazwa i data, aplikacja dobierze wygląd na podstawie nazwy.
 2. Przegląd pokazuje liczbę gości i zdjęć oraz to, co czeka na twoją zgodę.
-3. Stąd przejdziesz do wszystkich funkcji. Żadnej nie musisz używać, robienie zdjęć działa zawsze.
-4. Znak zapytania w każdej chwili wyjaśnia stronę, na której jesteś.
+3. Też jesteś na imprezie? Tym przyciskiem dołączysz jako gość, bez hasła i bez drugiego logowania.
+4. Stąd przejdziesz do wszystkich funkcji. Żadnej nie musisz używać, robienie zdjęć działa zawsze.
+5. Znak zapytania w każdej chwili wyjaśnia stronę, na której jesteś.
 
 <a name="tour-einladen"></a>
 ### Zaproś gości

@@ -62,8 +62,9 @@ Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol g
 ### İlk kutlamanı planla
 1. Bu düğmeyle bir kutlama oluşturursun. Ad ve tarih yeterli, uygulama uygun görünümü addan seçer.
 2. Genel bakış kaç misafir ve görüntü olduğunu ve neyin onayını beklediğini gösterir.
-3. Tüm özelliklere buradan ulaşırsın. Hiçbirini kullanmak zorunda değilsin, fotoğraf çekmek her zaman çalışır.
-4. Soru işareti, bulunduğun sayfayı her zaman açıklar.
+3. Sen de kutlamada mısın? Bu düğmeyle kod ve ikinci bir oturum olmadan misafir olarak katılırsın.
+4. Tüm özelliklere buradan ulaşırsın. Hiçbirini kullanmak zorunda değilsin, fotoğraf çekmek her zaman çalışır.
+5. Soru işareti, bulunduğun sayfayı her zaman açıklar.
 
 <a name="tour-einladen"></a>
 ### Misafirleri davet et

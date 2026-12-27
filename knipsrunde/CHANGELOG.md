@@ -1,3 +1,8 @@
+# 2.9.0
+
+- Neu: Selbst mitfeiern. Admins sind mit einem Tipp als Gast dabei, ohne QR-Code, Codewort und zweite Anmeldung
+- Auf jedem Gerät, auf dem du in der Verwaltung angemeldet bist, bist du derselbe Gast. Bist du schon als Gast dabei, wählst du dich aus und behältst deine Bilder
+
 # 2.8.1
 
 - Neu: Sprache selbst wählen, unter „Anmeldung“, in der Hilfe, beim Mitmachen und im Menü der Gäste

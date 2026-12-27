@@ -15,6 +15,7 @@ import { deviceView, wizard } from './einrichtung.js';
 import { guestPreview } from './vorschau.js';
 import { bookView } from './fotobuch.js';
 import { tripCard, tripStart } from './reisen.js';
+import { selfRow } from './selbst.js';
 import { shareSheet } from './teilen.js';
 import { wlanHelp } from './wlan.js';
 import { resumeTour, startTour, tourList, TOURS } from './touren.js';
@@ -231,8 +232,8 @@ const gb = (n) => ((n || 0) / 1024 ** 3).toLocaleString(undefined, { maximumFrac
 const VIEWS = {
   start() {
     const e = D.event, ok = D.media.filter((m) => m.st === 'ready');
-    if (e.trip && D.trip) return tripStart(D, { show: look, invite: () => shareSheet(D), tiles: tiles(), notes: claims() });
-    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), facts(ok), nextSteps(), h('h2', {}, T`Das kann deine Knipsrunde`), tiles()];
+    if (e.trip && D.trip) return tripStart(D, { show: look, invite: () => shareSheet(D), tiles: tiles(), notes: [claims(), selfRow(D)] });
+    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), facts(ok), selfRow(D), nextSteps(), h('h2', {}, T`Das kann deine Knipsrunde`), tiles()];
   },
   fotobox: () => boxView(D, url),
   fotobuch: () => bookView(D, url),

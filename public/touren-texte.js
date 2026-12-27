@@ -11,6 +11,7 @@ export const tours = (T) => ({
   planen: { ic: 'plus', boss: true, name: T`Erste Feier planen`, info: T`Anlegen und zurechtfinden`, steps: [
     { go: '', hit: 'planen', text: T`Mit diesem Knopf legst du eine Feier an. Name und Termin genügen, das passende Aussehen erkennt die App am Namen.` },
     { go: 'e/*/start', hit: 'zahlen', text: T`Die Übersicht zeigt, wie viele Gäste und Bilder es gibt und was auf deine Freigabe wartet.` },
+    { go: 'e/*/start', hit: 'selbst', text: T`Feierst du selbst mit? Mit diesem Knopf bist du als Gast dabei, ohne Code und ohne zweite Anmeldung.` },
     { go: 'e/*/start', hit: 'kacheln', text: T`Von hier kommst du zu allen Funktionen. Du musst keine davon benutzen, Knipsen geht immer.` },
     { go: 'e/*/start', hit: 'hilfe', text: T`Das Fragezeichen erklärt dir jederzeit die Seite, auf der du gerade bist.` },
   ] },

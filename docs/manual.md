@@ -23,6 +23,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [Invite guests](#einladen)
   - [Invitation card](#einladungskarte)
   - [Test the guest view](#vorschau)
+  - [Join the party yourself](#selbst)
   - [Guest list](#gaesteliste)
   - [Event settings](#einstellungen)
 - **Pictures and program**
@@ -95,7 +96,7 @@ The question mark at the top right helps you on every page: it shows you around 
 | Photo book | draft in eight formats as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
 | Protection | nudity filter, approval, age rating, deletion dates |
-| Several admins | each one sees only their own event |
+| Several admins | each one sees only their own event and joins as a guest with one tap |
 | Sign-in | username and password, or passkey |
 | Languages | guests in eight languages, admin area in German and English |
 
@@ -144,8 +145,9 @@ You will find the assistant later under “Server”. The guided tours show you 
 ### Plan your first party
 1. This button creates a party. Name and date are enough, the app picks a matching look from the name.
 2. The overview shows how many guests and pictures there are and what is waiting for your approval.
-3. From here you reach all features. You don’t have to use any of them, taking pictures always works.
-4. The question mark explains the page you are on at any time.
+3. Are you joining the party too? This button makes you a guest, without a code or a second sign-in.
+4. From here you reach all features. You don’t have to use any of them, taking pictures always works.
+5. The question mark explains the page you are on at any time.
 
 <a name="tour-einladen"></a>
 ### Invite guests
@@ -247,6 +249,17 @@ For two-sided formats you choose the back: instructions with a large QR code, or
 “Guest view” at the top right shows the app in a window, just as your guests see it. Next to it is a QR code for trying everything on your own phone. If you join, you appear as a guest. You can remove yourself in the guest list.
 
 In Home Assistant the preview does not work in a window. Use the QR code or “Large window” there.
+
+<a name="selbst"></a>
+### Join the party yourself
+You manage the party and want to take pictures too? Tap “Join in yourself” in the overview. You need neither the QR code nor the code word.
+
+- **Already a guest?** Pick yourself from the list to keep your pictures and points.
+- **After that, one tap** on “Open guest app” is enough on every device where you are signed in to the admin area. You are the same guest everywhere.
+- **At the next party** the app already knows your name.
+- **Back to the admin area:** use “Manage” in the guest app.
+
+In Home Assistant, the guest app opens in its own window.
 
 <a name="gaesteliste"></a>
 ### Guest list

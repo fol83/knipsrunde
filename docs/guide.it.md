@@ -62,8 +62,9 @@ L’area di gestione è in tedesco e in inglese. I tour guidati ti accompagnano 
 ### Pianificare la prima festa
 1. Questo pulsante crea una festa. Bastano nome e data, l’app sceglie l’aspetto in base al nome.
 2. La panoramica mostra quanti ospiti e immagini ci sono e che cosa aspetta la tua approvazione.
-3. Da qui raggiungi tutte le funzioni. Non devi usarne nessuna, scattare funziona sempre.
-4. Il punto interrogativo ti spiega in ogni momento la pagina in cui ti trovi.
+3. Partecipi anche tu alla festa? Con questo pulsante sei tra gli ospiti, senza codice e senza un secondo accesso.
+4. Da qui raggiungi tutte le funzioni. Non devi usarne nessuna, scattare funziona sempre.
+5. Il punto interrogativo ti spiega in ogni momento la pagina in cui ti trovi.
 
 <a name="tour-einladen"></a>
 ### Invitare gli ospiti

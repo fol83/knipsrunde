@@ -62,8 +62,9 @@ L’espace d’administration existe en allemand et en anglais. Les visites guid
 ### Planifier ta première fête
 1. Ce bouton crée une fête. Le nom et la date suffisent, l’application choisit un style d’après le nom.
 2. L’aperçu montre le nombre d’invités et d’images, et ce qui attend ta validation.
-3. D’ici, tu accèdes à toutes les fonctions. Aucune n’est obligatoire, prendre des photos marche toujours.
-4. Le point d’interrogation t’explique à tout moment la page où tu te trouves.
+3. Tu fais aussi la fête ? Avec ce bouton, tu participes comme invité, sans code ni seconde connexion.
+4. D’ici, tu accèdes à toutes les fonctions. Aucune n’est obligatoire, prendre des photos marche toujours.
+5. Le point d’interrogation t’explique à tout moment la page où tu te trouves.
 
 <a name="tour-einladen"></a>
 ### Inviter des personnes

@@ -25,7 +25,7 @@ async function boot() {
   if (r.expired) { fill(app, h('div', { class: 'welcome' }, h('h1', {}, r.event.name), h('p', {}, T`Die Galerie ist geschlossen. Frag den Gastgeber, wenn du noch Bilder brauchst.`))); return; }
   // Der Browser wurde geleert, während die App noch offen war: Der persönliche Link steckt noch im Speicher der Seite
   if (!r.joined && S?.link && !r.name && !boot.tried) { boot.tried = true; location.replace(`/e/${code}?g=${encodeURIComponent(S.link.split('/').pop())}`); return; }
-  if (!r.joined) return join(r.event, r.word, r.name);
+  if (!r.joined) return join(r.event, r.word, r.name, r.self);
   await load();
   live(`${root}/live`, {
     media(m) { const i = S.media.findIndex((x) => x.id === m.id); if (i < 0) { S.media.push(m); S.media.sort((a, b) => b.at - a.at); } else S.media[i] = m; open?.refresh?.(m); later(); },
@@ -38,7 +38,7 @@ async function boot() {
   }, () => load().catch(lost));
 }
 const lost = (e) => { if (e.status === 401) return boot(); };
-function join(ev, needsWord, known) {
+function join(ev, needsWord, known, self) {
   const word = needsWord && h('input', { required: true, maxlength: 40, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', name: 'codewort' });
   const name = h('input', { required: true, maxlength: 30, autocomplete: 'given-name', name: 'name', value: known || '' });
   const old = ev.age > 0 && h('input', { type: 'checkbox', required: true, name: 'alter' });
@@ -48,7 +48,7 @@ function join(ev, needsWord, known) {
     e.preventDefault(); b.disabled = true;
     try { await api('POST', `${root}/join`, { name: name.value, word: word?.value, age: old ? old.checked : undefined }); await boot(); } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; (x.data?.word ? word : name).focus(); back.hidden = !x.data?.taken; }
   } }, h('div', { class: 'stack' }, h('h1', { lang: 'de' }, ev.name), h('p', {}, when(ev), ev.place && h('br'), ev.place), ev.welcome && h('p', { style: 'white-space:pre-line' }, ev.welcome)),
-  h('div', { class: 'stack glass' }, word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
+  h('div', { class: 'stack glass' }, (self?.in || self?.free) && [btn(T`Weiter als ${self.name}`, attempt(async () => { await api('POST', `${root}/selbst`, self.in ? {} : { name: self.name }); await boot(); }), { cls: 'main wide' }), h('p', { class: 'small soft', style: 'text-align:center' }, T`oder mit anderem Namen`)], word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
     h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), langPick('langpick'), legal())));
 }
 /** Der Gastgeber bestätigt, dass es wirklich diese Person ist */

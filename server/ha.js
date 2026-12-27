@@ -23,7 +23,7 @@ export function enter(req) {
   old = false;
   if (!groups.split(',').map((g) => g.trim()).includes('system-admin')) return 'Die Verwaltung ist nur für Admins von Home Assistant.';
   let user = name; try { user = Buffer.from(name, 'latin1').toString('utf8').includes('\ufffd') ? name : Buffer.from(name, 'latin1').toString('utf8'); } catch { /* bleibt */ }
-  req.ha = { name: user.slice(0, 40), path: from };
+  req.ha = { id: req.get('x-remote-user-id').slice(0, 64), name: user.slice(0, 40), path: from };
   // Unter welchem Namen steht Home Assistant im Heimnetz? Darunter ist auch die App für Gäste zu erreichen.
   const h = String(req.get('x-forwarded-host') || req.get('host') || '').replace(/:\d+$/, '').toLowerCase();
   if (h !== host && (/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3})+$/.test(h) || /^[a-z0-9-]+\.local$/.test(h))) { host = h; save(h); }

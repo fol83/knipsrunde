@@ -206,7 +206,7 @@ app.post('/api/admin/passkey', (req, res) => { limit(`pk:${ipOf(req)}`, 60, 5 * 
 app.post('/api/admin/logout', admin, (req, res) => {
   if (req.ha) throw new Err(400, 'Melde dich in Home Assistant ab.');
   // Auf diesem Gerät ist danach kein Admin mehr, also fällt auch das Kennzeichen beim Gast weg
-  for (const [k, t] of Object.entries(cookies(req))) if (k.startsWith('kr_') && k !== 'kr_admin') { const g = get('SELECT id, event_id FROM guests WHERE hash = ? AND admin IS NOT NULL', sha(t)); if (g) { run('UPDATE guests SET admin = NULL WHERE id = ?', g.id); pushRanking(g.event_id); } }
+  for (const [k, t] of Object.entries(cookies(req))) if (k.startsWith('kr_') && k !== 'kr_admin') { const g = guestBy(t); if (g && g.admin !== null && !get('SELECT 1 x FROM selbst WHERE guest_id = ?', g.id)) { run('UPDATE guests SET admin = NULL WHERE id = ?', g.id); pushRanking(g.event_id); } }
   run('DELETE FROM sessions WHERE hash = ?', sha(cookies(req).kr_admin));
   setCookie(req, res, 'kr_admin', '', 0);
   res.json({ ok: true });
@@ -491,12 +491,17 @@ async function dropMedia(m) {
 }
 
 /* ---------- Gäste ---------- */
+/** Gast zu einem Schlüssel aus Cookie oder Link. Wer selbst Admin ist, hat je Gerät einen eigenen Schlüssel. */
+function guestBy(t, evId) {
+  const x = t ? sha(String(t)) : '', g = x && (get('SELECT * FROM guests WHERE hash = ?', x) || get('SELECT g.* FROM guest_keys k JOIN guests g ON g.id = k.guest_id WHERE k.hash = ?', x));
+  return g && (evId === undefined || g.event_id === evId) ? g : undefined;
+}
 function event(req, _res, next) {
   const ev = get('SELECT * FROM events WHERE code = ?', String(req.params.code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
   if (!ev) return next(new Err(404, 'Diese Veranstaltung gibt es nicht. Prüfe den Code auf der Einladung.'));
   req.ev = ev;
   const t = cookies(req)[`kr_${ev.code}`];
-  req.guest = t ? get('SELECT * FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id) : undefined;
+  req.guest = guestBy(t, ev.id);
   next();
 }
 function guest(req, _res, next) {
@@ -510,7 +515,7 @@ app.get('/api/e/:code', event, (req, res) => {
   const host = isAdmin(req) && mayEvent(req, req.ev.id), ev = publicEvent(req.ev), word = Boolean(req.ev.codeword) && !host;
   if (!req.guest) ev.film = null;
   if (word && !req.guest) { ev.place = ev.welcome = ''; ev.film = null; } // vor dem Codewort nur Name und Termin
-  res.json({ event: ev, joined: Boolean(req.guest && oldEnough(req)), expired: expired(req.ev), word: word && !req.guest, name: req.guest?.name || (host && me(req)?.name) || undefined });
+  res.json({ event: ev, joined: Boolean(req.guest && oldEnough(req)), expired: expired(req.ev), word: word && !req.guest, name: req.guest?.name || (host && me(req)?.name) || undefined, self: (host && !req.ha && selfOf(req, req.ev)) || undefined });
 });
 app.post('/api/e/:code/join', event, (req, res) => {
   if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
@@ -537,6 +542,37 @@ app.post('/api/e/:code/join', event, (req, res) => {
   send(req.ev.id, 'guests', {}, (c) => c.role === 'admin');
   pushRanking(req.ev.id);
   res.json({ ok: true });
+});
+/* Admins feiern selbst mit: ein Tipp in der Verwaltung, auf jedem Gerät derselbe Gast, ohne Codewort */
+const whoAmI = (req) => (req.ha ? `ha:${req.ha.id}` : String(adminId(req)));
+const linked = (req, ev) => get('SELECT g.* FROM selbst s JOIN guests g ON g.id = s.guest_id WHERE s.who = ? AND s.event_id = ?', whoAmI(req), ev.id);
+/** name: so bin ich hier dabei oder so heiße ich sonst, in: schon verknüpft */
+function selfOf(req, ev) { const g = linked(req, ev), name = g?.name || kv(`name:${whoAmI(req)}`) || me(req)?.name || ''; return { in: g?.id || null, name, free: !g && Boolean(name) && !get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', ev.id, name) }; }
+app.post('/api/e/:code/selbst', event, (req, res) => {
+  const { ev } = req; if (!isAdmin(req) || !mayEvent(req, ev.id)) throw new Err(403, 'Das geht nur in der Verwaltung.');
+  if (expired(ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
+  const name = str(req.body?.name, 30), id = Number(req.body?.guest) || 0; let g = linked(req, ev);
+  if (id) {
+    g = get('SELECT * FROM guests WHERE id = ? AND event_id = ?', id, ev.id);
+    // Ein Veranstaltungs-Admin darf sich nicht als ein anderer Admin ausgeben
+    if (!g || boxOf(ev)?.guest === g.id || (!isBoss(req) && ((g.admin !== null && g.admin !== adminId(req)) || get('SELECT 1 x FROM selbst WHERE guest_id = ? AND who != ?', g.id, whoAmI(req))))) throw new Err(404, 'Diesen Gast gibt es nicht mehr.');
+  } else if (name) {
+    if (get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', ev.id, name)) throw new Err(409, 'Diesen Namen gibt es hier schon. Bist du das, wähle ihn in der Liste aus.');
+    if (get('SELECT COUNT(*) n FROM guests WHERE event_id = ?', ev.id).n >= 1000) throw new Err(403, 'Diese Veranstaltung ist voll.');
+    g = get('SELECT * FROM guests WHERE id = ?', Number(run('INSERT INTO guests (event_id, name, hash, created, age) VALUES (?, ?, ?, ?, ?)', ev.id, name, sha(token()), Date.now(), ev.age).lastInsertRowid));
+  }
+  if (!g) throw new Err(400, 'Wie heißt du?');
+  run('INSERT INTO selbst (who, event_id, guest_id) VALUES (?, ?, ?) ON CONFLICT (who, event_id) DO UPDATE SET guest_id = excluded.guest_id', whoAmI(req), ev.id, g.id);
+  if (id || name) setKv(`name:${whoAmI(req)}`, g.name);
+  run('UPDATE guests SET age = max(age, ?) WHERE id = ?', ev.age, g.id); markAdmin(req, g.id);
+  let path = `/e/${ev.code}`;
+  if (req.guest?.id !== g.id) {
+    const t = token(); run('INSERT INTO guest_keys (hash, guest_id, created) VALUES (?, ?, ?)', sha(t), g.id, Date.now());
+    run('DELETE FROM guest_keys WHERE guest_id = ? AND hash NOT IN (SELECT hash FROM guest_keys WHERE guest_id = ? ORDER BY created DESC LIMIT 20)', g.id, g.id);
+    if (req.ha) path += `?g=${t}`; else setCookie(req, res, `kr_${ev.code}`, t, 400); // In Home Assistant liegt die Gäste-App unter einer anderen Adresse
+  }
+  send(ev.id, 'guests', {}, (c) => c.role === 'admin'); pushRanking(ev.id);
+  res.set('Cache-Control', 'no-store').json({ path, name: g.name, id: g.id });
 });
 /* Wer seine Browserdaten gelöscht hat und keinen persönlichen Link mehr besitzt, bittet den Gastgeber um Wiederanmeldung */
 const claims = new Map();
@@ -567,7 +603,7 @@ app.get('/api/e/:code/claim/:key', event, (req, res) => {
   if (c.state !== 'ja') return res.json({ state: c.state });
   claims.delete(req.params.key);
   const t = token();
-  run('UPDATE guests SET hash = ? WHERE id = ?', sha(t), c.guest);
+  run('UPDATE guests SET hash = ? WHERE id = ?', sha(t), c.guest); run('DELETE FROM guest_keys WHERE guest_id = ?', c.guest);
   kick(req.ev.id, (x) => x.role === 'guest' && x.guest === c.guest);
   setCookie(req, res, `kr_${req.ev.code}`, t, 400);
   res.json({ state: 'ja' });
@@ -588,7 +624,7 @@ app.post('/api/e/:code/age', event, guest, (req, res) => { if (req.body?.ok !== 
 app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id }));
 // Persönlicher Link: auf einem anderen Gerät als derselbe Gast weitermachen
 app.get('/g/:code/:token', event, (req, res) => {
-  const g = get('SELECT 1 x FROM guests WHERE hash = ? AND event_id = ?', sha(req.params.token), req.ev.id);
+  const g = guestBy(req.params.token, req.ev.id);
   if (g) setCookie(req, res, `kr_${req.ev.code}`, req.params.token, 400);
   res.redirect(`/e/${req.ev.code}`);
 });
@@ -738,7 +774,7 @@ app.get('/m/:id/:kind', (req, res) => {
   const m = get('SELECT m.*, g.name FROM media m JOIN guests g ON g.id = m.guest_id WHERE m.id = ?', id);
   if (!m || !['thumb', 'web', 'poster', 'orig'].includes(kind)) throw new Err(404, 'Nicht gefunden');
   const ev = evById(m.event_id), t = cookies(req)[`kr_${ev.code}`];
-  const me = t && get('SELECT id, age FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id), own = () => me?.id === m.guest_id;
+  const me = guestBy(t, ev.id), own = () => me?.id === m.guest_id;
   const host = mayEvent(req, ev.id);
   if (!host && !member(req, ev, me) && !(kind !== 'orig' && signed(m.id, req.query.s))) throw new Err(404, 'Nicht gefunden');
   if ((expired(ev) && !host) || ((kind === 'orig' || !seenBy(m, me)) && !host && !own())) throw new Err(404, 'Nicht gefunden');
@@ -751,7 +787,7 @@ const sendFile = (res, file, cache) => res.sendFile(file, { cacheControl: false,
 app.get('/film/:file', (req, res) => {
   const id = req.params.file.replace(/\.mp4$/, '');
   const ev = get("SELECT * FROM events WHERE json_extract(film, '$.id') = ?", id);
-  const t = ev && cookies(req)[`kr_${ev.code}`], me = t && get('SELECT id FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id);
+  const t = ev && cookies(req)[`kr_${ev.code}`], me = guestBy(t, ev.id);
   if (!ev || (!mayEvent(req, ev.id) && (expired(ev) || !(signed(id, req.query.s) || (ev.film_public && member(req, ev, me)))))) throw new Err(404, 'Nicht gefunden');
   if (req.query.dl) res.attachment(path.basename(filmFile(ev)));
   sendFile(res, filmFile(ev), 'private, max-age=3600');
@@ -1013,7 +1049,7 @@ app.get('/api/admin/events/:eid', async (req, res) => {
   res.json({
     now: Date.now(), boss: isBoss(req), event: adminEvent(ev), join, trip: trip(ev), tv: `${base(req)}/tv`, tvDirect: `${base(req)}/tv/${ev.tv}`, qr: await qr(join),
     lanOnly: /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(host) || !host.includes('.'),
-    media: all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken DESC`, ev.id).map(adminView), used: used(ev.id), challenges: challenges(ev, true), ranking: ranking(ev.id), claims: openClaims(ev.id),
+    media: all(`${MEDIA} WHERE m.event_id = ? ORDER BY m.taken DESC`, ev.id).map(adminView), used: used(ev.id), challenges: challenges(ev, true), ranking: ranking(ev.id), claims: openClaims(ev.id), self: selfOf(req, ev),
   });
 });
 app.patch('/api/admin/events/:eid', (req, res) => {
@@ -1437,7 +1473,7 @@ const icons = (c) => [
 // der App auf dem Home-Bildschirm die Cookies aus Safari nicht mitgibt.
 app.get('/e/:code/app.webmanifest', event, (req, res) => {
   const { ev } = req, t = String(req.query.t || ''), home = `/e/${ev.code}`;
-  const known = t && get('SELECT 1 x FROM guests WHERE hash = ? AND event_id = ?', sha(t), ev.id);
+  const known = guestBy(t, ev.id);
   res.set('Cache-Control', 'private, no-store').type('application/manifest+json').json({
     id: home, name: ev.name, short_name: ev.name.slice(0, 14).trim(), lang: 'de', start_url: known ? `${home}?g=${t}` : home, scope: home,
     display: 'standalone', background_color: COLORS[ev.color], theme_color: COLORS[ev.color], icons: icons(ev.color),
@@ -1478,7 +1514,7 @@ app.get('/', page('index.html'));
 app.get('/e/:code', (req, res, next) => {
   const c = req.params.code.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = String(req.query.g || '');
   if (!t) return next();
-  if (get('SELECT 1 x FROM guests g JOIN events e ON e.id = g.event_id WHERE g.hash = ? AND e.code = ?', sha(t), c)) setCookie(req, res, `kr_${c}`, t, 400);
+  const e = get('SELECT id FROM events WHERE code = ?', c); if (e && guestBy(t, e.id)) setCookie(req, res, `kr_${c}`, t, 400);
   res.set('Cache-Control', 'no-store').redirect(`/e/${c}`);
 }, page('guest.html'));
 app.get('/e/:code/reise', page('reise.html'));

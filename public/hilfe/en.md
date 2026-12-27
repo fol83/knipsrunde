@@ -30,7 +30,7 @@ The question mark at the top right helps you on every page: it shows you around 
 | Photo book | draft in eight formats as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
 | Protection | nudity filter, approval, age rating, deletion dates |
-| Several admins | each one sees only their own event |
+| Several admins | each one sees only their own event and joins as a guest with one tap |
 | Sign-in | username and password, or passkey |
 | Languages | guests in eight languages, admin area in German and English |
 
@@ -109,6 +109,16 @@ For two-sided formats you choose the back: instructions with a large QR code, or
 “Guest view” at the top right shows the app in a window, just as your guests see it. Next to it is a QR code for trying everything on your own phone. If you join, you appear as a guest. You can remove yourself in the guest list.
 
 In Home Assistant the preview does not work in a window. Use the QR code or “Large window” there.
+
+## [selbst] Join the party yourself
+You manage the party and want to take pictures too? Tap “Join in yourself” in the overview. You need neither the QR code nor the code word.
+
+- **Already a guest?** Pick yourself from the list to keep your pictures and points.
+- **After that, one tap** on “Open guest app” is enough on every device where you are signed in to the admin area. You are the same guest everywhere.
+- **At the next party** the app already knows your name.
+- **Back to the admin area:** use “Manage” in the guest app.
+
+In Home Assistant, the guest app opens in its own window.
 
 ## [gaesteliste] Guest list
 It shows how many pictures and points everyone has. Most pictures wins the crown. If you remove a guest, all their pictures are permanently deleted too.

@@ -30,7 +30,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 | Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
-| Mehrere Admins | jeder sieht nur seine Veranstaltung |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
 

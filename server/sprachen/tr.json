@@ -490,5 +490,8 @@
  "Versuch es mit einem anderen Wort.": "Başka bir sözcük dene.",
  "Sprache": "Dil",
  "Automatisch, wie das Gerät": "Otomatik, cihazla aynı",
- "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Bu cihaz için geçerlidir. Yönetim Almanca ve İngilizce; misafir sayfaları, yardım ve turlar tüm dillerdedir."
+ "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Bu cihaz için geçerlidir. Yönetim Almanca ve İngilizce; misafir sayfaları, yardım ve turlar tüm dillerdedir.",
+ "Weiter als {0}": "{0} olarak devam et",
+ "oder mit anderem Namen": "veya başka bir adla",
+ "Feierst du selbst mit? Mit diesem Knopf bist du als Gast dabei, ohne Code und ohne zweite Anmeldung.": "Sen de kutlamada mısın? Bu düğmeyle kod ve ikinci bir oturum olmadan misafir olarak katılırsın."
 }

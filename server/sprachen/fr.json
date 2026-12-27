@@ -490,5 +490,8 @@
  "Versuch es mit einem anderen Wort.": "Essaie avec un autre mot.",
  "Sprache": "Langue",
  "Automatisch, wie das Gerät": "Automatique, comme l’appareil",
- "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Pour cet appareil. L’administration existe en allemand et en anglais, les pages des invités, l’aide et les visites dans toutes les langues."
+ "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Pour cet appareil. L’administration existe en allemand et en anglais, les pages des invités, l’aide et les visites dans toutes les langues.",
+ "Weiter als {0}": "Continuer en tant que {0}",
+ "oder mit anderem Namen": "ou avec un autre nom",
+ "Feierst du selbst mit? Mit diesem Knopf bist du als Gast dabei, ohne Code und ohne zweite Anmeldung.": "Tu fais aussi la fête ? Avec ce bouton, tu participes comme invité, sans code ni seconde connexion."
 }

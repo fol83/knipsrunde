@@ -113,6 +113,8 @@ for (const [t, c, d] of [['events', 'age', 'INTEGER NOT NULL DEFAULT 0'], ['even
   if (!db.prepare(`SELECT 1 x FROM pragma_table_info('${t}') WHERE name = ?`).get(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
 }
 db.exec(`
+CREATE TABLE IF NOT EXISTS guest_keys (hash TEXT PRIMARY KEY, guest_id INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS selbst (who TEXT NOT NULL, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, guest_id INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE, PRIMARY KEY (who, event_id));
 CREATE TABLE IF NOT EXISTS notes (event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, guest_id INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE, day TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (event_id, guest_id, day));
 CREATE TABLE IF NOT EXISTS dayplaces (event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, day TEXT NOT NULL, name TEXT NOT NULL, cc TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, PRIMARY KEY (event_id, day));
 `);

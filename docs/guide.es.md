@@ -62,8 +62,9 @@ El área de administración está en alemán e inglés. Las visitas guiadas te a
 ### Planificar tu primera fiesta
 1. Este botón crea una fiesta. Bastan el nombre y la fecha, la aplicación elige un aspecto según el nombre.
 2. El resumen muestra cuántos invitados e imágenes hay y qué espera tu aprobación.
-3. Desde aquí llegas a todas las funciones. No tienes que usar ninguna, hacer fotos funciona siempre.
-4. El signo de interrogación te explica en todo momento la página en la que estás.
+3. ¿Tú también estás en la fiesta? Con este botón participas como invitado, sin código ni segundo inicio de sesión.
+4. Desde aquí llegas a todas las funciones. No tienes que usar ninguna, hacer fotos funciona siempre.
+5. El signo de interrogación te explica en todo momento la página en la que estás.
 
 <a name="tour-einladen"></a>
 ### Invitar a gente

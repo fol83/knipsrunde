@@ -62,8 +62,9 @@ Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Neder
 ### Je eerste feest plannen
 1. Met deze knop maak je een feest aan. Naam en datum zijn genoeg, de app kiest een stijl op basis van de naam.
 2. Het overzicht toont hoeveel gasten en beelden er zijn en wat op je goedkeuring wacht.
-3. Vanaf hier kom je bij alle functies. Je hoeft er geen te gebruiken, foto’s maken kan altijd.
-4. Het vraagteken legt altijd de pagina uit waar je bent.
+3. Vier je zelf mee? Met deze knop doe je mee als gast, zonder code en zonder tweede aanmelding.
+4. Vanaf hier kom je bij alle functies. Je hoeft er geen te gebruiken, foto’s maken kan altijd.
+5. Het vraagteken legt altijd de pagina uit waar je bent.
 
 <a name="tour-einladen"></a>
 ### Gasten uitnodigen

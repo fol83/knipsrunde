@@ -30,7 +30,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
-| Mehrere Admins | jeder sieht nur seine Veranstaltung |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
 
@@ -106,9 +106,19 @@ Bei zweiseitigen Formaten wählst du die Rückseite: eine Anleitung mit großem 
 > Stelle im Druckfenster die Ränder auf „Keine“ und die Skalierung auf 100 %. „Als PDF speichern“ geht dort auch, zum Beispiel für den Copyshop.
 
 ## [vorschau] Gästeansicht testen
-„Gästeansicht“ oben rechts zeigt die App in einem Fenster, so wie deine Gäste sie sehen. Daneben steht ein QR-Code, mit dem du alles auf dem eigenen Handy ausprobierst. Machst du dabei mit, erscheinst du als Gast. In der Gästeliste kannst du dich wieder entfernen.
+„Gästeansicht“ oben rechts zeigt die App in einem Fenster, so wie deine Gäste sie sehen. Daneben steht ein QR-Code, mit dem du alles auf dem eigenen Handy ausprobierst. Machst du dabei mit, erscheinst du als weiterer Gast. In der Gästeliste kannst du ihn wieder entfernen.
 
 In Home Assistant geht die Vorschau nicht im Fenster. Nimm dort den QR-Code oder „Großes Fenster“.
+
+## [selbst] Selbst mitfeiern
+Du verwaltest die Feier und willst auch knipsen? Tippe in der Übersicht auf „Selbst mitmachen“. Du brauchst weder QR-Code noch Codewort.
+
+- **Schon als Gast dabei?** Wähle dich in der Liste aus, dann behältst du deine Bilder und Punkte.
+- **Danach genügt ein Tipp** auf „Gäste-App öffnen“, auf jedem Gerät, auf dem du in der Verwaltung angemeldet bist. Du bist überall derselbe Gast.
+- **Bei der nächsten Feier** kennt die App deinen Namen schon.
+- **Zurück zur Verwaltung** führt in der Gäste-App der Knopf „Verwalten“.
+
+In Home Assistant öffnet sich die Gäste-App in einem eigenen Fenster.
 
 ## [gaesteliste] Gästeliste
 Sie zeigt, wer wie viele Bilder und Punkte hat. Die meisten Bilder bringen die Krone. Entfernst du einen Gast, werden auch alle seine Bilder endgültig gelöscht.

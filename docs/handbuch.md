@@ -23,6 +23,7 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
   - [Gäste einladen](#einladen)
   - [Einladungskarte](#einladungskarte)
   - [Gästeansicht testen](#vorschau)
+  - [Selbst mitfeiern](#selbst)
   - [Gästeliste](#gaesteliste)
   - [Einstellungen der Veranstaltung](#einstellungen)
 - **Bilder und Programm**
@@ -95,7 +96,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
-| Mehrere Admins | jeder sieht nur seine Veranstaltung |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
 
@@ -144,8 +145,9 @@ Den Assistenten findest du später unter „Server“. Wie es danach weitergeht,
 ### Erste Feier planen
 1. Mit diesem Knopf legst du eine Feier an. Name und Termin genügen, das passende Aussehen erkennt die App am Namen.
 2. Die Übersicht zeigt, wie viele Gäste und Bilder es gibt und was auf deine Freigabe wartet.
-3. Von hier kommst du zu allen Funktionen. Du musst keine davon benutzen, Knipsen geht immer.
-4. Das Fragezeichen erklärt dir jederzeit die Seite, auf der du gerade bist.
+3. Feierst du selbst mit? Mit diesem Knopf bist du als Gast dabei, ohne Code und ohne zweite Anmeldung.
+4. Von hier kommst du zu allen Funktionen. Du musst keine davon benutzen, Knipsen geht immer.
+5. Das Fragezeichen erklärt dir jederzeit die Seite, auf der du gerade bist.
 
 <a name="tour-einladen"></a>
 ### Gäste einladen
@@ -244,9 +246,20 @@ Bei zweiseitigen Formaten wählst du die Rückseite: eine Anleitung mit großem 
 
 <a name="vorschau"></a>
 ### Gästeansicht testen
-„Gästeansicht“ oben rechts zeigt die App in einem Fenster, so wie deine Gäste sie sehen. Daneben steht ein QR-Code, mit dem du alles auf dem eigenen Handy ausprobierst. Machst du dabei mit, erscheinst du als Gast. In der Gästeliste kannst du dich wieder entfernen.
+„Gästeansicht“ oben rechts zeigt die App in einem Fenster, so wie deine Gäste sie sehen. Daneben steht ein QR-Code, mit dem du alles auf dem eigenen Handy ausprobierst. Machst du dabei mit, erscheinst du als weiterer Gast. In der Gästeliste kannst du ihn wieder entfernen.
 
 In Home Assistant geht die Vorschau nicht im Fenster. Nimm dort den QR-Code oder „Großes Fenster“.
+
+<a name="selbst"></a>
+### Selbst mitfeiern
+Du verwaltest die Feier und willst auch knipsen? Tippe in der Übersicht auf „Selbst mitmachen“. Du brauchst weder QR-Code noch Codewort.
+
+- **Schon als Gast dabei?** Wähle dich in der Liste aus, dann behältst du deine Bilder und Punkte.
+- **Danach genügt ein Tipp** auf „Gäste-App öffnen“, auf jedem Gerät, auf dem du in der Verwaltung angemeldet bist. Du bist überall derselbe Gast.
+- **Bei der nächsten Feier** kennt die App deinen Namen schon.
+- **Zurück zur Verwaltung** führt in der Gäste-App der Knopf „Verwalten“.
+
+In Home Assistant öffnet sich die Gäste-App in einem eigenen Fenster.
 
 <a name="gaesteliste"></a>
 ### Gästeliste

@@ -490,5 +490,8 @@
  "Versuch es mit einem anderen Wort.": "Prueba con otra palabra.",
  "Sprache": "Idioma",
  "Automatisch, wie das Gerät": "Automático, como el dispositivo",
- "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Para este dispositivo. La administración está en alemán e inglés; las páginas de invitados, la ayuda y las visitas, en todos los idiomas."
+ "Gilt für dieses Gerät. Die Verwaltung gibt es auf Deutsch und Englisch, Gästeseiten, Hilfe und Touren in allen Sprachen.": "Para este dispositivo. La administración está en alemán e inglés; las páginas de invitados, la ayuda y las visitas, en todos los idiomas.",
+ "Weiter als {0}": "Continuar como {0}",
+ "oder mit anderem Namen": "o con otro nombre",
+ "Feierst du selbst mit? Mit diesem Knopf bist du als Gast dabei, ohne Code und ohne zweite Anmeldung.": "¿Tú también estás en la fiesta? Con este botón participas como invitado, sin código ni segundo inicio de sesión."
 }
