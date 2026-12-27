@@ -12,26 +12,29 @@ const live = new Map(), pairing = new Map(); // je Gerät: laufende Sendung, off
 let notify = () => {}; export const setOnScreens = (fn) => { notify = fn; };
 
 const knock = (ip, port, ms = 900) => new Promise((ok) => { const s = net.connect({ host: ip, port }); const end = (r) => { s.destroy(); ok(r); }; s.setTimeout(ms, () => end(false)); s.on('connect', () => end(true)); s.on('error', () => end(false)); });
+/** Manche Geräte, zum Beispiel Fire TV, nutzen denselben Anschluss für etwas anderes */
+async function speaksCast(ip) { const c = new Cast(ip, PORTS.cast); try { await c.connect(); return Boolean((await c.ask('receiver-0', 'receiver', { type: 'GET_STATUS' }, 4000)).status); } catch { return false; } finally { c.close(); } }
 /** Was steht hinter dieser Adresse? */
 async function look(ips) {
   const hits = []; let i = 0;
   await Promise.all(Array.from({ length: Math.min(96, ips.length) }, async () => { while (i < ips.length) { const ip = ips[i++]; for (const [kind, port] of Object.entries(PORTS)) if (await knock(ip, port)) hits.push({ ip, kind }); } }));
-  const out = []; for (const h of hits.filter((x) => x.kind === 'cast')) { const d = await castInfo(h.ip); if (d) out.push({ id: `cast-${h.ip}`, kind: 'cast', ip: h.ip, name: d.name || `Chromecast ${h.ip}`, model: d.model }); }
+  const out = []; for (const h of hits.filter((x) => x.kind === 'cast')) { const d = await speaksCast(h.ip) && await castInfo(h.ip); if (d) out.push({ id: `cast-${h.ip}`, kind: 'cast', ip: h.ip, name: d.name || `Chromecast ${h.ip}`, model: d.model }); }
   if (airplayReady()) for (const d of await airplayInfo(hits.filter((x) => x.kind === 'airplay').map((x) => ({ ip: x.ip, port: PORTS.airplay })))) {
     if (/^(AudioAccessory|AirPort|Mac)/.test(d.model) || !video(d.features)) continue; // Lautsprecher und Rechner sind keine Bildschirme
     out.push({ id: `airplay-${d.id.replace(/[^\w]/g, '').toLowerCase()}`, kind: 'airplay', ip: d.ip, port: d.port, name: d.name, model: d.model });
   }
-  return out;
+  return { out, checked: hits.filter((x) => x.kind === 'cast').map((x) => x.ip) };
 }
 const video = (f) => { const [lo, hi = '0'] = String(f).split(','); return Boolean((Number(lo) & 1) || (Number(hi) & (1 << 17)) || (Number(hi) & 2)); };
-function merge(found) { const l = load(); for (const d of found) { const x = l.find((y) => y.id === d.id); if (x) Object.assign(x, d); else l.push(d); } save(l); return found.length; }
+function merge(found, checked = []) { const l = load().filter((y) => y.kind !== 'cast' || !checked.includes(y.ip) || live.has(y.id) || found.some((d) => d.id === y.id)); for (const d of found) { const x = l.find((y) => y.id === d.id); if (x) Object.assign(x, d); else l.push(d); } save(l); return found.length; }
 /** Durchsucht das Heimnetz des Servers. Zwei benachbarte Bereiche, weil manche Netze doppelt so groß sind. */
 let busy = null;
 export const search = (near) => (busy ??= (async () => {
   const nets = new Set(); for (const ip of near) if (homeIp(ip)) { const p = ip.split('.').map(Number); for (const c of [p[2] & 254, p[2] | 1]) nets.add(`${p[0]}.${p[1]}.${c}`); if (nets.size >= 4) break; }
-  return merge(await look([...nets].flatMap((n) => (n.startsWith('127.') ? [`${n}.1`] : Array.from({ length: 254 }, (_, i) => `${n}.${i + 1}`)))));
+  const r = await look([...nets].flatMap((n) => (n.startsWith('127.') ? [`${n}.1`] : Array.from({ length: 254 }, (_, i) => `${n}.${i + 1}`))));
+  return merge(r.out, r.checked);
 })().finally(() => { busy = null; }));
-export const add = async (ip) => merge(await look([ip]));
+export const add = async (ip) => { const r = await look([ip]); return merge(r.out, r.checked); };
 export function remove(id) { stop(id); save(load().filter((x) => x.id !== id)); }
 export const screens = (ev) => load().map((x) => { const s = live.get(x.id); return { id: x.id, kind: x.kind, name: x.name, model: x.model, ip: x.ip, paired: x.kind === 'cast' || Boolean(x.key), state: s ? (s.ev === ev ? s.state : 'andere') : null, error: fails.get(x.id) || null }; });
 const fails = new Map();

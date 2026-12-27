@@ -1,3 +1,7 @@
+# 3.1.1
+
+- Behoben: Fire TV erschien bei der Suche zusätzlich als Chromecast
+
 # 3.1.0
 
 - Neu: Slideshow vom Server direkt an Chromecast und Google TV senden, ohne Skripte von Google
