@@ -1,3 +1,7 @@
+# 3.1.8
+
+- Behoben: Manche Apple TVs hielten die Slideshow direkt nach dem Start an
+
 # 3.1.7
 
 - Behoben: Aktuelle Apple TVs (ab tvOS 26.6) koppelten sich, zeigten aber kein Bild

@@ -179,7 +179,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/__init__.py b/pyatv/pr
      """Basic timing server responding to timing requests."""
 diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/protocols/raop/protocols/airplayv2.py
 --- a/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 19:56:08.294680211 +0100
-+++ b/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 20:38:31.803546086 +0100
++++ b/pyatv/protocols/raop/protocols/airplayv2.py	2026-12-27 20:45:01.030462095 +0100
 @@ -2,18 +2,19 @@
  
  import asyncio
@@ -224,7 +224,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
      """Stream protocol used for AirPlay v1 support."""
  
      def __init__(self, context: StreamContext, rtsp: RtspSession) -> None:
-@@ -45,13 +57,27 @@
+@@ -45,13 +57,32 @@
          self._verifier: Optional[PairVerifyProcedure] = None
          self._cipher: Optional[Chacha20Cipher] = None
          self._feedback_task: Optional[asyncio.Task] = None
@@ -236,6 +236,11 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +        # answering GET /playback-info, so end of media is signalled here.
 +        self._media_ended: asyncio.Event = asyncio.Event()
 +        self._media_error: Any = None
++        # Feedback and commands share the connection and must not overlap
++        self._busy = asyncio.Lock()
++        self._resumes = 0
++        self._started = 0.0
++        self._resume_task: Optional[asyncio.Task] = None
  
          self.uuid = str(uuid4())
 +        sender = bytearray(uuid4().bytes[:6])
@@ -255,7 +260,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
  
          setup_resp = await self.rtsp.setup(
              body={
-@@ -63,7 +89,7 @@
+@@ -63,7 +94,7 @@
                  "groupContainsGroupLeader": False,
                  "macAddress": "AA:BB:CC:DD:EE:FF",
                  "model": "iPhone14,3",
@@ -264,7 +269,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
                  "osBuildVersion": "20F66",
                  "osName": "iPhone OS",
                  "osVersion": "16.5",
-@@ -157,6 +183,7 @@
+@@ -157,6 +188,7 @@
  
      def teardown(self) -> None:
          """Teardown resources allocated by setup efter streaming finished."""
@@ -272,7 +277,17 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
          if self._feedback_task:
              self._feedback_task.cancel()
              self._feedback_task = None
-@@ -207,12 +234,241 @@
+@@ -174,7 +206,8 @@
+         # TODO: Better end condition here to not risk infinite runs?
+         while True:
+             try:
+-                await self.rtsp.feedback()
++                async with self._busy:
++                    await self.rtsp.feedback()
+             except Exception as ex:
+                 # Treat feedback as "best effort" and don't raise any errors
+                 _LOGGER.debug("Feedback failed: %s", ex)
+@@ -207,12 +240,254 @@
  
          return self.context.rtpseq, packet
  
@@ -404,11 +419,23 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +            # only reported when nothing is playing any more.
 +            if state == "stopped":
 +                self._media_ended.set()
++            # Some receivers pause right after the start without anyone asking
++            # for it. A pause later on comes from the viewer and is respected.
++            elif state == "paused" and self._started and self._resumes < 5:
++                if asyncio.get_running_loop().time() - self._started < 45:
++                    self._resumes += 1
++                    self._resume_task = asyncio.ensure_future(self._resume())
 +        elif kind == "error":
 +            self._media_error = (event.get("error") or {}).get("code", "unknown")
 +            self._media_ended.set()
 +        elif kind == "notification":
 +            _LOGGER.info("Playback notification: %s", event.get("name"))
++
++    async def _resume(self) -> None:
++        await asyncio.sleep(1.0)
++        async with self._busy:
++            resp = await self.send_command({"type": "setRate", "rate": 1.0})
++        _LOGGER.info("Resumed after unexpected pause: %s", resp.code)
 +
 +    async def wait_for_media_end(self) -> bool:
 +        """Wait until the receiver reports that playback finished."""
@@ -457,6 +484,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
 +        # connection part way through the play queue.
 +        if use_command:
 +            resp = await self._play_url_command(url, position)
++            self._started = asyncio.get_running_loop().time()
 +            await self.start_feedback()
 +            return resp
 +
@@ -517,7 +545,7 @@ diff -ruN -x __pycache__ a/pyatv/protocols/raop/protocols/airplayv2.py b/pyatv/p
          # Most fields are not needed here, but keeping them for reference
          body = {
              "Content-Location": url,
-@@ -248,26 +504,14 @@
+@@ -248,26 +523,14 @@
              allow_error=True,
          )
  
