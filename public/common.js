@@ -3,7 +3,7 @@ import { lang, locale, manyForm, T, ts } from './i18n.js';
 // In Home Assistant liegt die Verwaltung unter einem eigenen Pfad. Seiten für Gäste öffnen sich dort unter der eigentlichen Adresse der App.
 const meta = (n) => document.querySelector(`meta[name=${n}]`)?.content || '', PATH = meta('pfad'), DIRECT = meta('direkt');
 export const inHa = Boolean(PATH);
-export const at = (u) => (!PATH || typeof u !== 'string' || !/^\/(?!\/)/.test(u) ? u : /^\/(e|g|tv|box|impressum|datenschutz)(\/|$)/.test(u) ? DIRECT + u : PATH + u);
+export const at = (u) => (!PATH || typeof u !== 'string' || !/^\/(?!\/)/.test(u) ? u : /^\/(e|g|tv|box|strom|impressum|datenschutz)(\/|$)/.test(u) ? DIRECT + u : PATH + u);
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -45,6 +45,9 @@ const ICONS = {
   camera: 'M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm8 9a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400Z',
   video: 'M3.500 7h11v10h-11ZM14.500 11l6-3.500v9l-6-3.500',
   images: 'M7 4h13v13H7ZM4 8v12h12M7 14l4-4 5 5 2-2 2 2',
+  bell: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15ZM10 21h4', wifi: 'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4.200 4.200 0 0 1 6 0M12 19.500h.1', undo: 'M4 9h10a5.500 5.500 0 0 1 0 11H9M8 5 4 9l4 4', redo: 'M20 9H10a5.500 5.500 0 0 0 0 11h5M16 5l4 4-4 4', text: 'M5 7V5h14v2M12 5v14M9.500 19h5', shapes: 'M4 13h7v7H4ZM16.500 20a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM12 3.500 16 10H8Z',
+  gift: 'M4 9h16v4H4ZM5.500 13v7h13v-7M12 9v11M12 9c-5 0-5-5-2.500-5C11.500 4 12 9 12 9Zm0 0c5 0 5-5 2.500-5C12.500 4 12 9 12 9Z', qr: 'M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2M20 14v3h-2M14 20h2v-2M20 20h.1', crop: 'M7 2.500V17h14.500M2.500 7H17v14.500', layers: 'm12 4 8.500 4.500L12 13 3.500 8.500ZM4 12.500l8 4.300 8-4.300M4 16.500l8 4.300 8-4.300', unlock: 'M5.500 11h13v9h-13ZM8.500 11V7.500a3.500 3.500 0 0 1 6.800-1.200',
+  al: 'M4 4v16M7.500 7H19v3.500H7.500ZM7.500 13.500h7V17h-7Z', ac: 'M12 3v18M5 7h14v3.500H5ZM8 13.500h8V17H8Z', ar: 'M20 4v16M5 7h11.500v3.500H5ZM9.500 13.500h7V17h-7Z', at: 'M4 4h16M7 7.500V19h3.500V7.500ZM13.500 7.500v7H17v-7Z', am: 'M3 12h18M7 5v14h3.500V5ZM13.500 8v8H17V8Z', ab: 'M4 20h16M7 5v11.500h3.500V5ZM13.500 9.500v7H17v-7Z', up: 'M12 19V5M6 11l6-6 6 6', down: 'M12 5v14M6 13l6 6 6-6',
   close: 'm6 6 12 12M18 6 6 18', back: 'M15 5l-7 7 7 7', next: 'm9 5 7 7-7 7',
   trash: 'M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5M14 11v5',
   download: 'M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 19.500h14', edit: 'M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3',
@@ -143,8 +146,8 @@ export function live(url, handlers, again) {
   let first = true, es, retry;
   const open = () => {
     es = new EventSource(at(url));
-    es.onopen = () => { if (!first) again(); first = false; };
-    es.onerror = () => { if (es.readyState === 2) { clearTimeout(retry); retry = setTimeout(open, 5000); } };
+    es.onopen = () => { dispatchEvent(new CustomEvent('verbindung', { detail: true })); if (!first) again(); first = false; };
+    es.onerror = () => { dispatchEvent(new CustomEvent('verbindung', { detail: false })); if (es.readyState === 2) { clearTimeout(retry); retry = setTimeout(open, 5000); } };
     for (const [k, fn] of Object.entries(handlers)) es.addEventListener(k, (e) => fn(JSON.parse(e.data)));
   };
   open();

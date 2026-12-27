@@ -24,6 +24,8 @@ export function subscribe(eventId, req, res, who) {
     }
   });
 }
+/** Verbundene Gäste einer Veranstaltung mit Weg und Gerät */
+export const online = (eventId) => new Map([...rooms.get(eventId) || []].filter((c) => c.role === 'guest' || c.role === 'show').map((c) => [c.guest, c]));
 export function send(eventId, type, data, filter) {
   const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const c of rooms.get(eventId) || []) if (!filter || filter(c)) c.res.write(msg);
@@ -44,6 +46,7 @@ export function nowPlaying(eventId) {
 }
 export const tvCount = (id) => [...(rooms.get(id) || [])].filter((c) => c.role === 'tv').length;
 export const boxCount = (id) => [...(rooms.get(id) || [])].filter((c) => c.role === 'box').length;
+export const countAll = () => { const n = {}; for (const r of rooms.values()) for (const c of r) { const k = { guest: 'gast', admin: 'verwaltung', tv: 'bildschirm', show: 'mitlaufend', box: 'fotobox' }[c.role] || c.role; n[k] = (n[k] || 0) + 1; } return n; };
 export function kick(eventId, filter) {
   for (const c of rooms.get(eventId) || []) if (!filter || filter(c)) c.res.end();
 }

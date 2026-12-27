@@ -11,7 +11,7 @@ De volledige handleiding is er in het [Duits](handbuch.md) en [Engels](manual.md
   - [Je eerste feest plannen](#tour-planen)
   - [Gasten uitnodigen](#tour-einladen)
   - [Beelden beheren](#tour-bilder)
-  - [Diavoorstelling op de tv](#tour-fernseher)
+  - [Diavoorstelling op het grote scherm](#tour-fernseher)
   - [Challenges op een vast tijdstip](#tour-challenges)
   - [Tablet als fotobooth](#tour-fotobox)
   - [Reis met dagboek](#tour-reise)
@@ -30,7 +30,7 @@ De volledige handleiding is er in het [Duits](handbuch.md) en [Engels](manual.md
 
 <a name="ueberblick"></a>
 ### Wat Knipsrunde doet
-Gasten scannen een QR-code, vullen hun naam in en maken foto’s. Alle beelden komen in één gezamenlijk album op je eigen server en, als je wilt, live op de tv. Niemand heeft een app of account nodig.
+Gasten scannen een QR-code, vullen hun naam in en maken foto’s. Alle beelden komen in één gezamenlijk album op je eigen server en, als je wilt, live op het scherm. Niemand heeft een app of account nodig.
 
 Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Nederlands.
 
@@ -82,16 +82,16 @@ Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Neder
 4. Beperk zo nodig de opslag of laat het feest op een bepaalde dag automatisch verwijderen.
 
 <a name="tour-fernseher"></a>
-### Diavoorstelling op de tv
-1. Open het adres op de tv en vul de code die daar verschijnt hier in. Of start de diavoorstelling op een laptop of tablet en spiegel het scherm.
-2. Bedien de tv met je telefoon: pauzeren, verder bladeren of de ranglijst tonen.
-3. Hier stel je in hoe lang een beeld blijft en wat er wordt getoond. De tv neemt het meteen over.
+### Diavoorstelling op het grote scherm
+1. Open het adres op een tv, beamer of monitor met browser en vul de code die daar verschijnt hier in. Of start de diavoorstelling op een laptop en sluit die aan.
+2. Bedien het scherm met je telefoon: pauzeren, verder bladeren of de ranglijst tonen.
+3. Hier stel je in hoe lang een beeld blijft en wat er wordt getoond. Het scherm neemt het meteen over.
 
 <a name="tour-challenges"></a>
 ### Challenges op een vast tijdstip
 1. Challenges zijn kleine foto-opdrachten met punten. Maak eigen opdrachten of neem een sjabloon.
 2. Hier krijg je ideeën met een tijdstip, passend bij de gelegenheid. Bijvoorbeeld om 22 uur foto’s van het buffet, met aftellen en extra punten.
-3. Begint een challenge, dan toont de tv die groot tot het einde en daarna het resultaat. Hier stel je in hoe lang.
+3. Begint een challenge, dan toont het scherm die groot tot het einde en daarna het resultaat. Hier stel je in hoe lang.
 
 <a name="tour-fotobox"></a>
 ### Tablet als fotobooth
@@ -155,7 +155,7 @@ Onderdelen van anderen houden hun eigen licentie. De volledige lijst staat op he
 
 <a name="gast-bilder"></a>
 ### Jouw beelden
-Fotografeer alleen wie dat goed vindt, en vraag het bij kinderen aan de ouders. Alle gasten zien je beelden zodra ze zijn goedgekeurd, ook op de tv. Je eigen beelden kun je altijd verwijderen in de grote weergave.
+Fotografeer alleen wie dat goed vindt, en vraag het bij kinderen aan de ouders. Alle gasten zien je beelden zodra ze zijn goedgekeurd, ook op het scherm. Je eigen beelden kun je altijd verwijderen in de grote weergave.
 
 Sta je op een beeld en wil je dat niet? Zeg het meteen of vraag de gastheer het te verwijderen.
 

@@ -1,0 +1,99 @@
+#cloud-config
+# Knipsrunde auf dem Raspberry Pi 5, Rolle: server
+# Diese Datei ersetzt „user-data“ auf dem Laufwerk „bootfs“ einer frischen Karte mit Raspberry Pi OS Lite (64-bit).
+hostname: knipsrunde
+manage_etc_hosts: true
+timezone: Europe/Berlin
+locale: de_DE.UTF-8
+keyboard:
+  layout: de
+users:
+  - name: runde
+    gecos: Knipsrunde
+    shell: /bin/bash
+    groups: [video, audio, render, input, tty]
+    lock_passwd: true
+ssh_pwauth: false
+package_update: true
+package_upgrade: true
+write_files:
+  - path: /usr/local/bin/knipsrunde-pakete
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      export DEBIAN_FRONTEND=noninteractive
+      for i in $(seq 1 60); do curl -fs -o /dev/null --max-time 5 http://deb.debian.org/ && break; echo "Knipsrunde: warte auf Internet" > /dev/tty1; sleep 5; done
+      apt-get update
+      for p in curl ca-certificates unattended-upgrades docker.io docker-cli docker-compose docker-buildx; do
+        echo "Knipsrunde: installiere $p" > /dev/tty1
+        apt-get install -y "$p" || { sleep 10; apt-get install -y "$p"; } || echo "Paket $p fehlt" >> /var/log/knipsrunde.log
+      done
+      docker compose version >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh
+  - path: /usr/local/bin/knipsrunde-server
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Knipsrunde als Server: holt Docker und startet die App. Kann beliebig oft laufen.
+      set -u
+      ORT=/opt/knipsrunde PAKET=/boot/firmware/knipsrunde.tar.gz
+      sagen() { echo "[Knipsrunde] $*"; echo "$*" > /run/knipsrunde-stand; }
+      mkdir -p "$ORT/data"
+      if [ -f "$PAKET" ]; then
+        sagen "App-Paket wird ausgepackt"
+        rm -rf "$ORT/bau"; mkdir -p "$ORT/bau" && tar xzf "$PAKET" -C "$ORT/bau" || { sagen "Das App-Paket auf der Karte ist beschädigt"; exit 1; }
+        sagen "App wird gebaut, das dauert etwa zehn Minuten"
+        until docker build -t knipsrunde:lokal "$ORT/bau"; do sagen "Bauen klappt noch nicht, neuer Versuch in einer Minute. Hat der Raspberry Pi Internet?"; sleep 60; done
+        BILD=knipsrunde:lokal
+      else
+        BILD=ghcr.io/fol83/knipsrunde:latest
+        until docker pull "$BILD"; do sagen "$BILD lässt sich nicht laden, neuer Versuch in fünf Minuten"; sleep 300; done
+      fi
+      cat > "$ORT/docker-compose.yml" <<ENDE
+      services:
+        knipsrunde:
+          image: $BILD
+          container_name: knipsrunde
+          restart: unless-stopped
+          init: true
+          ports:
+            - "8430:8080"
+          environment:
+            TZ: Europe/Berlin
+            PUID: 1000
+            PGID: 1000
+            HEIM_ADRESSE: "http://knipsrunde.local:8430"
+            MIN_FREE_GB: 3
+          volumes:
+            - $ORT/data:/data
+          security_opt:
+            - no-new-privileges:true
+      ENDE
+      sagen "App wird gestartet"
+      cd "$ORT" && docker compose up -d && sagen "Fertig: http://knipsrunde.local:8430"
+      [ -f "$PAKET" ] && mv "$PAKET" "$PAKET.eingerichtet"
+      exit 0
+  - path: /etc/systemd/system/knipsrunde-server.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Knipsrunde einrichten und starten
+      After=network-online.target docker.service
+      Wants=network-online.target
+      Requires=docker.service
+      ConditionPathExists=!/opt/knipsrunde/.fertig
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/knipsrunde-server
+      ExecStartPost=/usr/bin/touch /opt/knipsrunde/.fertig
+      TimeoutStartSec=infinity
+
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - "/usr/local/bin/knipsrunde-pakete"
+  - "systemctl enable docker.service knipsrunde-server.service"
+power_state:
+  mode: reboot
+  message: Knipsrunde ist eingerichtet
+  timeout: 30

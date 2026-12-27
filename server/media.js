@@ -8,6 +8,7 @@ import { internDir, originalOf } from './archive.js';
 import { all, get, run } from './db.js';
 import { assign, twin } from './aehnlich.js';
 import { blurriness, signature } from './bildwerte.js';
+import { note, timed } from './protokoll.js';
 import { BLURRY, check, levelOf, setFlag } from './filter.js';
 
 sharp.cache(false);
@@ -75,13 +76,14 @@ async function withPhoto(src, ext, tmpBase, use) {
 /** Bild zum Drucken: JPEG in voller Größe, richtig gedreht, sRGB, mit Aufnahmedatum, ohne Standort und Gerätedaten */
 export const printPhoto = (src, ext, tmp, at) => withPhoto(src, ext, tmp, (p) => p.resize(6000, 6000, { fit: 'inside', withoutEnlargement: true }).withIccProfile('srgb').withExif({ IFD2: { DateTimeOriginal: at.replace('_', ' ').replaceAll('-', ':') } }).jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer());
 /** Bild für die Einladung: verkleinert und als JPEG */
+export const framePhoto = async (buf, w, h, out) => { const s = sharp(buf, { limitInputPixels: 1e7 }), m = await s.metadata(); if (m.format !== 'png') throw new Error('kein PNG'); await s.resize(w, h, { fit: 'fill' }).png({ compressionLevel: 8 }).toFile(`${out}.neu`); await fsp.rename(`${out}.neu`, out); };
 export const invitePhoto = (src, ext, out) => withPhoto(src, ext, out, (p) => p.resize(2000, 2000, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(out));
 
 function processPhoto(m) {
   return withPhoto(fileOf(m, 'orig'), m.ext, path.join(internDir(m.event_id), m.id), async (pipe) => {
     const { data, info } = await pipe.resize(2560, 2560, { fit: 'inside', withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true });
     const raw = { raw: { width: info.width, height: info.height, channels: info.channels } };
-    await sharp(data, raw).jpeg({ quality: 86, mozjpeg: true }).toFile(fileOf(m, 'web'));
+    await sharp(data, raw).jpeg({ quality: 84 }).toFile(fileOf(m, 'web'));
     await sharp(data, raw).resize(480, 480, { fit: 'outside', withoutEnlargement: true }).jpeg({ quality: 78 }).toFile(fileOf(m, 'thumb'));
     const img = sharp(data, raw);
     return { w: info.width, h: info.height, dur: 0, pix: createHash('sha256').update(`${info.width}x${info.height}`).update(data).digest('hex'), sig: await signature(img), blur: await blurriness(img) };
@@ -137,6 +139,7 @@ export const setOnIdle = (fn) => { onIdle = fn; };
 export const setOnDone = (fn) => { onDone = fn; };
 
 /** Solange verarbeitet wird, dürfen Dateien nicht umbenannt werden. */
+export const waitingFor = () => ({ fotos: queues.photo.length + (busy.photo ? 1 : 0), videos: queues.video.length + (busy.video ? 1 : 0) });
 export const working = () => busy.photo || busy.video;
 export function enqueue(m) { queues[m.type].push(m.id); pump(m.type); }
 async function pump(type) {
@@ -147,14 +150,15 @@ async function pump(type) {
     const m = get('SELECT * FROM media WHERE id = ?', id);
     if (!m) continue;
     try {
-      const r = await (type === 'photo' ? processPhoto(m) : processVideo(m));
+      const t0 = performance.now(), r = await timed(type === 'photo' ? 'Foto vorbereiten' : 'Video umwandeln', () => (type === 'photo' ? processPhoto(m) : processVideo(m))), t1 = performance.now();
       // Erst prüfen, dann zeigen: Ein auffälliges Bild war so nie für andere sichtbar
       if (r.pix) {
         const same = twin(m.event_id, 'pix', r.pix, id);
         if (same) { await onTwin(m, same); continue; }
         run('UPDATE media SET pix = ?, sig = ?, blur = ? WHERE id = ?', r.pix, r.sig, r.blur, id);
       }
-      let flag = await check(m, levelOf(m.event_id), r.dur);
+      let flag = await timed('Bilderfilter', () => check(m, levelOf(m.event_id), r.dur));
+      note('bild', { typ: type, format: m.ext, mb: Math.round(m.size / 1e5) / 10, w: r.w, h: r.h, sek: Math.round(r.dur) || undefined, ms: Math.round(t1 - t0), filterMs: Math.round(performance.now() - t1), wartet: queues[type].length || undefined });
       const ev = get('SELECT blurry, box FROM events WHERE id = ?', m.event_id), booth = ev?.box && JSON.parse(ev.box).guest === m.guest_id;
       if (flag < 2 && ev?.blurry && !booth && r.blur >= BLURRY) flag = 5;
       if (flag) setFlag(id, flag);

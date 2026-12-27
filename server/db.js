@@ -99,6 +99,9 @@ CREATE TABLE IF NOT EXISTS event_admins (event_id INTEGER NOT NULL REFERENCES ev
 CREATE TABLE IF NOT EXISTS invites (hash TEXT PRIMARY KEY, event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, admin_id INTEGER REFERENCES admins(id) ON DELETE CASCADE, name TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL);
 `);
 
+// Ab Version 3.0: eigene Entwürfe für Karten, Fotobuch und Fotobox-Rahmen
+db.exec('CREATE TABLE IF NOT EXISTS designs (event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, kind TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (event_id, kind))');
+
 // Ab Version 1.9: Filter für anstößige Bilder
 if (!db.prepare("SELECT 1 x FROM pragma_table_info('events') WHERE name = 'filter'").get()) {
   if (db.prepare('SELECT 1 x FROM events').get()) { try { db.exec(`VACUUM INTO '${path.join(DATA, 'knipsrunde-vor-1.9.db').replaceAll("'", "''")}'`); } catch (e) { console.error('Sicherung:', e.message); } }
@@ -109,7 +112,7 @@ if (!db.prepare("SELECT 1 x FROM pragma_table_info('events') WHERE name = 'filte
 // Ab Version 2.0: Altersfreigabe, doppelte, ähnliche und unscharfe Bilder
 for (const [t, c, d] of [['events', 'age', 'INTEGER NOT NULL DEFAULT 0'], ['events', 'blurry', 'INTEGER NOT NULL DEFAULT 1'], ['events', 'stack', 'INTEGER NOT NULL DEFAULT 1'],
   ['events', 'trip', 'INTEGER NOT NULL DEFAULT 0'], ['events', 'quota_gb', 'REAL NOT NULL DEFAULT 0'], ['events', 'guest_max', 'INTEGER NOT NULL DEFAULT 0'], ['events', 'purge_at', 'INTEGER'], ['uploads', 'day', 'TEXT'], ['media', 'lat', 'REAL'], ['media', 'lon', 'REAL'], ['media', 'town', 'TEXT'], ['media', 'cc', 'TEXT'], ['media', 'day', 'TEXT'],
-  ['guests', 'age', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'adult', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'hash', 'TEXT'], ['media', 'pix', 'TEXT'], ['media', 'sig', 'BLOB'], ['media', 'blur', 'REAL'], ['media', 'grp', 'TEXT']]) {
+  ['guests', 'age', 'INTEGER NOT NULL DEFAULT 0'], ['guests', 'ageset', 'INTEGER'], ['media', 'adult', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'hash', 'TEXT'], ['media', 'pix', 'TEXT'], ['media', 'sig', 'BLOB'], ['media', 'blur', 'REAL'], ['media', 'grp', 'TEXT']]) {
   if (!db.prepare(`SELECT 1 x FROM pragma_table_info('${t}') WHERE name = ?`).get(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`);
 }
 db.exec(`
@@ -119,6 +122,7 @@ CREATE TABLE IF NOT EXISTS notes (event_id INTEGER NOT NULL REFERENCES events(id
 CREATE TABLE IF NOT EXISTS dayplaces (event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, day TEXT NOT NULL, name TEXT NOT NULL, cc TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, PRIMARY KEY (event_id, day));
 `);
 db.exec('CREATE INDEX IF NOT EXISTS media_hash ON media (event_id, hash); CREATE INDEX IF NOT EXISTS media_pix ON media (event_id, pix)');
+db.exec('CREATE INDEX IF NOT EXISTS media_guest ON media (guest_id, status); CREATE INDEX IF NOT EXISTS media_challenge ON media (challenge_id, guest_id); CREATE INDEX IF NOT EXISTS hearts_guest ON hearts (guest_id); CREATE INDEX IF NOT EXISTS guest_keys_guest ON guest_keys (guest_id)');
 
 const cache = new Map();
 const prep = (sql) => cache.get(sql) || cache.set(sql, db.prepare(sql)).get(sql);

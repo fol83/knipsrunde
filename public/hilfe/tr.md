@@ -1,7 +1,7 @@
 # Başlangıç
 
 ## [ueberblick] Knipsrunde ne yapar?
-Misafirler bir QR kodu okutur, adını yazar ve fotoğraf çeker. Tüm görüntüler kendi sunucundaki ortak albümde toplanır, istersen canlı olarak televizyonda görünür. Kimsenin uygulamaya veya hesaba ihtiyacı yoktur.
+Misafirler bir QR kodu okutur, adını yazar ve fotoğraf çeker. Tüm görüntüler kendi sunucundaki ortak albümde toplanır, istersen canlı olarak ekranda görünür. Kimsenin uygulamaya veya hesaba ihtiyacı yoktur.
 
 Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol gösterir.
 
@@ -51,7 +51,7 @@ Başkalarına ait bileşenler kendi lisanslarını korur. Tam liste, Knipsrunde 
 **Sayfa açılmıyor mu?** Kutlamanın Wi-Fi ağını sor ve mobil veriyi kısa süre kapat.
 
 ## [gast-bilder] Görüntülerin
-Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan görüntülerini tüm misafirler görür, televizyonda da. Kendi görüntülerini büyük görünümde istediğin zaman silebilirsin.
+Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan görüntülerini tüm misafirler görür, ekranda da. Kendi görüntülerini büyük görünümde istediğin zaman silebilirsin.
 
 Bir görüntüde varsın ve bunu istemiyor musun? Doğrudan söyle veya ev sahibinden silmesini iste.
 

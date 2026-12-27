@@ -1,6 +1,6 @@
 import { T, locale } from './i18n.js';
 import { setLook } from './looks.js';
-import { FILTERS, FRAMES, composeBox, css, filtered, paintFrame, paper, slots } from './boxlook.js';
+import { FILTERS, FRAMES, composeBox, css, filtered, loadOwn, ownFor, paintFrame, paper, slots } from './boxlook.js';
 import { $, ApiError, api, attempt, btn, fill, h, icon, iconBtn, live, sheet, toast } from './common.js';
 
 const app = $('#app'), m = location.pathname.match(/^\/e\/([^/]+)\/box/), code = m?.[1].toUpperCase(), root = `/api/e/${code}`;
@@ -56,7 +56,7 @@ function stageOf(kind) {
   video.style.filter = css(look.filter);
   if (kind === 'collage' || look.frame === 'ohne') { video.removeAttribute('width'); return [slotSize(kind), video]; }
   const size = paper(wide()), [x, y, w, hh] = slots(kind, look.frame, size)[0], c = h('canvas', { width: size[0] / 2, height: size[1] / 2 }), g = c.getContext('2d'), p = (a, b) => `${a / b * 100}%`;
-  g.scale(0.5, 0.5); paintFrame(g, look.frame, size, S.event);
+  g.scale(0.5, 0.5); const own = look.frame === 'eigen' && ownFor(size); if (own) { g.drawImage(own.img, 0, 0, size[0], size[1]); c.style.cssText = 'position:relative;z-index:2;pointer-events:none'; } else paintFrame(g, look.frame, size, S.event);
   return [size, [c, h('div', { class: 'win', style: `left:${p(x, size[0])};top:${p(y, size[1])};width:${p(w, size[0])};height:${p(hh, size[1])}` }, video)]];
 }
 /** Zwei Knöpfe, die mit jedem Tipp weiterschalten. Hat der Gastgeber etwas fest vorgegeben, fehlt der Knopf. */
@@ -164,7 +164,7 @@ function leave() {
 }
 
 /* ---------- Start ---------- */
-const load = async () => { S = await api('GET', `${root}/box`); if (!look.frame) reset(); setLook(S.event); document.title = T`Fotobox: ${S.event.name}`; };
+const load = async () => { S = await api('GET', `${root}/box`); if (!look.frame) reset(); await loadOwn(S.box.own, (k, v) => `${root}/box/rahmen/${k}?v=${v}`); setLook(S.event); document.title = T`Fotobox: ${S.event.name}`; };
 async function start() {
   if (document.documentElement.requestFullscreen && !navigator.standalone) document.documentElement.requestFullscreen().catch(() => {});
   awake();
@@ -176,7 +176,7 @@ async function boot() {
   store.set('code', code);
   fill(app, h('div', { class: 'welcome' }, h('div', { class: 'stack' }, h('h1', {}, T`Fotobox`), h('p', {}, S.event.name)), h('div', { class: 'stack' }, h('p', {}, T`Stell das Tablet quer auf Augenhöhe und schließ es ans Ladekabel an. Beim Start fragt der Browser einmal nach der Kamera.`), btn(T`Fotobox starten`, attempt(start), { ic: 'camera', cls: 'main wide' }))));
   const again = async () => { try { const was = JSON.stringify([S.event, S.box]); await load(); if (idle && was !== JSON.stringify([S.event, S.box])) home(); else note(); } catch (e) { if (e.status === 401) location.replace(`/box?code=${encodeURIComponent(code)}`); } };
-  live(`${root}/box/live`, { box(b) { S.box = b.box; S.print = b.print; if (idle) { reset(); home(); } }, druck(p) { S.print = p; note(); }, event: again, raus: again }, again);
+  live(`${root}/box/live`, { async box(b) { S.box = b.box; await loadOwn(b.box.own, (k, v) => `${root}/box/rahmen/${k}?v=${v}`); S.print = b.print; if (idle) { reset(); home(); } }, druck(p) { S.print = p; note(); }, event: again, raus: again }, again);
   setInterval(again, 60000); // falls die Live-Verbindung unbemerkt weg ist
   let r; addEventListener('resize', () => { clearTimeout(r); r = setTimeout(() => { if (idle) home(); }, 250); });
 }

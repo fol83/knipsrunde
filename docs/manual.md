@@ -12,7 +12,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [Plan your first party](#tour-planen)
   - [Invite guests](#tour-einladen)
   - [Manage pictures](#tour-bilder)
-  - [Slideshow on the TV](#tour-fernseher)
+  - [Slideshow on the big screen](#tour-fernseher)
   - [Timed challenges](#tour-challenges)
   - [Tablet as a photo booth](#tour-fotobox)
   - [Trip with diary](#tour-reise)
@@ -22,19 +22,23 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [Plan an event](#planen)
   - [Invite guests](#einladen)
   - [Invitation card](#einladungskarte)
+  - [Design your own cards, books and frames](#editor)
   - [Test the guest view](#vorschau)
   - [Join the party yourself](#selbst)
   - [Guest list](#gaesteliste)
+  - [Notifications](#push)
   - [Event settings](#einstellungen)
 - **Pictures and program**
   - [View and approve pictures](#bilder-freigeben)
   - [Filter for offensive pictures](#bilderfilter)
   - [Duplicate and blurry pictures](#doppelte)
   - [Age rating](#altersfreigabe)
-  - [Slideshow on the TV](#slideshow)
+  - [Slideshow on the screen](#slideshow)
   - [Challenges](#challenges)
   - [Photo booth](#fotobox)
   - [Photo printer](#drucker)
+  - [Which devices are suitable?](#hardware)
+  - [Set up a Raspberry Pi 5](#raspi)
   - [Memory film and download](#film)
   - [Order a printed photo book](#fotobuch)
   - [Trip with diary](#reise)
@@ -66,7 +70,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
 
 <a name="ueberblick"></a>
 ### What Knipsrunde does
-Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared album on your own server, live on the TV if you like. Nobody needs an app from a store or an account.
+Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared album on your own server, live on the screen if you like. Nobody needs an app from a store or an account.
 
 The admin area of an event has five sections:
 
@@ -87,15 +91,18 @@ The question mark at the top right helps you on every page: it shows you around 
 | Feature | What it does |
 |---|---|
 | QR code and link | guests join without an app or account, with a code word if you like |
-| Invitation cards | 27 layouts to send or print, from small QR cards to A3 |
+| Invitation cards | 27 layouts plus an editor for your own designs, from QR cards to A3 |
 | Shared gallery | photos and videos by time taken, with hearts, names and captions |
-| Slideshow | new pictures on the TV right away, also on the guests’ phones |
+| Slideshow | new pictures right away on a TV, projector or monitor, twelve transitions, also directly via AirPlay |
 | Challenges | photo tasks with points, optionally at a set time with a countdown |
-| Photo booth | tablet with countdown, eight frames, seven filters and printing |
+| Photo booth | tablet with countdown, eight frames or your own, seven filters and printing |
 | Memory film | a finished film from all pictures |
-| Photo book | draft in eight formats as PDF, plus all pictures in full size |
+| Photo book | automatic draft or your own design, as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
 | Protection | nudity filter, approval, age rating, deletion dates |
+| Notifications | push messages about challenges and the party, every guest decides |
+| Access from outside | only open while an event needs it |
+| Raspberry Pi 5 | ready-made files for display, server or both |
 | Several admins | each one sees only their own event and joins as a guest with one tap |
 | Sign-in | username and password, or passkey |
 | Languages | guests in eight languages, admin area in German and English |
@@ -121,7 +128,7 @@ You will find the assistant later under “Server”. The guided tours show you 
 **The day before**
 
 - Test with your own phone: open “Guest view” and scan the code
-- Connect the TV and check the slideshow
+- Connect the screen and check the slideshow
 - Print cards for the tables
 - With a photo booth: sign in the tablet, print a test picture
 
@@ -165,16 +172,16 @@ You will find the assistant later under “Server”. The guided tours show you 
 4. Limit the storage if needed, or have the party deleted automatically on a certain day.
 
 <a name="tour-fernseher"></a>
-### Slideshow on the TV
-1. Open the address on the TV and enter the code shown there here. Or start the slideshow on a laptop or tablet and mirror the screen.
-2. Control the TV from your phone: pause, skip pictures or show the ranking.
-3. Set how long a picture stays and what is displayed. The TV picks it up right away.
+### Slideshow on the big screen
+1. Open the address on a TV, projector or monitor with a web browser and enter the code shown there here. Or start the slideshow on a laptop and connect it.
+2. Control the screen from your phone: pause, skip pictures or show the ranking.
+3. Set how long a picture stays and what is displayed. The screen picks it up right away.
 
 <a name="tour-challenges"></a>
 ### Timed challenges
 1. Challenges are small photo tasks with points. Create your own or use a ready-made template.
 2. Here you get timed ideas to match the occasion. For example pictures of the buffet at 10 pm, with a countdown and bonus points.
-3. When a challenge begins, the TV shows it large until the end, followed by the result. Set here for how long.
+3. When a challenge begins, the screen shows it large until the end, followed by the result. Set here for how long.
 
 <a name="tour-fotobox"></a>
 ### Tablet as a photo booth
@@ -244,6 +251,29 @@ For two-sided formats you choose the back: instructions with a large QR code, or
 
 > In the print window, set margins to “None” and scale to 100 %. You can also save as PDF there, for example for a copy shop.
 
+<a name="editor"></a>
+### Design your own cards, books and frames
+The editor is the same everywhere. You open it in three places:
+
+- **Invitation card:** “Design your own” or “Edit in the editor”. Start from any template or from a blank sheet. You design front, back, QR card and notice separately, and all print formats use them.
+- **Photo book:** “Design it yourself in the editor” takes over the draft with all its pages.
+- **Photo booth:** “Design your own frame”, once in landscape and once in portrait. The light area is the camera picture.
+
+**How it works:**
+
+1. Tap an element. Dragging moves it, the corners change its size, the round handle turns it. Two fingers do both at once.
+2. Add new things from the toolbar: text, photo, shape, motif and QR code.
+3. Colours, fonts, shadow and layers are in the settings of the element. With nothing selected, “Page” sets the background.
+4. Pink lines help you align things. “Undo” takes back up to 60 steps. Everything is saved automatically.
+
+**Texts from the event** such as heading, date or code word change along until you overwrite them.
+
+**Crop a photo:** Double-tap the photo, then move it inside its frame.
+
+**Keyboard:** Arrows move, with Shift further. Del deletes, Ctrl Z undoes, Ctrl D duplicates.
+
+> Print a QR code at least 2 cm wide and try it with your phone first.
+
 <a name="vorschau"></a>
 ### Test the guest view
 “Guest view” at the top right shows the app in a window, just as your guests see it. Next to it is a QR code for trying everything on your own phone. If you join, you appear as a guest. You can remove yourself in the guest list.
@@ -265,7 +295,26 @@ In Home Assistant, the guest app opens in its own window.
 ### Guest list
 It shows how many pictures and points everyone has. Most pictures wins the crown. If you remove a guest, all their pictures are permanently deleted too.
 
+The pencil next to a name opens a guest’s settings:
+
+- **Name:** correct a typo.
+- **Age:** Set children and teenagers correctly if they claimed to be older. Your entry takes priority and the guest cannot change it. Pictures rated 18+ then stay hidden. If the event requires a higher age, the guest can no longer get in.
+- **Make admin:** Only the main administrator can do this.
+
 **A guest can’t get back in:** If someone cleared their browser data, they enter their old name and tap “Yes, that’s me”. You receive the request and confirm it. If in doubt, ask before you tap “Yes”.
+
+**Connections:** Below the list you see who is connected right now, whether on Wi-Fi or from outside, and how much each guest has uploaded and downloaded. Only totals per guest are stored, no IP addresses.
+
+<a name="push"></a>
+### Notifications
+Guests get a push notification when something is coming up. The app asks when they first join. They can change it or switch it off any time in the menu at the top right, also one by one:
+
+- **Challenges:** when a task starts, and five minutes before. Secret tasks do not reveal their name.
+- **About the party:** the day before, at the start, when you share the film and three days before the gallery closes.
+
+**What it needs:** an https address and internet on the server. On iPhone the page must be on the home screen, Apple does not allow notifications before that. It does not work in the browsers inside WhatsApp and Instagram.
+
+**Privacy:** Delivery goes through Apple, Google, Mozilla or Microsoft, depending on the browser. The content is encrypted and they cannot read it.
 
 <a name="einstellungen"></a>
 ### Event settings
@@ -279,7 +328,7 @@ It shows how many pictures and points everyone has. Most pictures wins the crown
 
 <a name="bilder-freigeben"></a>
 ### View and approve pictures
-In the gallery you can filter by flagged, blurry, waiting, favourites, 18+ and hidden. In the large view you can approve, hide, delete, print or send a picture to the TV.
+In the gallery you can filter by flagged, blurry, waiting, favourites, 18+ and hidden. In the large view you can approve, hide, delete, print or send a picture to the screen.
 
 With “Approve photos first” in the settings, nobody sees a new picture before you agree.
 
@@ -301,16 +350,29 @@ The same picture exists only once, no matter who sends it. Similar shots are sta
 
 <a name="altersfreigabe"></a>
 ### Age rating
-An event can be rated 12, 16 or 18. Guests confirm their age themselves, this is not a real check. Single pictures marked 18+ only appear for guests who confirmed 18, and never on the TV or in the film.
+An event can be rated 12, 16 or 18. Guests confirm their age themselves, this is not a real check. Single pictures marked 18+ only appear for guests who confirmed 18, and never on the screen or in the film.
+
+If someone cheated, correct the age in the guest list.
 
 <a name="slideshow"></a>
-### Slideshow on the TV
-1. On the TV, or the device you mirror, open the Knipsrunde address with `/tv` at the end.
+### Slideshow on the screen
+1. On the screen, or the device you mirror, open the Knipsrunde address with `/tv` at the end.
 2. Enter the code shown there in the admin area under “Slideshow”.
 
-Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
+TV, projector or monitor makes no difference, all it takes is a current browser. The screen remembers its party and continues by itself after a power cut. `/tv?neu` makes it forget.
 
-**Challenges with a set time:** Under “Slideshow” you see the programme: what is running, what comes next and what is over. When a challenge is due, the TV switches over and stays with it until the countdown ends. It shows the task, the time left and the pictures coming in for it.
+| You have | How it works |
+|---|---|
+| TV with a browser | open the address there |
+| AirPlay TV or Apple TV | in Safari, under “Slideshow”, “Without a browser: AirPlay”, tap “Send via AirPlay” |
+| Projector or monitor | connect a laptop or Raspberry Pi via HDMI |
+| Mac or iPad | start the slideshow and mirror the screen |
+
+**AirPlay without mirroring:** Knipsrunde turns the slideshow into a video and the TV fetches it by itself. Your phone stays free. Countdown and photo wall are not included, and pictures change with a soft fade.
+
+**Transitions:** Under “Appearance” there are twelve transitions to choose from, from fading to folding open. “Random” picks a different one each time. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
+
+**Challenges with a set time:** Under “Slideshow” you see the programme: what is running, what comes next and what is over. When a challenge is due, the screen switches over and stays with it until the countdown ends. It shows the task, the time left and the pictures coming in for it.
 
 - **Announce in full screen before:** 15, 30 or 60 seconds before the start, if you like.
 - **Show the result afterwards:** who took part in this challenge, with points and time. With equal points, whoever was faster comes first. The trophy in the list shows a result again.
@@ -319,17 +381,17 @@ Or start the slideshow on a Mac or iPad and mirror it with AirPlay. The remote c
 
 <a name="challenges"></a>
 ### Challenges
-Small photo tasks with points, for example “Selfie with the host”. Use a template or write your own. Drafts are only visible to admins. As a flash challenge, a task runs against the clock and appears large on the TV.
+Small photo tasks with points, for example “Selfie with the host”. Use a template or write your own. Drafts are only visible to admins. As a flash challenge, a task runs against the clock and appears large on the screen.
 
 **At a set time:** When editing, switch on “At a set time”, for example 10 pm “Photos of the buffet” or midnight “Congratulate the birthday person”.
 
-- **Start:** The task begins by itself. Guests see the countdown in the app and it appears large on the TV. The app announces it ten minutes ahead, the TV five minutes ahead.
+- **Start:** The task begins by itself. Guests see the countdown in the app and it appears large on the screen. The app announces it ten minutes ahead, the screen five minutes ahead.
 - **Extra points:** Added for everyone who snaps during the countdown. What counts is when the picture is shared.
 - **Stays open afterwards:** After the countdown it still earns the normal points. Otherwise the task ends.
 - **Secret until then:** Before that, guests only see “Surprise” and the time.
 - **Ideas with a time:** Suggestions to match the occasion, with times you can adjust.
 
-If you move a planned event, the schedule moves with it. The app does not send notifications to locked phones. A TV or a short announcement helps everyone notice.
+If you move a planned event, the schedule moves with it. The app does not send notifications to locked phones. A screen or a short announcement helps everyone notice.
 
 <a name="fotobox"></a>
 ### Photo booth
@@ -351,9 +413,41 @@ Changes reach the tablet right away.
 ### Photo printer
 The server prints by itself, without a driver. The printer needs AirPrint or IPP, must accept JPEG and be reachable on the same network. Enter its IP address under “Server”, check the connection and print a test page. If the paper runs out, the pictures wait.
 
+<a name="hardware"></a>
+### Which devices are suitable?
+**Server:** A NAS with Docker, a mini PC or a Raspberry Pi 5 with 8 GB is enough for a family party. Three things matter more than computing power:
+
+- **An SSD instead of a memory card or an old hard drive.** Many guests upload at the same time.
+- **A network cable instead of Wi-Fi** for the server.
+- **Space:** Allow about 4 MB per photo and 100 to 200 MB per minute of video. 50 GB of free space is a good margin for one evening.
+
+**Wi-Fi:** This is usually the bottleneck at parties, not the server. An access point in the party room helps more than a faster computer. In a venue without Wi-Fi, guests upload over the mobile network, and then the upload speed of your internet connection at home matters.
+
+**Screen:** Full HD is enough. For a projector, brightness and a dark spot matter more than resolution. Turn off power saving and screen savers.
+
+**Photo booth:** a tablet of 10 inches or more with a good front camera, a stand, permanent power and a lamp next to the tablet.
+
+> Do a dress rehearsal a week before with exactly the devices you want to use.
+
+<a name="raspi"></a>
+### Set up a Raspberry Pi 5
+The Raspberry Pi becomes a display, a server or both. Under “Server”, “Raspberry Pi 5” you choose its job, enter your Wi-Fi and download the finished files.
+
+1. Write the card with Raspberry Pi Imager: “Raspberry Pi 5”, then “Raspberry Pi OS (other)”, “Raspberry Pi OS Lite (64-bit)”. Skip the customisation.
+2. Put the card back in. Copy `user-data` and `network-config` to the drive “bootfs” and replace the existing ones. For the server, add `knipsrunde.tar.gz`.
+3. Insert the card, connect HDMI and power, and wait. It installs everything by itself and restarts once.
+
+**Display:** The code for the slideshow then appears in full screen, without mouse or keyboard. It continues by itself after a crash or power cut.
+
+**Server:** Then open `http://knipsrunde.local:8430` in the same network. For real parties use an SSD on the USB port instead of a memory card.
+
+**If nothing appears:** Use the HDMI socket next to the power connector. Check the Wi-Fi name and password. If your network only uses 5 GHz on high channels, try a cable. During the first start the screen shows what is being installed.
+
 <a name="film"></a>
 ### Memory film and download
 The film joins photos and videos in the right order. You choose the time per picture and whether to use favourites only. Guests only see it once you share it.
+
+**Transitions:** Choose a fixed transition or “Random”. “None, hard cut” is ready fastest.
 
 “Download photos” gives you everything as a ZIP or just a selection.
 
@@ -411,6 +505,24 @@ Step-by-step instructions for each way are shown there. “Check now” tests ad
 
 Tailscale’s free plan is for non-commercial use only. Turn on “Disable key expiry” once for the device “knipsrunde” there, otherwise the connection ends after about half a year.
 
+**When is access open?** Only while an event needs it: from its creation until 30 days after the end, or until the gallery closes. With nothing coming up, Knipsrunde closes by itself and opens again with the next event. You can adjust both times. Or choose a fixed date, “Always open” or “Close now”.
+
+- **With Tailscale** the program then does not run at all. Address and QR codes stay valid.
+- **With your own address** your tunnel keeps running, but Knipsrunde turns guests away.
+- Past parties are closed from outside even while another one is running.
+- **Admin area from outside too:** Switching this off is safer, it then only works in your own network.
+- Everything always stays reachable in your home network.
+
+**Automatic switching:** The phone takes whichever way works.
+
+- When a guest leaves your Wi-Fi, the page continues via the internet address.
+- If your internet fails, the home address keeps working without any action.
+- **Connect directly on the party’s Wi-Fi** can be switched on under “Server”. Guests on the same Wi-Fi then tap “Connect” once, later their phone switches by itself. This is faster and needs no internet, but is unencrypted within your Wi-Fi. Leave it off for a guest Wi-Fi that is separated from the server.
+- Anyone outside gets a note about their mobile data. The app asks before uploads over 50 MB.
+- As an app on the home screen, the page always stays with the internet address.
+
+**Getting rid of Tailscale:** “Sign out of Tailscale” ends access and deletes the registration in Knipsrunde. “Sign out of Tailscale afterwards” does this by itself once nothing is planned any more. In the device list at Tailscale the entry “knipsrunde” remains until you remove it there with the three dots and “Remove”. Knipsrunde reminds you.
+
 **Internet down?** On your home network, add `?lokal=1` once, for example `http://<server-ip>:8430/admin?lokal=1`.
 
 <a name="netzwerk"></a>
@@ -461,7 +573,7 @@ If you celebrate without an internet address, your guests must be on the same ne
 
 <a name="rollen"></a>
 ### Who may do what?
-| | Main administrator | Event admin | Guest | TV and photo booth |
+| | Main administrator | Event admin | Guest | screen and photo booth |
 |---|---|---|---|---|
 | View pictures | all | own event | approved | approved |
 | Approve, delete pictures | yes | own event | delete own only | no |
@@ -469,13 +581,15 @@ If you celebrate without an internet address, your guests must be on the same ne
 | Create, delete events | yes | no | no | no |
 | Admins, printer, server | yes | no | no | no |
 
+**Make a guest an admin:** “Guests”, “Admins” lists everyone who has already joined. A switch grants or removes admin rights. “Manage” appears on the guest’s phone right away, no password needed. Children and teenagers cannot become admins, because admins also see held-back pictures.
+
 **Invite an admin:** Under “Guests”, “Admins” you create a link. It works once and for seven days. The person sets their own password. If you remove them, access ends immediately.
 
 In Home Assistant, all Home Assistant admins are main administrators here. Users without admin rights don’t see the admin area.
 
 <a name="schutz"></a>
 ### How the app protects your pictures
-- Only signed-in guests, admins and connected TVs get pictures. Knowing a picture’s address is not enough.
+- Only signed-in guests, admins and connected screens get pictures. Knowing a picture’s address is not enough.
 - Downloads and AirPlay use signed links. They are valid for two days at most, seven days for the photo booth QR code.
 - Passwords are stored only as a check value, never in plain text. Wrong sign-ins are slowed down.
 - Sensitive changes require a fresh confirmation with password or passkey.
@@ -548,6 +662,8 @@ Docker: `docker compose pull && docker compose up -d`, or “Update” in your N
 | Printer doesn’t answer | Switched on, on the network, fixed IP address? Print a test page under “Server” |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 
+**Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests of the last seven days and offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days.
+
 ## About this project
 
 <a name="projekt"></a>
@@ -573,7 +689,7 @@ After that I tried things out and kept wishing for more. That is how challenges,
 ### Licenses
 Knipsrunde is free software under the GNU AGPL-3.0. You may use, change and share it. If you offer a changed version over a network, you must give its users the source code.
 
-Components by others keep their own licenses. These include the picture filter NudeNet, FFmpeg, Leaflet, Tailscale, the fonts Inter and Anybody, place names from GeoNames and maps from OpenStreetMap. The full list with license texts is in the admin area under “Sign-in”, “Licenses”, and at your Knipsrunde address with `/ueber` at the end.
+Components by others keep their own licenses. These include the picture filter NudeNet, FFmpeg, Leaflet, Tailscale, the fonts Inter, Anybody, Fraunces, Oswald, Caveat, Great Vibes and Pacifico, place names from GeoNames and maps from OpenStreetMap. The full list with license texts is in the admin area under “Sign-in”, “Licenses”, and at your Knipsrunde address with `/ueber` at the end.
 
 Trademarks belong to their owners. There is no connection to them.
 
@@ -589,7 +705,7 @@ Trademarks belong to their owners. There is no connection to them.
 
 <a name="gast-bilder"></a>
 ### Your pictures
-Only take pictures of people who agree, and ask the parents of children. All guests see your pictures once approved, also on the TV. You can delete your own pictures in the large view at any time. If it says “Waiting for approval”, a person will look at it.
+Only take pictures of people who agree, and ask the parents of children. All guests see your pictures once approved, also on the screen. You can delete your own pictures in the large view at any time. If it says “Waiting for approval”, a person will look at it.
 
 If you are in a picture and don’t want that, say so directly or ask the host or an admin to delete it.
 

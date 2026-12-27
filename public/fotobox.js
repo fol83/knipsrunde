@@ -1,7 +1,10 @@
 // Verwaltung der Fotobox und des Fotodruckers
 import { T } from './i18n.js';
-import { FILTERS, FRAMES, composeBox, css } from './boxlook.js';
-import { api, ask, attempt, btn, copy, fill, h, icon, iconBtn, sheet, time, toast } from './common.js';
+import { FILTERS, FRAMES, composeBox, css, loadOwn } from './boxlook.js';
+import { drawDoc, fresh, prepare } from './entwurf.js';
+import { loadDesigns, photoPicker } from './gestalten.js';
+import { openEditor } from './werkstatt.js';
+import { api, ask, at, attempt, btn, copy, fill, h, icon, iconBtn, sheet, time, toast } from './common.js';
 
 const P = '/api/admin/drucker';
 /** 10 × 15 cm statt jpn_hagaki_100x148mm */
@@ -49,9 +52,21 @@ export function boxView(D, url) {
   const tiles = (one, many, all, name, pic) => { const l = B[many]; return [h('div', { class: 'boxtiles' }, all.map((k) => { const on = l.includes(k); return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (on && l.length === 1) return toast(T`Mindestens eins muss übrig bleiben.`); save({ [many]: on ? l.filter((x) => x !== k) : [...l, k] }); } }, pic(k), h('b', {}, name(k)), on && h('span', { class: 'tick' }, icon('check'))); })),
     l.length > 1 ? choice(T`Damit geht es los`, one, Object.fromEntries(all.filter((k) => l.includes(k)).map((k) => [k, name(k)]))) : h('p', { class: 'small soft' }, T`Fest vorgegeben: ${name(l[0])}. Die Gäste sehen dafür keinen Knopf.`)]; };
   const everything = (many, all) => B[many].length < all.length && btn(T`Alle erlauben`, () => save({ [many]: all }), { cls: 'small' });
-  const styles = () => { const ev = { name: D.event.name, color: D.event.hex }, fr = Object.keys(FRAMES), fi = Object.keys(FILTERS); return h('div', { class: 'panel', 'data-tour': 'rahmen' }, h('h2', {}, T`Rahmen und Filter`), h('p', { class: 'small soft' }, T`Angehakt ist, was die Gäste an der Fotobox wählen dürfen. Lässt du nur eins angehakt, ist es fest vorgegeben.`),
-    h('h3', {}, T`Rahmen`), tiles('frame', 'frames', fr, (k) => FRAMES[k].name, (k) => composeBox([shot], 'einzel', { frame: k, filter: 'original', ev, wide: true, scale: 0.2 })), everything('frames', fr),
+  const styles = () => { const ev = { name: D.event.name, color: D.event.hex }, fr = Object.keys(FRAMES).filter((k) => k !== 'eigen' || B.own), fi = Object.keys(FILTERS); return h('div', { class: 'panel', 'data-tour': 'rahmen' }, h('h2', {}, T`Rahmen und Filter`), h('p', { class: 'small soft' }, T`Angehakt ist, was die Gäste an der Fotobox wählen dürfen. Lässt du nur eins angehakt, ist es fest vorgegeben.`),
+    h('h3', {}, T`Rahmen`), tiles('frame', 'frames', fr, (k) => FRAMES[k].name, (k) => composeBox([shot], 'einzel', { frame: k, filter: 'original', ev, wide: true, scale: 0.2 })), everything('frames', fr), h('div', { class: 'row' }, btn(T`Eigenen Rahmen gestalten`, designFrame, { ic: 'edit' }), B.own && btn(T`Eigenen Rahmen löschen`, attempt(async () => { if (!await ask(T`Eigenen Rahmen löschen?`, T`An der Fotobox steht er dann nicht mehr zur Wahl. Fertige Bilder behalten ihn.`, T`Löschen`)) return; const own = await loadDesigns(url); for (const k of ['rahmenq', 'rahmenh']) await own.drop(k); await refresh(); }), { cls: 'small' })),
     h('h3', {}, T`Filter`), tiles('filter', 'filters', fi, (k) => FILTERS[k][0], (k) => { const c = h('canvas', { width: 480, height: 320, style: `filter:${css(k)}` }); c.getContext('2d').drawImage(shot, 0, 0); return c; }), everything('filters', fi)); };
+  const refresh = async () => { B = await api('GET', url('/box')); await loadOwn(B.own, (k, v) => url(`/rahmen/${k}?v=${v}`)); draw(); };
+  /** Rahmen quer und hoch im Editor gestalten, danach als Bild mit durchsichtigem Fenster ablegen */
+  const designFrame = attempt(async () => {
+    const own = await loadDesigns(url), ev = D.event, env = { url, color: ev.hex, sample: shot, text: (i) => (i.b === 'title' ? ev.name : i.b === 'facts' ? new Intl.DateTimeFormat(document.documentElement.lang || 'de', { dateStyle: 'long' }).format(ev.starts) : i.s || '') }, start = (k) => { const h0 = k === 'rahmenq' ? 666.7 : 1500, d = { h: h0, bg: { c: '@' }, items: [] }; const w = fresh('fenster', d, { k: 'rund', rad: 16, x: 30, y: 30, w: 940, h: h0 - 160 }); d.items.push(w, fresh('text', d, { b: 'title', x: 40, y: h0 - 115, w: 620, h: 90, z: 60, al: 'links', wt: 800 }), fresh('text', d, { b: 'facts', f: 'normal', x: 670, y: h0 - 115, w: 290, h: 90, z: 28, al: 'rechts', wt: 600 })); return d; };
+    const pages = [['rahmenq', T`Querformat`], ['rahmenh', T`Hochformat`]].map(([key, name]) => ({ key, name, doc: own.all[key]?.doc || start(key) })), was = new Map(pages.map((p) => [p.key, own.all[p.key] ? JSON.stringify(p.doc) : '']));
+    const end = await openEditor({ title: T`Eigener Rahmen`, pages, env, windows: true, mm: 150, trip: Boolean(ev.trip), photo: photoPicker(D, url), binds: [['title', T`Name der Feier`], ['facts', T`Datum`]], starts: (p) => [{ name: T`Vorlage`, doc: () => start(p.key) }], save: async (l) => { for (const p of l) { const s = JSON.stringify(p.doc); if (s !== was.get(p.key)) { await own.save(p.key, { doc: p.doc }); was.set(p.key, s); } } } });
+    for (const p of end) {
+      const w = p.doc.items.find((i) => i.t === 'fenster'); if (!w) continue; await prepare(p.doc, env, true); const c = h('canvas', {}), px = p.key === 'rahmenq' ? 1800 : 1200, k = px / 1000; drawDoc(c, p.doc, env, { px, big: true });
+      const r = await fetch(at(url(`/entwurf/${p.key}/bild?fenster=${[w.x, w.y, w.w, w.h].map((n) => Math.round(n * k)).join()}`)), { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: await new Promise((ok) => { c.toBlob(ok, 'image/png'); }) }); if (!r.ok) throw new Error(T((await r.json().catch(() => ({}))).error || 'Der Server antwortet nicht.'));
+    }
+    await refresh(); toast(T`Der Rahmen steht jetzt an der Fotobox zur Wahl.`);
+  });
   function draw() {
     const used = B.prints.used;
     fill(el, h('div', { class: 'stack' }, h('div', { class: 'panel', 'data-tour': 'tablet' }, h('h2', {}, T`Tablet verbinden`), h('p', { class: D.event.boxes ? '' : 'soft' }, D.event.boxes ? T`Die Fotobox ist verbunden.` : T`Noch kein Gerät als Fotobox angemeldet.`),
@@ -66,6 +81,6 @@ export function boxView(D, url) {
     queue(B.prints); printer();
   }
   const on = (e) => { if (!el.isConnected) return removeEventListener('druck', on); if (B) { B.prints = e.detail; queue(B.prints); printer(); } };
-  attempt(async () => { [B, shot] = await Promise.all([api('GET', url('/box')), sample(D)]); draw(); addEventListener('druck', on); if (B.printer) check(); })();
+  attempt(async () => { [B, shot] = await Promise.all([api('GET', url('/box')), sample(D)]); await loadOwn(B.own, (k, v) => url(`/rahmen/${k}?v=${v}`)); draw(); addEventListener('druck', on); if (B.printer) check(); })();
   return el;
 }

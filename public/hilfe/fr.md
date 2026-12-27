@@ -1,7 +1,7 @@
 # Pour commencer
 
 ## [ueberblick] Ce que fait Knipsrunde
-Les invités scannent un code QR, saisissent leur nom et prennent des photos. Toutes les images arrivent dans un album commun sur ton propre serveur et, si tu veux, en direct sur la télévision. Personne n’a besoin d’une application ni d’un compte.
+Les invités scannent un code QR, saisissent leur nom et prennent des photos. Toutes les images arrivent dans un album commun sur ton propre serveur et, si tu veux, en direct sur l’écran. Personne n’a besoin d’une application ni d’un compte.
 
 L’espace d’administration existe en allemand et en anglais. Les visites guidées t’accompagnent en français.
 
@@ -51,7 +51,7 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 **La page ne s’ouvre pas ?** Demande le Wi-Fi de la fête et coupe un instant les données mobiles.
 
 ## [gast-bilder] Tes images
-Ne photographie que des personnes d’accord, et demande aux parents pour les enfants. Tous les invités voient tes images une fois validées, aussi sur la télévision. Tu peux supprimer tes propres images à tout moment dans la grande vue.
+Ne photographie que des personnes d’accord, et demande aux parents pour les enfants. Tous les invités voient tes images une fois validées, aussi sur l’écran. Tu peux supprimer tes propres images à tout moment dans la grande vue.
 
 Tu es sur une image et tu ne le souhaites pas ? Dis-le directement ou demande à l’hôte de la supprimer.
 

@@ -14,6 +14,7 @@ IN DER APP ENTHALTEN / BUNDLED
 - Natural Earth (Weltkarte): gemeinfrei / public domain
 - GeoNames (Ortsnamen, gekürzt): CC BY 4.0, https://www.geonames.org
 - Anybody (Schrift): SIL Open Font License 1.1, Text in /fonts/OFL-Anybody.txt
+- Fraunces, Oswald, Caveat, Great Vibes, Pacifico (Schriften für eigene Entwürfe): SIL Open Font License 1.1, Texte in /fonts/OFL-fraunces.txt, OFL-oswald.txt, OFL-caveat.txt, OFL-vibes.txt und OFL-pacifico.txt
 
 ZUR LAUFZEIT / AT RUNTIME
 - Kartenbilder: © OpenStreetMap-Mitwirkende, ODbL, https://www.openstreetmap.org/copyright
@@ -22,7 +23,7 @@ ZUR LAUFZEIT / AT RUNTIME
 - Tailscale (Zugang von außen, nur im Container): BSD-3-Clause, Text am Ende dieser Datei
 
 MARKEN / TRADEMARKS
-Die Knipsrunde ist ein unabhängiges Freizeitprojekt und mit keinem der genannten Unternehmen verbunden. Apple, AirPlay, AirPrint, iPhone und iPad sind Marken der Apple Inc., Android ist eine Marke von Google LLC, Home Assistant ist eine Marke der Open Home Foundation, Docker eine Marke der Docker, Inc. Sie werden nur genannt, um zu beschreiben, womit die App zusammenarbeitet. / All trademarks belong to their owners and are used for identification only.
+Die Knipsrunde ist ein unabhängiges Freizeitprojekt und mit keinem der genannten Unternehmen verbunden. Apple, AirPlay, AirPrint, iPhone und iPad sind Marken der Apple Inc., Android ist eine Marke von Google LLC, Home Assistant ist eine Marke der Open Home Foundation, Docker eine Marke der Docker, Inc., Raspberry Pi ist eine Marke der Raspberry Pi Ltd. Sie werden nur genannt, um zu beschreiben, womit die App zusammenarbeitet. / All trademarks belong to their owners and are used for identification only.
 
 LIZENZTEXTE DER MITGELIEFERTEN BROWSER-BAUSTEINE
 

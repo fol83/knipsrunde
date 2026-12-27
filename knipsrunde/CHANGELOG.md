@@ -1,3 +1,20 @@
+# 3.0.0
+
+- Neu: Editor für eigene Einladungskarten, QR-Kärtchen, Aushänge, Fotobücher und Fotobox-Rahmen. Texte, Fotos, Formen, 61 Motive, sieben Schriften und Muster, mit Finger, Maus und Tastatur. Jede Vorlage lässt sich als Start nehmen
+- Neu: Zwölf Übergänge für Slideshow und Erinnerungsfilm, dazu „Zufällig“
+- Neu: Slideshow direkt an AirPlay-Fernseher und Apple TV senden, ohne das Handy zu spiegeln
+- Neu: Raspberry Pi 5 als Anzeige, Server oder beides. Die App erstellt die fertigen Dateien für die Speicherkarte
+- Neu: Der Zugang von außen ist nur noch offen, solange eine Veranstaltung ihn braucht. Ohne geplante Veranstaltung schließt er von selbst. Einstellbar unter „Server“
+- Neu: Bei Tailscale abmelden, auf Knopfdruck oder von selbst nach der letzten Veranstaltung. Verwaltung von unterwegs lässt sich sperren
+- Neu: Gäste per Schalter zum Admin machen, ohne Passwort. Alter und Namen von Gästen in der Gästeliste berichtigen
+- Neu: Push-Meldungen, wenn eine Challenge startet oder rund um die Feier etwas ansteht. Gäste werden beim ersten Beitritt gefragt und können sie jederzeit abschalten
+- Neu: Von selbst umschalten zwischen WLAN und Internetadresse, etwa wenn Gäste das WLAN verlassen oder das Internet ausfällt. Unterwegs weist die App auf das Datenvolumen hin und fragt vor großen Uploads
+- Neu: Anzeige, wie Gäste verbunden sind und wie viele Daten sie übertragen
+- Neu: Protokoll mit Messwerten und Diagnose zum Herunterladen, ohne Namen und Bilder
+- Schneller: Beim Laden wird nur noch etwa ein Achtel der Datenmenge übertragen, das Ansichtsbild eines Fotos ist rund neunmal so schnell berechnet
+- Der Bildschirm merkt sich seine Feier und macht nach einem Stromausfall ohne neuen Code weiter
+- Wichtig nach dem Update: Von unterwegs sind Veranstaltungen, die länger als 30 Tage vorbei sind, nicht mehr erreichbar. Das änderst du unter „Server“, „Wann ist der Zugang offen?“
+
 # 2.9.0
 
 - Neu: Selbst mitfeiern. Admins sind mit einem Tipp als Gast dabei, ohne QR-Code, Codewort und zweite Anmeldung

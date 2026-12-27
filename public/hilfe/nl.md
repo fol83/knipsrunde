@@ -1,7 +1,7 @@
 # Aan de slag
 
 ## [ueberblick] Wat Knipsrunde doet
-Gasten scannen een QR-code, vullen hun naam in en maken foto’s. Alle beelden komen in één gezamenlijk album op je eigen server en, als je wilt, live op de tv. Niemand heeft een app of account nodig.
+Gasten scannen een QR-code, vullen hun naam in en maken foto’s. Alle beelden komen in één gezamenlijk album op je eigen server en, als je wilt, live op het scherm. Niemand heeft een app of account nodig.
 
 Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Nederlands.
 
@@ -51,7 +51,7 @@ Onderdelen van anderen houden hun eigen licentie. De volledige lijst staat op he
 **Gaat de pagina niet open?** Vraag naar de wifi van het feest en zet mobiele data even uit.
 
 ## [gast-bilder] Jouw beelden
-Fotografeer alleen wie dat goed vindt, en vraag het bij kinderen aan de ouders. Alle gasten zien je beelden zodra ze zijn goedgekeurd, ook op de tv. Je eigen beelden kun je altijd verwijderen in de grote weergave.
+Fotografeer alleen wie dat goed vindt, en vraag het bij kinderen aan de ouders. Alle gasten zien je beelden zodra ze zijn goedgekeurd, ook op het scherm. Je eigen beelden kun je altijd verwijderen in de grote weergave.
 
 Sta je op een beeld en wil je dat niet? Zeg het meteen of vraag de gastheer het te verwijderen.
 

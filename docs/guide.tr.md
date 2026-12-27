@@ -11,7 +11,7 @@ Kılavuzun tamamı [Almanca](handbuch.md) ve [İngilizce](manual.md) olarak var.
   - [İlk kutlamanı planla](#tour-planen)
   - [Misafirleri davet et](#tour-einladen)
   - [Görüntüleri yönet](#tour-bilder)
-  - [Televizyonda slayt gösterisi](#tour-fernseher)
+  - [Büyük ekranda slayt gösterisi](#tour-fernseher)
   - [Saatli görevler](#tour-challenges)
   - [Fotoğraf kabini olarak tablet](#tour-fotobox)
   - [Günlüklü seyahat](#tour-reise)
@@ -30,7 +30,7 @@ Kılavuzun tamamı [Almanca](handbuch.md) ve [İngilizce](manual.md) olarak var.
 
 <a name="ueberblick"></a>
 ### Knipsrunde ne yapar?
-Misafirler bir QR kodu okutur, adını yazar ve fotoğraf çeker. Tüm görüntüler kendi sunucundaki ortak albümde toplanır, istersen canlı olarak televizyonda görünür. Kimsenin uygulamaya veya hesaba ihtiyacı yoktur.
+Misafirler bir QR kodu okutur, adını yazar ve fotoğraf çeker. Tüm görüntüler kendi sunucundaki ortak albümde toplanır, istersen canlı olarak ekranda görünür. Kimsenin uygulamaya veya hesaba ihtiyacı yoktur.
 
 Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol gösterir.
 
@@ -82,16 +82,16 @@ Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol g
 4. Gerekirse depolamayı sınırla veya kutlamanın belirli bir günde otomatik silinmesini sağla.
 
 <a name="tour-fernseher"></a>
-### Televizyonda slayt gösterisi
-1. Adresi televizyonda aç ve orada görünen kodu buraya gir. Ya da gösteriyi bir dizüstü bilgisayarda veya tablette başlatıp ekranı yansıt.
-2. Televizyonu telefonundan yönet: duraklat, ilerlet veya sıralamayı göster.
-3. Bir görüntünün ne kadar kalacağını ve nelerin gösterileceğini burada ayarlarsın. Televizyon hemen uygular.
+### Büyük ekranda slayt gösterisi
+1. Adresi tarayıcısı olan bir televizyonda, projektörde veya monitörde aç ve orada görünen kodu buraya gir. Ya da gösteriyi bir dizüstü bilgisayarda başlatıp bağla.
+2. Ekranı telefonundan yönet: duraklat, ilerlet veya sıralamayı göster.
+3. Bir görüntünün ne kadar kalacağını ve nelerin gösterileceğini burada ayarlarsın. Ekran hemen uygular.
 
 <a name="tour-challenges"></a>
 ### Saatli görevler
 1. Görevler, puanlı küçük fotoğraf görevleridir. Kendi görevlerini oluştur veya hazır bir şablon kullan.
 2. Burada etkinliğe uygun, saatli fikirler bulursun. Örneğin saat 22’de geri sayım ve ek puanla büfe fotoğrafları.
-3. Bir görev başlayınca televizyon onu bitene kadar büyük gösterir, sonra sonucu. Süresini burada ayarlarsın.
+3. Bir görev başlayınca ekran onu bitene kadar büyük gösterir, sonra sonucu. Süresini burada ayarlarsın.
 
 <a name="tour-fotobox"></a>
 ### Fotoğraf kabini olarak tablet
@@ -155,7 +155,7 @@ Başkalarına ait bileşenler kendi lisanslarını korur. Tam liste, Knipsrunde 
 
 <a name="gast-bilder"></a>
 ### Görüntülerin
-Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan görüntülerini tüm misafirler görür, televizyonda da. Kendi görüntülerini büyük görünümde istediğin zaman silebilirsin.
+Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan görüntülerini tüm misafirler görür, ekranda da. Kendi görüntülerini büyük görünümde istediğin zaman silebilirsin.
 
 Bir görüntüde varsın ve bunu istemiyor musun? Doğrudan söyle veya ev sahibinden silmesini iste.
 

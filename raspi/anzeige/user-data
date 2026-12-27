@@ -1,0 +1,79 @@
+#cloud-config
+# Knipsrunde auf dem Raspberry Pi 5, Rolle: anzeige
+# Diese Datei ersetzt „user-data“ auf dem Laufwerk „bootfs“ einer frischen Karte mit Raspberry Pi OS Lite (64-bit).
+hostname: knipsrunde-bild
+manage_etc_hosts: true
+timezone: Europe/Berlin
+locale: de_DE.UTF-8
+keyboard:
+  layout: de
+users:
+  - name: runde
+    gecos: Knipsrunde
+    shell: /bin/bash
+    groups: [video, audio, render, input, tty]
+    lock_passwd: true
+ssh_pwauth: false
+package_update: true
+package_upgrade: true
+write_files:
+  - path: /usr/local/bin/knipsrunde-pakete
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      export DEBIAN_FRONTEND=noninteractive
+      for i in $(seq 1 60); do curl -fs -o /dev/null --max-time 5 http://deb.debian.org/ && break; echo "Knipsrunde: warte auf Internet" > /dev/tty1; sleep 5; done
+      apt-get update
+      for p in curl ca-certificates unattended-upgrades cage chromium fonts-inter pipewire pipewire-alsa pipewire-pulse wireplumber; do
+        echo "Knipsrunde: installiere $p" > /dev/tty1
+        apt-get install -y "$p" || { sleep 10; apt-get install -y "$p"; } || echo "Paket $p fehlt" >> /var/log/knipsrunde.log
+      done
+      true
+  - path: /usr/local/bin/knipsrunde-bildschirm
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Slideshow bildschirmfüllend über HDMI, ohne Desktop. Startet nach jedem Absturz und Stromausfall von selbst neu.
+      SEITE=http://knipsrunde.local:8430/tv
+      until curl -fs -o /dev/null --max-time 5 http://knipsrunde.local:8430/api/health; do
+        clear; echo; echo "   Knipsrunde: warte auf http://knipsrunde.local:8430"; echo "   $(cat /run/knipsrunde-stand 2>/dev/null)"; sleep 5
+      done
+      clear
+      exec cage -d -- chromium "$SEITE" --kiosk --ozone-platform=wayland --user-data-dir="$HOME/.knipsrunde" --noerrdialogs --no-first-run --disable-infobars \
+        --disable-session-crashed-bubble --disable-features=Translate --password-store=basic --autoplay-policy=no-user-gesture-required --check-for-update-interval=31536000
+  - path: /etc/systemd/system/knipsrunde-bildschirm.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Knipsrunde auf dem Bildschirm
+      After=systemd-user-sessions.service network-online.target sound.target
+      Wants=network-online.target
+      Conflicts=getty@tty1.service
+
+      [Service]
+      User=runde
+      PAMName=login
+      TTYPath=/dev/tty1
+      TTYReset=yes
+      TTYVHangup=yes
+      StandardInput=tty
+      StandardOutput=tty
+      StandardError=journal
+      UtmpIdentifier=tty1
+      UtmpMode=user
+      ExecStartPre=+/usr/bin/chvt 1
+      ExecStart=/usr/local/bin/knipsrunde-bildschirm
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - "/usr/local/bin/knipsrunde-pakete"
+  - "sed -i '1 s/$/ video=HDMI-A-1:1920x1080@60D/' /boot/firmware/cmdline.txt"
+  - "systemctl disable getty@tty1.service"
+  - "systemctl enable knipsrunde-bildschirm.service"
+power_state:
+  mode: reboot
+  message: Knipsrunde ist eingerichtet
+  timeout: 30

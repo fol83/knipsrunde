@@ -11,7 +11,7 @@ El manual completo está en [alemán](handbuch.md) e [inglés](manual.md).
   - [Planificar tu primera fiesta](#tour-planen)
   - [Invitar a gente](#tour-einladen)
   - [Gestionar las imágenes](#tour-bilder)
-  - [Presentación en el televisor](#tour-fernseher)
+  - [Presentación en la pantalla grande](#tour-fernseher)
   - [Retos con hora](#tour-challenges)
   - [Una tableta como fotomatón](#tour-fotobox)
   - [Viaje con diario](#tour-reise)
@@ -30,7 +30,7 @@ El manual completo está en [alemán](handbuch.md) e [inglés](manual.md).
 
 <a name="ueberblick"></a>
 ### Qué hace Knipsrunde
-Los invitados escanean un código QR, escriben su nombre y hacen fotos. Todas las imágenes llegan a un álbum común en tu propio servidor y, si quieres, en directo al televisor. Nadie necesita una aplicación ni una cuenta.
+Los invitados escanean un código QR, escriben su nombre y hacen fotos. Todas las imágenes llegan a un álbum común en tu propio servidor y, si quieres, en directo a la pantalla. Nadie necesita una aplicación ni una cuenta.
 
 El área de administración está en alemán e inglés. Las visitas guiadas te acompañan en español.
 
@@ -82,16 +82,16 @@ El área de administración está en alemán e inglés. Las visitas guiadas te a
 4. Limita el espacio si hace falta o haz que la fiesta se borre automáticamente un día determinado.
 
 <a name="tour-fernseher"></a>
-### Presentación en el televisor
-1. Abre la dirección en el televisor e introduce aquí el código que aparece. O inicia la presentación en un portátil o una tableta y duplica la pantalla.
-2. Controla el televisor desde el móvil: pausar, pasar imágenes o mostrar la clasificación.
-3. Aquí ajustas cuánto dura una imagen y qué se muestra. El televisor lo aplica enseguida.
+### Presentación en la pantalla grande
+1. Abre la dirección en un televisor, proyector o monitor con navegador e introduce aquí el código que aparece. O inicia la presentación en un portátil y conéctalo.
+2. Controla la pantalla desde el móvil: pausar, pasar imágenes o mostrar la clasificación.
+3. Aquí ajustas cuánto dura una imagen y qué se muestra. La pantalla lo aplica enseguida.
 
 <a name="tour-challenges"></a>
 ### Retos con hora
 1. Los retos son pequeñas tareas de fotos con puntos. Crea los tuyos o usa una plantilla.
 2. Aquí tienes ideas con hora, adecuadas a la ocasión. Por ejemplo, fotos del bufé a las 22 h, con cuenta atrás y puntos extra.
-3. Cuando empieza un reto, el televisor lo muestra en grande hasta el final y después el resultado. Ajusta aquí cuánto tiempo.
+3. Cuando empieza un reto, la pantalla lo muestra en grande hasta el final y después el resultado. Ajusta aquí cuánto tiempo.
 
 <a name="tour-fotobox"></a>
 ### Una tableta como fotomatón
@@ -155,7 +155,7 @@ Los componentes de otros autores conservan sus propias licencias. La lista compl
 
 <a name="gast-bilder"></a>
 ### Tus imágenes
-Fotografía solo a quien esté de acuerdo y pregunta a los padres en el caso de los niños. Todos los invitados ven tus imágenes cuando están aprobadas, también en el televisor. Puedes borrar tus propias imágenes en cualquier momento en la vista grande.
+Fotografía solo a quien esté de acuerdo y pregunta a los padres en el caso de los niños. Todos los invitados ven tus imágenes cuando están aprobadas, también en la pantalla. Puedes borrar tus propias imágenes en cualquier momento en la vista grande.
 
 ¿Sales en una imagen y no quieres? Dilo directamente o pide al anfitrión que la borre.
 

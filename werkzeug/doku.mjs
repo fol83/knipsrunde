@@ -1,5 +1,6 @@
 // Erzeugt docs/ aus public/hilfe/ und den Touren und ergänzt die Paketliste in DRITTE.txt: npm run doku
 import fs from 'node:fs';
+import { piFiles } from '../public/raspi-dateien.js';
 import { tours } from '../public/touren-texte.js';
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), write = (f, s) => fs.writeFileSync(new URL(`../${f}`, import.meta.url), s);
 const FILES = { de: ['handbuch.md', 'Handbuch der Knipsrunde', 'Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführten Touren und zum Drucken.'], en: ['manual.md', 'Knipsrunde manual', 'This manual is also in the app under “Help”, with search, guided tours and printing.'],
@@ -15,3 +16,6 @@ for (const [lang, [file, title, intro]] of Object.entries(FILES)) {
 const other = /darwin|win32|s390x|ppc64|riscv64|freebsd|webcontainers|linux(musl)?-arm($|\/)|linux(musl)?-ia32/, packs = Object.entries(JSON.parse(read('package-lock.json')).packages).filter(([p, v]) => p && !v.dev && !other.test(p)).map(([p, v]) => `- ${p.split('node_modules/').pop()} ${v.version}: ${v.license}`);
 const list = [...new Set(packs)].sort(), t = read('DRITTE.txt').replace(/(NODE-PAKETE[^\n]*\n)(?:- [^\n]*\n)+/, (_, h) => `${h}${list.join('\n')}\n`);
 write('DRITTE.txt', t); write('public/lizenz/DRITTE.txt', t); console.log(`${Object.keys(FILES).length} Dokumente, ${list.length} Pakete`);
+
+// Muster für die Speicherkarte eines Raspberry Pi 5
+for (const role of ['anzeige', 'server', 'beides']) for (const [n, t] of Object.entries(piFiles({ role, url: 'http://knipsrunde.local:8430', wifi: 'DEIN-WLAN', wifiPw: 'DEIN-WLAN-PASSWORT' }))) { fs.mkdirSync(new URL(`../raspi/${role}`, import.meta.url), { recursive: true }); write(`raspi/${role}/${n}`, t); }

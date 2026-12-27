@@ -3,12 +3,14 @@ import { $, alike, langPick, api, ApiError, ask, attempt, avatar, btn, byShots, 
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
 import { journal } from './tagebuch.js';
+import { pushFor } from './push.js';
+import { roaming, ways } from './weg.js';
 import { canInstall, dismiss, dismissed, install, installed, onInstallChange } from './install.js';
 
 const code = location.pathname.split('/')[2].toUpperCase();
 const root = `/api/e/${code}`;
 const app = $('#app');
-let S, hearts, tab = 'bilder', filter = 'alle', open = null, limitShown = 90;
+let bell, S, hearts, tab = 'bilder', filter = 'alle', open = null, limitShown = 90;
 
 const setColor = (ev) => { setLook(ev); $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue(S ? '--paper' : '--wall').trim(); document.title = ev.name; };
 const when = (ev) => (new Date(ev.starts).toDateString() === new Date(ev.ends).toDateString() || ev.ends - ev.starts < 864e5 ? T`${day(ev.starts)}, ${time(ev.starts)} Uhr` : T`${day(ev.starts)} bis ${day(ev.ends)}`);
@@ -26,7 +28,7 @@ async function boot() {
   // Der Browser wurde geleert, während die App noch offen war: Der persönliche Link steckt noch im Speicher der Seite
   if (!r.joined && S?.link && !r.name && !boot.tried) { boot.tried = true; location.replace(`/e/${code}?g=${encodeURIComponent(S.link.split('/').pop())}`); return; }
   if (!r.joined) return join(r.event, r.word, r.name, r.self);
-  await load();
+  await load(); bell = pushFor({ code, root, key: S.pushKey }); bell.renew(); bell.ask(); ways(code, () => ({ weg: S.weg, key: S.link.split('/').pop() }), () => busy > 0 || jobs.length > 0);
   live(`${root}/live`, {
     media(m) { const i = S.media.findIndex((x) => x.id === m.id); if (i < 0) { S.media.push(m); S.media.sort((a, b) => b.at - a.at); } else S.media[i] = m; open?.refresh?.(m); later(); },
     gone({ id }) { S.media = S.media.filter((m) => m.id !== id); later(); },
@@ -34,9 +36,11 @@ async function boot() {
     ranking(x) { const was = topShots(S.ranking).has(S.me.id); S.ranking = x; if (!was && topShots(x).has(S.me.id)) { toast(T`Du hast die Krone! Keiner hat mehr Bilder gemacht.`); navigator.vibrate?.([60, 40, 60]); } later(); }, challenges(x) { S.challenges = x; later(); },
     event(x) { S.event = x; setColor(x); if (x.age > S.me.age) return location.reload(); later(); }, doppelt() { toast(T`Dieses Bild war schon da und erscheint nur einmal.`); },
     blitz(c) { toast(T`Jetzt knipsen: ${c.title}`); navigator.vibrate?.([80, 60, 80]); },
-    reise(t) { S.trip = t; later(); },
+    reise(t) { S.trip = t; later(); }, rolle({ on }) { load().then(() => toast(on ? T`Du bist jetzt Admin dieser Veranstaltung. Oben steht „Verwalten“.` : T`Du bist kein Admin mehr.`)).catch(lost); },
   }, () => load().catch(lost));
 }
+/** Wer über die Gästeliste Admin wurde, braucht kein Passwort: Sein Handy ist schon bekannt */
+const manage = attempt(async (e) => { e.preventDefault(); const to = `/admin#/e/${S.me.manage}/start`; try { await api('POST', `${root}/verwalten`); } catch (x) { if (x.status !== 403) throw x; } location.href = to; });
 const lost = (e) => { if (e.status === 401) return boot(); };
 function join(ev, needsWord, known, self) {
   const word = needsWord && h('input', { required: true, maxlength: 40, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', name: 'codewort' });
@@ -49,7 +53,7 @@ function join(ev, needsWord, known, self) {
     try { await api('POST', `${root}/join`, { name: name.value, word: word?.value, age: old ? old.checked : undefined }); await boot(); } catch (x) { err.textContent = x.message; err.hidden = false; b.disabled = false; (x.data?.word ? word : name).focus(); back.hidden = !x.data?.taken; }
   } }, h('div', { class: 'stack' }, h('h1', { lang: 'de' }, ev.name), h('p', {}, when(ev), ev.place && h('br'), ev.place), ev.welcome && h('p', { style: 'white-space:pre-line' }, ev.welcome)),
   h('div', { class: 'stack glass' }, (self?.in || self?.free) && [btn(T`Weiter als ${self.name}`, attempt(async () => { await api('POST', `${root}/selbst`, self.in ? {} : { name: self.name }); await boot(); }), { cls: 'main wide' }), h('p', { class: 'small soft', style: 'text-align:center' }, T`oder mit anderem Namen`)], word && h('label', { class: 'f' }, T`Codewort von der Einladung`, word), h('label', { class: 'f' }, T`Dein Name`, name), old && h('label', { class: 'agree' }, old, h('span', { class: 'agebadge' }, ev.age), h('span', {}, T`Ich bin mindestens ${ev.age} Jahre alt.`)), err, back, b,
-    h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Fernseher laufen. Du kannst deine Bilder jederzeit löschen.`), langPick('langpick'), legal())));
+    h('p', { class: 'small' }, T`Bitte fotografiere nur, wer einverstanden ist.`), h('p', { class: 'small soft' }, T`Deine Bilder und dein Name sind für alle Gäste zu sehen und können auf dem Bildschirm laufen. Du kannst deine Bilder jederzeit löschen.`), langPick('langpick'), legal())));
 }
 /** Der Gastgeber bestätigt, dass es wirklich diese Person ist */
 async function claim(name, word) {
@@ -97,7 +101,7 @@ function draw() {
       h('nav', { class: 'dock' }), h('div', { id: 'inputs', hidden: true }, input('foto', 'image/*', true), input('video', 'video/*', true), input('mediathek', 'image/*,video/*', false)));
   }
   fill($('.top'), h('div', {}, h('div', { class: 'grow' }, h('h1', {}, ev.name), h('p', { class: 'small soft', style: 'margin-top:5px' }, ev.phase === 'geplant' ? T`Beginnt ${when(ev)}` : when(ev))),
-    h('button', { type: 'button', class: 'count', 'aria-label': `${T`So viele Bilder hast du geknipst`}: ${mine().length}`, onclick: menu }, topShots(S.ranking).has(S.me.id) && crown(), h('b', {}, mine().length), T`von dir`), S.me.manage && h('a', { class: 'btn small manage', href: `/admin#/e/${S.me.manage}/start`, title: T`Veranstaltung verwalten` }, icon('gear'), h('span', {}, T`Verwalten`)), iconBtn('more', T`Menü`, menu, { style: 'margin:0 -8px 0 -6px' })));
+    h('button', { type: 'button', class: 'count', 'aria-label': `${T`So viele Bilder hast du geknipst`}: ${mine().length}`, onclick: menu }, topShots(S.ranking).has(S.me.id) && crown(), h('b', {}, mine().length), T`von dir`), S.me.manage && h('a', { class: 'btn small manage', href: `/admin#/e/${S.me.manage}/start`, onclick: manage, title: T`Veranstaltung verwalten` }, icon('gear'), h('span', {}, T`Verwalten`)), iconBtn('more', T`Menü`, menu, { style: 'margin:0 -8px 0 -6px' })));
   fill($('#blitz'), blitz && h('div', { class: 'blitz' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, blitz.title), h('p', { class: 'small' }, T`Nur jetzt: ${worth(blitz)}`)), h('span', { class: 'big', 'data-ends': blitz.ends }, clock((blitz.ends - serverClock.now()) / 1e3)),
     doneBy(blitz) ? icon('check') : btn(T`Los`, () => shoot(blitz.id), { cls: 'small' }))),
     next && h('div', { class: 'blitz soon' }, h('div', { class: 'wrap' }, h('div', { class: 'grow' }, h('b', {}, next.title || T`Überraschung`), h('p', { class: 'small' }, T`Um ${time(next.starts)} Uhr geht es los: ${worth(next)}`)), h('span', { class: 'big', 'data-ends': next.starts }, clock((next.starts - serverClock.now()) / 1e3)))));
@@ -219,20 +223,20 @@ function menu() {
   const my = S.ranking.find((r) => r.id === S.me.id), shots = byShots(S.ranking), first = topShots(S.ranking).has(S.me.id), place = shots.filter((r) => r.media > (my?.media || 0)).length + 1;
   const d = sheet(S.event.name,
     h('div', { class: 'profile' }, avatar(S.me.name, first), h('div', { class: 'grow' }, h('h3', {}, S.me.name, S.me.manage && role({ adm: 1 })), h('p', { class: 'soft' }, my?.media ? T`${plural(my.media, T`Bild`, T`Bilder`)} geteilt, Platz ${place} von ${shots.length}` : T`Noch kein Bild geteilt`), first && h('p', { class: 'small' }, h('b', {}, T`Du trägst die Krone.`)))),
-    S.me.manage && h('a', { class: 'btn wide', href: `/admin#/e/${S.me.manage}/start` }, icon('gear'), T`Veranstaltung verwalten`),
+    S.me.manage && h('a', { class: 'btn wide', href: `/admin#/e/${S.me.manage}/start`, onclick: manage }, icon('gear'), T`Veranstaltung verwalten`),
     S.event.gallery_until && h('p', { class: 'note' }, T`Die Galerie ist bis ${day(S.event.gallery_until)} geöffnet.`),
     S.event.purge_at && h('p', { class: 'note' }, T`Am ${day(S.event.purge_at)} werden alle Bilder gelöscht. Lade deine Lieblinge vorher herunter.`),
     canInstall() && btn(T`Auf den Home-Bildschirm`, attempt(install), { ic: 'plus', cls: 'box wide' }),
     h('div', { class: 'stack' }, S.media.some((m) => m.st === 'ready') && h('a', { class: 'btn', href: `/e/${code}/live` }, icon('play'), T`Slideshow ansehen`), (S.event.download ? S.media.length : mine().length) > 0 && btn(T`Bilder herunterladen`, () => { d.close(); download(); }, { ic: 'download' })),
     h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', `${root}/join`, { name: name.value }); await load(); toast(T`Name geändert`); }) }, h('label', { class: 'f' }, T`Dein Name`, name), btn(T`Namen ändern`, null, { type: 'submit' })),
-    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), !S.me.manage && host, langPick(), h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
+    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), bell?.panel(), !S.me.manage && host, langPick(), h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
 }
 
 /* ---------- Aufnehmen ---------- */
 let task = null, wishDay = null, chosen = [], fetching = null;
 function input(id, accept, cam) {
   const el = h('input', { type: 'file', id: `in-${id}`, accept, capture: cam ? 'environment' : null, multiple: !cam });
-  el.addEventListener('change', () => { const f = [...el.files]; el.value = ''; fetching?.close(); if (f.length) review(f); });
+  el.addEventListener('change', () => { const f = [...el.files]; el.value = ''; fetching?.close(); if (f.length) weigh(f).then((ok) => ok && review(f)); });
   el.addEventListener('cancel', () => fetching?.close());
   return el;
 }
@@ -252,6 +256,11 @@ function shoot(ch = null) {
   const d = sheet(c ? c.title : T`Was darf es sein?`, c?.info && h('p', {}, c.info), picker(() => d.close()));
 }
 const picker = (after) => h('div', { class: 'pick' }, [['foto', 'camera', T`Foto`], ['video', 'video', T`Video`], ['mediathek', 'images', T`Aus der Mediathek`]].map(([id, ic, label]) => h('button', { type: 'button', onclick: () => { after(); pickFrom(id); } }, icon(ic), label)));
+/** Das Vorladen beginnt gleich nach der Auswahl. Unterwegs fragt die App bei großen Mengen vorher. */
+async function weigh(files) {
+  const mb = files.reduce((n, f) => n + f.size, 0) / 1e6; if (mb < 50 || !roaming(S.weg)) return true;
+  return ask(T`Über dein Datenvolumen hochladen?`, T`Das sind etwa ${Math.round(mb)} MB. Im WLAN kostet dich das nichts.`, T`Trotzdem hochladen`, 'main');
+}
 const isVideo = (f) => f.type.startsWith('video/') || /\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name);
 function review(files) {
   const day = wishDay; chosen.push(...files.map((file) => prepare(file)));

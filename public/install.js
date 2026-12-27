@@ -8,7 +8,7 @@ addEventListener('appinstalled', () => { prompt = null; dismiss(); toast(T`Liegt
 export const onInstallChange = (fn) => { changed = fn; };
 
 const ua = navigator.userAgent;
-const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const android = /Android/.test(ua);
 // Browser, die in WhatsApp, Instagram und Co. stecken, können nichts installieren
 const inApp = /Instagram|FBAN|FBAV|WhatsApp|Snapchat|TikTok|; wv\)/i.test(ua);

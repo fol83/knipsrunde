@@ -155,7 +155,8 @@ async function tick() {
 export function init(o) {
   ({ app, save, changed } = o);
   if (!o.on || !available || FIXED_URL) return;
-  if (/^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(o.url || '')) { proven = s.url = o.url; setPublicUrl(o.url); changed(); openDoor(); }
+  if (/^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(o.url || '')) { proven = s.url = o.url; setPublicUrl(o.url); changed(); if (!o.closed) openDoor(); }
+  if (o.closed) { set('pause'); return; }
   on = true; set('start'); tick();
 }
 export function start() { if (on || !available || FIXED_URL) return; on = true; fails = 0; set('start'); tick(); }
@@ -170,5 +171,8 @@ export async function stop(forget = false) {
   cert = null; proven = ''; certTries = certNext = 0;
   set('aus', { url: '', expiry: null, listed: false, reason: '' }); setPublicUrl(''); save(''); changed();
 }
+/** Zeitweise zumachen: Tailscale läuft dann gar nicht, Anmeldung und Adresse bleiben für das nächste Mal */
+export function pause() { if (!on && s.step === 'pause') return; on = false; clearTimeout(timer); login?.kill(); funnel?.kill(); login = funnel = null; quit(); set('pause'); }
+export function resume() { if (on || !available || FIXED_URL) return; on = true; fails = 0; set('start'); tick(); }
 /** Beim Beenden der App: Tailscale mitnehmen, die Freigabe bleibt gespeichert */
 export function quit() { const p = daemon; daemon = null; p?.kill(); door?.closeAllConnections(); door?.close(); door = null; }

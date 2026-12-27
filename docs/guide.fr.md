@@ -11,7 +11,7 @@ Le manuel complet existe en [allemand](handbuch.md) et en [anglais](manual.md).
   - [Planifier ta première fête](#tour-planen)
   - [Inviter des personnes](#tour-einladen)
   - [Gérer les images](#tour-bilder)
-  - [Diaporama sur la télévision](#tour-fernseher)
+  - [Diaporama sur grand écran](#tour-fernseher)
   - [Défis à heure fixe](#tour-challenges)
   - [Une tablette comme photobooth](#tour-fotobox)
   - [Voyage avec journal](#tour-reise)
@@ -30,7 +30,7 @@ Le manuel complet existe en [allemand](handbuch.md) et en [anglais](manual.md).
 
 <a name="ueberblick"></a>
 ### Ce que fait Knipsrunde
-Les invités scannent un code QR, saisissent leur nom et prennent des photos. Toutes les images arrivent dans un album commun sur ton propre serveur et, si tu veux, en direct sur la télévision. Personne n’a besoin d’une application ni d’un compte.
+Les invités scannent un code QR, saisissent leur nom et prennent des photos. Toutes les images arrivent dans un album commun sur ton propre serveur et, si tu veux, en direct sur l’écran. Personne n’a besoin d’une application ni d’un compte.
 
 L’espace d’administration existe en allemand et en anglais. Les visites guidées t’accompagnent en français.
 
@@ -82,16 +82,16 @@ L’espace d’administration existe en allemand et en anglais. Les visites guid
 4. Limite l’espace si nécessaire, ou fais supprimer la fête automatiquement à une date précise.
 
 <a name="tour-fernseher"></a>
-### Diaporama sur la télévision
-1. Ouvre l’adresse sur la télévision et saisis ici le code affiché. Ou lance le diaporama sur un ordinateur ou une tablette et recopie l’écran.
-2. Commande la télévision depuis ton téléphone : pause, image suivante ou classement.
-3. Règle ici la durée des images et ce qui s’affiche. La télévision l’applique aussitôt.
+### Diaporama sur grand écran
+1. Ouvre l’adresse sur un téléviseur, un projecteur ou un moniteur avec navigateur et saisis ici le code affiché. Ou lance le diaporama sur un ordinateur portable et branche-le.
+2. Commande l’écran depuis ton téléphone : pause, image suivante ou classement.
+3. Règle ici la durée des images et ce qui s’affiche. L’écran l’applique aussitôt.
 
 <a name="tour-challenges"></a>
 ### Défis à heure fixe
 1. Les défis sont de petites missions photo avec des points. Crée les tiens ou prends un modèle.
 2. Ici, tu trouves des idées avec un horaire, adaptées à l’occasion. Par exemple des photos du buffet à 22 h, avec compte à rebours et points bonus.
-3. Quand un défi commence, la télévision l’affiche en grand jusqu’à la fin, puis montre le résultat. Règle ici la durée.
+3. Quand un défi commence, l’écran l’affiche en grand jusqu’à la fin, puis montre le résultat. Règle ici la durée.
 
 <a name="tour-fotobox"></a>
 ### Une tablette comme photobooth
@@ -155,7 +155,7 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 
 <a name="gast-bilder"></a>
 ### Tes images
-Ne photographie que des personnes d’accord, et demande aux parents pour les enfants. Tous les invités voient tes images une fois validées, aussi sur la télévision. Tu peux supprimer tes propres images à tout moment dans la grande vue.
+Ne photographie que des personnes d’accord, et demande aux parents pour les enfants. Tous les invités voient tes images une fois validées, aussi sur l’écran. Tu peux supprimer tes propres images à tout moment dans la grande vue.
 
 Tu es sur une image et tu ne le souhaites pas ? Dis-le directement ou demande à l’hôte de la supprimer.
 

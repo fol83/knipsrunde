@@ -1,6 +1,7 @@
 // Admins einer Veranstaltung: einladen, entfernen, und die Seite zum Annehmen der Einladung
 import { T } from './i18n.js';
 import { api, ask, attempt, avatar, btn, copy, day, dayTime, fill, h, icon, iconBtn, plural, shareLink, sheet, toast } from './common.js';
+import { guestAdmins } from './gast.js';
 import { newPassword, pwField, sure, userField } from './konto.js';
 
 function linkSheet(name, r, reset, event) {
@@ -15,11 +16,11 @@ export function adminsView(url, event) {
   const draw = () => fill(el,
     h('div', { class: 'panel' }, h('h2', {}, T`Admins dieser Veranstaltung`), h('p', { class: 'small soft' }, T`Sie sehen und verwalten nur „${event.name}“. Andere Veranstaltungen, den Drucker und das Löschen der Veranstaltung behältst du.`),
       h('div', { class: 'rank' }, avatar(T`Du`), h('div', { class: 'grow' }, h('b', {}, T`Du`), h('span', { class: 'role' }, icon('key'), T`Hauptverwaltung`), h('p', { class: 'small soft' }, T`Darf alles, auch löschen und Admins einladen.`))),
-      L.admins.length ? h('div', {}, L.admins.map((a) => h('div', { class: 'rank' }, avatar(a.name), h('div', { class: 'grow' }, h('b', {}, a.name), h('span', { class: 'role' }, icon('key'), T`Admin`), h('p', { class: 'small soft link' }, a.user), h('p', { class: 'small soft' }, a.seen ? T`Zuletzt aktiv: ${dayTime(a.seen)} Uhr` : T`Gerade nirgends angemeldet`)),
-        iconBtn('key', T`Neues Passwort für ${a.name}`, attempt(async () => { linkSheet(a.name, await sure(() => api('POST', url(`/admins/${a.id}/passwort`))), true, event.name); await load(); })),
+      L.admins.length ? h('div', {}, L.admins.map((a) => h('div', { class: 'rank' }, avatar(a.name), h('div', { class: 'grow' }, h('b', {}, a.name), h('span', { class: 'role' }, icon('key'), T`Admin`), h('p', { class: 'small soft link' }, a.guest ? T`Über die Gästeliste, ohne Passwort` : a.user), h('p', { class: 'small soft' }, a.seen ? T`Zuletzt aktiv: ${dayTime(a.seen)} Uhr` : T`Gerade nirgends angemeldet`)),
+        !a.guest && iconBtn('key', T`Neues Passwort für ${a.name}`, attempt(async () => { linkSheet(a.name, await sure(() => api('POST', url(`/admins/${a.id}/passwort`))), true, event.name); await load(); })),
         iconBtn('trash', T`${a.name} entfernen`, attempt(async () => { if (await ask(T`${a.name} entfernen?`, T`Der Zugang zu dieser Veranstaltung endet sofort. Ohne weitere Veranstaltung wird auch das Konto gelöscht. Bilder bleiben erhalten.`, T`Entfernen`)) { L = await api('DELETE', url(`/admins/${a.id}`)); draw(); } })))))
         : h('p', { class: 'soft' }, T`Noch niemand. Zurzeit verwaltest nur du diese Veranstaltung.`)),
-    h('div', { class: 'stack' }, h('div', { class: 'panel', 'data-tour': 'admin' }, h('h2', {}, T`Admin einladen`), h('p', { class: 'small soft' }, T`Du bekommst einen Link zum Weiterschicken. Das Passwort legt die Person selbst fest.`), inviteForm()),
+    h('div', { class: 'stack' }, guestAdmins(url, L.guests, (r) => { L = r; draw(); }), h('div', { class: 'panel', 'data-tour': 'admin' }, h('h2', {}, T`Jemand anderen einladen`), h('p', { class: 'small soft' }, T`Du bekommst einen Link zum Weiterschicken. Das Passwort legt die Person selbst fest.`), inviteForm()),
       L.others.length > 0 && h('div', { class: 'panel' }, h('h2', {}, T`Schon Admin bei einer anderen Veranstaltung`), h('div', {}, L.others.map((o) => h('div', { class: 'rank' }, avatar(o.name), h('div', { class: 'grow' }, h('b', {}, o.name), h('p', { class: 'small soft link' }, o.user)), btn(T`Hinzufügen`, attempt(async () => { L = await sure(() => api('POST', url('/admins'), { id: o.id })); draw(); toast(T`${o.name} ist jetzt Admin`); }), { cls: 'small' }))))),
       L.invites.length > 0 && h('div', { class: 'panel' }, h('h2', {}, T`Offene Einladungen`), h('div', {}, L.invites.map((i) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, i.name), h('p', { class: 'small soft' }, i.reset ? T`Neues Passwort, gilt bis ${dayTime(i.expires)} Uhr` : T`Gilt bis ${dayTime(i.expires)} Uhr`)), btn(T`Zurückziehen`, attempt(async () => { L = await api('DELETE', url(`/einladungen/${i.id}`)); draw(); }), { cls: 'small' })))))));
   function inviteForm() {

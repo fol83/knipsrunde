@@ -35,10 +35,16 @@ export const FRAMES = {
   film: { name: T`Filmstreifen`, m: 40, top: 100, band: 190, bg: '#141416', ink: '#f4e9c8' }, gold: { name: T`Gold`, m: 74, top: 74, band: 180, bg: '#14213a', ink: '#e7c873' }, konfetti: { name: T`Konfetti`, m: 80, top: 80, band: 180, bg: '#ffffff', ink: '#1b1f3b' },
   herzen: { name: T`Herzen`, m: 80, top: 80, band: 180, bg: '#fff0f1', ink: '#a3213c' }, schnee: { name: T`Schnee`, m: 80, top: 80, band: 180, bg: '#1d3d5c', ink: '#ffffff' },
 };
+/** Selbst gestalteter Rahmen: ein Bild mit durchsichtigem Fenster, quer und hoch */
+const own = {};
+FRAMES.eigen = { name: T`Eigener Rahmen`, m: 30, top: 30, band: 150, own: true };
+export async function loadOwn(list, src) { for (const k of ['rahmenq', 'rahmenh']) { const o = list?.[k]; if (!o) { delete own[k]; continue; } if (own[k]?.v === o.v) continue; const i = new Image(); i.src = src(k, o.v); try { await i.decode(); own[k] = { img: i, win: o.win, v: o.v }; } catch { delete own[k]; } } }
+export const ownFor = ([W, H]) => own[W > H ? 'rahmenq' : 'rahmenh'];
 export const paper = (wide) => (wide ? [1800, 1200] : [1200, 1800]);
 /** Plätze der Bilder auf dem Papier: [x, y, Breite, Höhe] */
 export function slots(kind, frame, [W, H]) {
-  const { m, top, band } = FRAMES[frame] || FRAMES.farbe, g = 30;
+  const { m, top, band } = FRAMES[frame] || FRAMES.farbe, g = 30, o = frame === 'eigen' && ownFor([W, H]);
+  if (o) { const [x, y, w, h] = o.win; if (kind !== 'collage') return [[x, y, w, h]]; const a = (w - g) / 2, b = (h - g) / 2; return [0, 1, 2, 3].map((i) => [x + (i % 2) * (a + g), y + Math.floor(i / 2) * (b + g), a, b]); }
   if (kind !== 'collage') return [[m, top, W - 2 * m, H - top - (band || 0)]];
   const a = m || g, t = top || g, w = (W - 2 * a - g) / 2, h = (H - t - (band || g) - g) / 2;
   return [0, 1, 2, 3].map((i) => [a + (i % 2) * (w + g), t + Math.floor(i / 2) * (h + g), w, h]);
@@ -54,6 +60,7 @@ function scatter(x, W, H, f, draw) {
 }
 /** Hintergrund, Schmuck und Beschriftung zeichnen. Die Bilder kommen danach auf ihre Plätze. */
 export function paintFrame(x, key, [W, H], ev) {
+  if (key === 'eigen' && ownFor([W, H])) { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); return; }
   const f = FRAMES[key] || FRAMES.farbe, ink = f.ink || '#1b1f3b';
   x.fillStyle = f.bg || (key === 'ohne' ? '#fff' : ev.color); x.fillRect(0, 0, W, H); if (!f.band) return;
   if (key === 'film') { x.fillStyle = '#fdfcf8'; for (let a = 28; a < W - 30; a += 76) { x.beginPath(); x.roundRect(a, 26, 44, 48, 9); x.fill(); x.beginPath(); x.roundRect(a, H - 60, 44, 40, 9); x.fill(); } }
@@ -72,5 +79,6 @@ export function composeBox(shots, kind, { frame, filter, ev, wide, scale = 1 }) 
   const size = paper(wide), c = document.createElement('canvas'); c.width = size[0] * scale; c.height = size[1] * scale; const x = c.getContext('2d'); x.scale(scale, scale); x.imageSmoothingQuality = 'high';
   paintFrame(x, frame, size, ev); const place = slots(kind, frame, size);
   shots.map((s) => filtered(s, filter)).forEach((s, i) => { const [a, b, w, h] = place[i], k = Math.max(w / s.width, h / s.height), sw = w / k, sh = h / k; x.drawImage(s, (s.width - sw) / 2, (s.height - sh) / 2, sw, sh, a, b, w, h); });
+  if (frame === 'eigen' && ownFor(size)) x.drawImage(ownFor(size).img, 0, 0, size[0], size[1]);
   return c;
 }

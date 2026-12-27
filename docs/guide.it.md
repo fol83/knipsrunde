@@ -11,7 +11,7 @@ Il manuale completo è in [tedesco](handbuch.md) e in [inglese](manual.md).
   - [Pianificare la prima festa](#tour-planen)
   - [Invitare gli ospiti](#tour-einladen)
   - [Gestire le immagini](#tour-bilder)
-  - [Presentazione sul televisore](#tour-fernseher)
+  - [Presentazione sul grande schermo](#tour-fernseher)
   - [Sfide a orario](#tour-challenges)
   - [Un tablet come cabina foto](#tour-fotobox)
   - [Viaggio con diario](#tour-reise)
@@ -30,7 +30,7 @@ Il manuale completo è in [tedesco](handbuch.md) e in [inglese](manual.md).
 
 <a name="ueberblick"></a>
 ### Che cosa fa Knipsrunde
-Gli ospiti scansionano un codice QR, scrivono il loro nome e scattano. Tutte le immagini arrivano in un album comune sul tuo server e, se vuoi, in diretta sul televisore. Nessuno ha bisogno di un’app o di un account.
+Gli ospiti scansionano un codice QR, scrivono il loro nome e scattano. Tutte le immagini arrivano in un album comune sul tuo server e, se vuoi, in diretta sullo schermo. Nessuno ha bisogno di un’app o di un account.
 
 L’area di gestione è in tedesco e in inglese. I tour guidati ti accompagnano in italiano.
 
@@ -82,16 +82,16 @@ L’area di gestione è in tedesco e in inglese. I tour guidati ti accompagnano 
 4. Se serve, limita lo spazio o fai eliminare la festa automaticamente in un certo giorno.
 
 <a name="tour-fernseher"></a>
-### Presentazione sul televisore
-1. Apri l’indirizzo sul televisore e inserisci qui il codice che appare. Oppure avvia la presentazione su un portatile o un tablet e duplica lo schermo.
-2. Comanda il televisore dal telefono: pausa, immagine successiva o classifica.
-3. Qui regoli quanto resta un’immagine e che cosa viene mostrato. Il televisore lo applica subito.
+### Presentazione sul grande schermo
+1. Apri l’indirizzo su un televisore, proiettore o monitor con browser e inserisci qui il codice che appare. Oppure avvia la presentazione su un portatile e collegalo.
+2. Comanda lo schermo dal telefono: pausa, immagine successiva o classifica.
+3. Qui regoli quanto resta un’immagine e che cosa viene mostrato. Lo schermo lo applica subito.
 
 <a name="tour-challenges"></a>
 ### Sfide a orario
 1. Le sfide sono piccoli compiti fotografici con punti. Creane di tue o usa un modello pronto.
 2. Qui trovi idee con orario, adatte all’occasione. Per esempio foto del buffet alle 22, con conto alla rovescia e punti extra.
-3. Quando inizia una sfida, il televisore la mostra in grande fino alla fine e poi il risultato. Regola qui per quanto tempo.
+3. Quando inizia una sfida, lo schermo la mostra in grande fino alla fine e poi il risultato. Regola qui per quanto tempo.
 
 <a name="tour-fotobox"></a>
 ### Un tablet come cabina foto
@@ -155,7 +155,7 @@ I componenti di altri autori mantengono le loro licenze. L’elenco completo si 
 
 <a name="gast-bilder"></a>
 ### Le tue immagini
-Fotografa solo chi è d’accordo e, per i bambini, chiedi ai genitori. Tutti gli ospiti vedono le tue immagini quando sono approvate, anche sul televisore. Puoi eliminare le tue immagini in qualsiasi momento nella vista grande.
+Fotografa solo chi è d’accordo e, per i bambini, chiedi ai genitori. Tutti gli ospiti vedono le tue immagini quando sono approvate, anche sullo schermo. Puoi eliminare le tue immagini in qualsiasi momento nella vista grande.
 
 Sei in un’immagine e non lo vuoi? Dillo direttamente o chiedi a chi ospita di eliminarla.
 

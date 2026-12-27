@@ -2,6 +2,7 @@
 import { strength } from './staerke.js';
 import { homeNav, shell } from './rahmen.js';
 import { printerSheet } from './fotobox.js';
+import { piSheet } from './raspi.js';
 import { T } from './i18n.js';
 import { $, api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, langPick, plural, sheet, toast } from './common.js';
 import { reachPanel } from './erreichbar.js';
@@ -129,19 +130,27 @@ export async function accountView(app, part, ME, logout) {
   }
   if (server) {
     c = await api('GET', K);
-    const state = h('div', { class: 'panel' });
+    const state = h('div', { class: 'panel' }), diag = h('div', { class: 'panel' });
     reach = reachPanel(c, () => refresh()); const out = reach.el;
-    fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, law, about)));
+    fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, diag, law, about)));
     const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 });
+    const showDiag = attempt(async () => {
+      const x = await api('GET', '/api/admin/server/diagnose'), KIND = { fehler: T`Fehler`, langsam: T`Langsam`, browser: T`Browser` };
+      fill(diag, h('h2', {}, T`Protokoll und Diagnose`), h('p', { class: 'small soft' }, T`Letzte sieben Tage, auf ${x.machine.prozessor}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.`),
+        h('p', {}, x.fehler + x.langsam ? T`${x.fehler} Fehler, ${x.langsam} langsame Anfragen` : T`Alles unauffällig`), x.fotos > 0 && h('p', { class: 'small soft' }, T`${x.fotos} Fotos vorbereitet, im Schnitt ${(x.fotoMs / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} Sekunden je Foto`),
+        x.liste.length > 0 && h('details', {}, h('summary', {}, T`Auffälliges ansehen`), h('ul', { class: 'plain small', style: 'padding-top:10px' }, x.liste.map((e) => h('li', {}, h('b', {}, `${KIND[e.art]}, ${e.anzahl}×: `), e.text)))),
+        h('a', { class: 'btn small', href: '/api/admin/server/diagnose.txt', download: '' }, icon('download'), T`Diagnose herunterladen`));
+    });
     const line = (ic, n, v, act) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)), act);
     refresh = attempt(async () => {
       const s = await api('GET', '/api/admin/server'), printer = attempt(async () => { const p = await api('GET', '/api/admin/drucker'); printerSheet(p.config, p.status, refresh); });
       fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))),
         line('globe', T`Adresse für Gäste`, s.address || (s.soon ? T`${s.soon}, wird gerade freigeschaltet` : T`Nur im Heimnetz`), btn(s.address ? T`Ändern` : s.soon ? T`Anzeigen` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
         line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' })),
+        line('tv', T`Raspberry Pi 5`, T`Als Anzeige am Bildschirm oder als eigener Server`, btn(T`Einrichten`, () => piSheet(s.address), { cls: 'small' })),
         line('check', T`Einrichtungs-Assistent`, T`Führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches.`, h('a', { class: 'btn small', href: '#/einrichtung', 'data-tour': 'assistent' }, T`Öffnen`))));
     });
-    await Promise.all([refresh(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
+    await Promise.all([refresh(), showDiag(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
     return;
   }
   await again();

@@ -15,9 +15,8 @@ h1, h2, .big { font-family: Anybody, system-ui, sans-serif; font-weight: 800; fo
 .cap { position: absolute; left: calc(2.2 * var(--u)); bottom: calc(2 * var(--u)); max-width: 62%; background: #0a0c18c4; border-radius: calc(.8 * var(--u)); padding: calc(.7 * var(--u)) calc(1.3 * var(--u)); }
 .cap b { font-size: calc(2.1 * var(--u)); display: block; line-height: 1.2; } .cap .new { background: var(--box); color: #1b1f3b; border-radius: calc(.4 * var(--u)); padding: 0 calc(.6 * var(--u)); margin-right: calc(.7 * var(--u)); }
 .multi .cap { left: calc(.8 * var(--u)); bottom: calc(.8 * var(--u)); max-width: calc(100% - 1.6 * var(--u)); padding: calc(.35 * var(--u)) calc(.8 * var(--u)); font-size: calc(1.3 * var(--u)); } .multi .cap b { font-size: calc(1.5 * var(--u)); }
-.t-fade { animation: fade 1.1s both; } .t-slide { animation: slide .9s cubic-bezier(.2, .8, .2, 1) both; } .t-zoom { animation: fade 1.1s both; }
 .t-zoom .pics:not(.multi) img { animation: ken var(--d) linear both; } .t-zoom.alt .pics:not(.multi) img { animation-direction: reverse; }
-@keyframes fade { from { opacity: 0; } } @keyframes slide { from { transform: translateX(100%); } } @keyframes ken { from { transform: scale(1); } to { transform: scale(1.09); } }
+@keyframes ken { from { transform: scale(1); } to { transform: scale(1.09); } }
 .card { background: var(--box); color: #1b1f3b; display: grid; align-content: center; gap: calc(2.4 * var(--u)); padding: calc(6 * var(--u)) calc(8 * var(--u)); }
 .card h1 { font-size: calc(7 * var(--u)); } .card p { font-size: calc(2.6 * var(--u)); max-width: 40em; }
 .card.red { background: #c9252b; color: #fff; } .card .big { font-size: calc(11 * var(--u)); font-variant-numeric: tabular-nums; }
@@ -31,7 +30,7 @@ h1, h2, .big { font-family: Anybody, system-ui, sans-serif; font-weight: 800; fo
 .paused { position: absolute; right: calc(2 * var(--u)); top: calc(2 * var(--u)); background: #0a0c18c4; border-radius: calc(.8 * var(--u)); padding: calc(.5 * var(--u)) calc(1.2 * var(--u)); }
 #hint { position: absolute; left: 0; right: 0; bottom: calc(3 * var(--u)); margin: auto; width: max-content; max-width: 80vw; background: #0a0c18e0; border-radius: calc(1 * var(--u)); padding: calc(1 * var(--u)) calc(1.8 * var(--u)); text-align: center; }
 .wait { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: calc(5 * var(--u)); } .wait .qrbig { background: #fff; padding: calc(1.8 * var(--u)); border-radius: calc(1.4 * var(--u)); width: calc(28 * var(--u)); display: block; } .code { font: 800 calc(13 * var(--u))/1 Anybody, sans-serif; letter-spacing: .06em; }
-@media (prefers-reduced-motion: reduce) { .t-slide, .t-zoom, .t-zoom img, .pola { animation: fade .6s both !important; } }
+@media (prefers-reduced-motion: reduce) { .t-zoom img, .pola { animation: fade .6s both !important; } }
 .wait h1 { font-size: calc(5.4 * var(--u)); hyphens: auto; }
 #stage:has(> .card.red:last-child) ~ #over .blitz { display: none; }
 .card { padding-right: calc(18 * var(--u)); }

@@ -1,0 +1,95 @@
+// Slideshow als Videostrom (HLS): AirPlay-Fernseher und Apple TV holen ihn selbst ab, das Handy muss nichts spiegeln.
+// Jedes Bild wird nur einmal zu einer kurzen Szene gerechnet. Danach kostet das Abspielen fast keine Leistung.
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import QRCode from 'qrcode';
+import sharp from 'sharp';
+import { TMP } from './config.js';
+import { backdrop, caption, esc, FONT } from './film.js';
+import { ffmpeg, fileOf, probe } from './media.js';
+import { note, timed } from './protokoll.js';
+
+const W = 1920, H = 1080, FPS = 25, STEP = 2, AHEAD = 14, WINDOW = 14, REST = 60e3;
+const enc = ['-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-crf', '21', '-maxrate', '8M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * STEP), '-keyint_min', String(FPS * STEP), '-sc_threshold', '0', '-bf', '0', '-video_track_timescale', '90000',
+  '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-map_metadata', '-1', '-f', 'mp4'];
+const even = (n) => Math.max(4, Math.round(n / STEP) * STEP), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const senders = new Map();
+export const DIR = path.join(TMP, 'strom');
+await fsp.rm(DIR, { recursive: true, force: true }).catch(() => {}); // Reste vom letzten Lauf
+
+async function still(jpg, secs, out) {
+  await ffmpeg(['-loop', '1', '-framerate', String(FPS), '-t', String(secs), '-i', jpg, '-f', 'lavfi', '-t', String(secs), '-i', 'anullsrc=r=48000:cl=stereo', '-vf', `fade=t=in:d=0.4,fade=t=out:st=${secs - 0.4}:d=0.4,format=yuv420p`, '-map', '0:v', '-map', '1:a', '-preset', 'superfast', '-tune', 'stillimage', ...enc, `${out}.neu`]);
+  await fsp.rename(`${out}.neu`, out); return secs;
+}
+async function photo(m, o, out) {
+  const src = fileOf(m, 'web'), fg = await sharp(src).resize(W, H, { fit: 'inside' }).toBuffer(), text = caption([o.names && m.name, o.captions && m.caption].filter(Boolean).join(': ')), layers = [{ input: fg, gravity: 'centre' }];
+  if (text) layers.push({ input: text, gravity: 'south' });
+  await sharp(await backdrop(src)).composite(layers).jpeg({ quality: 92 }).toFile(`${out}.jpg`);
+  try { return await still(`${out}.jpg`, even(o.duration), out); } finally { await fsp.rm(`${out}.jpg`, { force: true }); }
+}
+async function video(m, o, out) {
+  const src = fileOf(m, 'web'), len = Math.max(STEP, Math.floor(Math.min(m.dur, o.videoMax) / STEP) * STEP), bg = `${out}.png`;
+  await sharp(await backdrop(fileOf(m, 'poster'))).png({ compressionLevel: 1 }).toFile(bg);
+  const sound = o.sound && (await probe(src, 'mp4')).streams.some((s) => s.codec_type === 'audio');
+  const inp = ['-loop', '1', '-framerate', String(FPS), '-t', String(len), '-i', bg, '-t', String(len), '-i', src, '-f', 'lavfi', '-t', String(len), '-i', 'anullsrc=r=48000:cl=stereo'];
+  const g = `[1:v]scale=${W}:${H}:force_original_aspect_ratio=decrease,setsar=1,fps=${FPS},tpad=stop_mode=clone:stop_duration=${STEP}[v];[0:v][v]overlay=(W-w)/2:(H-h)/2,fade=t=in:d=0.4,fade=t=out:st=${len - 0.4}:d=0.4,format=yuv420p[z];${sound ? `[1:a]aresample=48000,apad,atrim=0:${len}[s]` : '[2:a]anull[s]'}`;
+  try { await ffmpeg([...inp, '-filter_complex', g, '-map', '[z]', '-map', '[s]', '-t', String(len), '-preset', 'veryfast', ...enc, `${out}.neu`]); await fsp.rename(`${out}.neu`, out); return len; } finally { await fsp.rm(bg, { force: true }); }
+}
+/** Textkarte in der Farbe der Feier: Überschrift, Zeilen, auf Wunsch ein QR-Code */
+async function card(c, color, out) {
+  const wrap = (t, n) => { const l = ['']; for (const w of String(t).split(/\s+/)) { if ((l.at(-1) + w).length > n && l.at(-1)) l.push(''); l[l.length - 1] += `${w} `; } return l.map((x) => x.trim()).slice(0, 3); };
+  const head = wrap(c.title, c.qr ? 20 : 30), rows = c.rows || [], y0 = (H - head.length * 120 - rows.length * 78) / 2 + 80;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="${color}"/>${c.small ? `<text x="140" y="${y0 - 120}" font-family="${FONT}" font-size="46" font-weight="600" fill="#1b1f3bcc">${esc(c.small)}</text>` : ''}
+    ${head.map((l, i) => `<text x="140" y="${y0 + i * 120}" font-family="${FONT}" font-size="104" font-weight="800" fill="#1b1f3b">${esc(l)}</text>`).join('')}
+    ${rows.map((r, i) => `<text x="144" y="${y0 + head.length * 120 + i * 78}" font-family="${FONT}" font-size="50" font-weight="500" fill="#1b1f3b">${esc(r)}</text>`).join('')}</svg>`;
+  const layers = c.qr ? [{ input: await sharp(await QRCode.toBuffer(c.qr, { width: 560, margin: 2 })).toBuffer(), left: W - 700, top: (H - 560) / 2 }] : [];
+  await sharp(Buffer.from(svg)).composite(layers).jpeg({ quality: 94 }).toFile(`${out}.jpg`);
+  try { return await still(`${out}.jpg`, c.secs || 6, out); } finally { await fsp.rm(`${out}.jpg`, { force: true }); }
+}
+
+class Sender {
+  constructor(id, source) { this.id = id; this.source = source; this.dir = path.join(DIR, String(id)); this.parts = []; this.n = 0; this.end = 0; this.seq = 0; this.shown = new Map(); this.ready = new Map(); this.busy = new Set(); this.since = Date.now(); this.last = Date.now(); this.count = 0; this.run().catch((e) => { console.error('Videostrom:', e.message); }).finally(() => this.stop()); }
+  async stop() { if (this.over) return; this.over = true; if (senders.get(this.id) === this) senders.delete(this.id); note('strom', { szenen: this.count, minuten: Math.round((Date.now() - this.since) / 6e4) }); await wait(1500); if (!senders.has(this.id)) await fsp.rm(this.dir, { recursive: true, force: true }).catch(() => {}); }
+  key(m, o) { return path.join(this.dir, `${m.id}-${m.type === 'photo' ? even(o.duration) : `${o.videoMax}${o.sound ? 't' : ''}`}-${o.names ? 1 : 0}${o.captions ? 1 : 0}-${m.caption.length}.mp4`); }
+  /** Videos rechnet er im Hintergrund vor. Bis sie fertig sind, laufen Fotos weiter. */
+  prepare(m, o) { const f = this.key(m, o); if (this.ready.has(f) || this.busy.size) return; this.busy.add(f); timed('AirPlay-Video', () => video(m, o, f)).then((s) => this.ready.set(f, s), (e) => { console.error(`Videostrom, ${m.id}:`, e.message); this.ready.set(f, 0); }).finally(() => this.busy.delete(f)); }
+  choose(list, o) {
+    const can = list.filter((m) => { if (m.type === 'photo') return this.ready.get(this.key(m, o)) !== 0; const s = this.ready.get(this.key(m, o)); if (s === undefined) this.prepare(m, o); return s > 0; }); if (!can.length) return null;
+    const times = (m) => this.shown.get(m.id) || 0, fresh = can.filter((m) => m.created > this.since && !times(m)).at(0); if (fresh) return fresh;
+    const low = Math.min(...can.map(times)), row = can.filter((m) => times(m) === low); return o.order === 'mix' ? row[Math.floor(Math.random() * row.length)] : o.order === 'new' ? row.at(-1) : row[0];
+  }
+  async scene() {
+    const s = this.source(), o = s.opt; let c = s.now && this.count % 2 === 0 ? s.now : null;
+    if (!c && !s.now && o.every && this.count % (o.every + 1) === o.every) c = s.cards[this.turn = ((this.turn ?? -1) + 1) % Math.max(1, s.cards.length)];
+    const m = !c && this.choose(s.now?.media?.length ? s.now.media : s.media, o); this.count++;
+    if (m) { const f = this.key(m, o); this.shown.set(m.id, (this.shown.get(m.id) || 0) + 1); if (!this.ready.has(f)) { try { this.ready.set(f, await timed('AirPlay-Szene', () => photo(m, o, f))); } catch (e) { console.error(`Videostrom, ${m.id}:`, e.message); this.ready.set(f, 0); return null; } } return { f, secs: this.ready.get(f) }; }
+    const f = path.join(this.dir, 'karte.mp4'); return { f, secs: await card(c || s.empty, s.color, f) };
+  }
+  async run() {
+    await fsp.mkdir(this.dir, { recursive: true }); let fails = 0;
+    while (Date.now() - this.last < REST) {
+      if (this.t0 && this.end - (Date.now() - this.t0) / 1000 > AHEAD) { await wait(400); continue; }
+      const x = await this.scene(); if (!x?.secs) { if (++fails > 20) throw new Error('Keine Szene lässt sich erstellen'); continue; } fails = 0;
+      // Zeitstempel laufen ohne Lücke weiter, dadurch braucht der Fernseher zwischen zwei Bildern nicht neu anzusetzen
+      const from = this.n; await ffmpeg(['-i', x.f, '-map', '0', '-c', 'copy', '-bsf:v', 'h264_mp4toannexb', '-f', 'segment', '-segment_time', String(STEP), '-segment_time_delta', '0.05', '-segment_format', 'mpegts', '-initial_offset', String(this.end + 10), '-segment_start_number', String(from), path.join(this.dir, '%d.ts')]);
+      const made = Math.round(x.secs / STEP); for (let i = 0; i < made; i++) { await this.count4(path.join(this.dir, `${from + i}.ts`)); this.parts.push(from + i); }
+      this.n += made; this.end += x.secs; if (!this.t0 && this.n >= 3) this.t0 = Date.now();
+      while (this.parts.length > WINDOW + Math.ceil(AHEAD / STEP)) { const old = this.parts.shift(); this.seq = old + 1; fsp.rm(path.join(this.dir, `${old - 20}.ts`), { force: true }).catch(() => {}); }
+    }
+  }
+  /** Jedes Stück entsteht für sich. Die Paketzähler (0 bis 15 je Spur) müssen trotzdem durchlaufen, sonst vermutet der Fernseher Übertragungsfehler. */
+  async count4(file) {
+    const b = await fsp.readFile(file), at = (this.cc ??= new Map());
+    for (let i = 0; i + 188 <= b.length; i += 188) { const pid = ((b[i + 1] & 31) << 8) | b[i + 2]; let n = at.get(pid) ?? 15; if (b[i + 3] & 16) n = (n + 1) & 15; at.set(pid, n); b[i + 3] = (b[i + 3] & 0xf0) | n; }
+    await fsp.writeFile(file, b);
+  }
+  playlist() { const l = this.parts; return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-TARGETDURATION:${STEP}\n#EXT-X-MEDIA-SEQUENCE:${l[0]}\n${l.map((n) => `#EXTINF:${STEP}.000,\n${n}.ts`).join('\n')}\n`; }
+}
+export const MASTER = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=8500000,AVERAGE-BANDWIDTH=2500000,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=${W}x${H},FRAME-RATE=${FPS}.000\nbild.m3u8\n`;
+/** Startet den Strom bei Bedarf und wartet, bis die ersten Sekunden da sind */
+export async function playlist(id, source) {
+  let s = senders.get(id); if (!s || s.over) { if (senders.size >= 2) throw new Error('voll'); s = new Sender(id, source); senders.set(id, s); note('strom', { start: true }); }
+  s.last = Date.now(); for (let i = 0; i < 100 && s.n < 3 && !s.over; i++) await wait(200); if (s.n < 3) throw new Error('nicht bereit'); return s.playlist();
+}
+export function piece(id, n) { const s = senders.get(id); if (!s) return null; s.last = Date.now(); return path.join(s.dir, `${n}.ts`); }
+export const streaming = (id) => senders.has(id);

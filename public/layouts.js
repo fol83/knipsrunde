@@ -2,6 +2,13 @@
 const INK = '#1b1f3b', NIGHT = '#2b315a', DISPLAY = 'Anybody, system-ui, sans-serif', BODY = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 export const SIZES = { karte: [1654, 2339], handy: [1080, 1920], mini: [1004, 638] };
 
+/** Beim Zerlegen für den Editor wandern Texte, Fotos und QR-Codes in diese Liste, statt gezeichnet zu werden */
+let rec = null;
+function take(c, W, x, y, w, h, more) {
+  const m = c.getTransform(), k = Math.hypot(m.a, m.b), f = 1000 / W, cx = x + w / 2, cy = y + h / 2, X = (m.a * cx + m.c * cy + m.e) * f, Y = (m.b * cx + m.d * cy + m.f) * f, R = (n) => Math.round(n * 10) / 10, B = w * k * f, H = h * k * f;
+  const it = { x: R(X - B / 2), y: R(Y - H / 2), w: R(B), h: R(H), r: R(Math.atan2(m.b, m.a) * 180 / Math.PI), ...more(k * f) }, i = rec.items.findIndex((o) => o.t === 'text' && it.t === 'text' && o.s === it.s && o.x === it.x && o.y === it.y); if (i >= 0) rec.items.splice(i, 1);
+  rec.items.push(it);
+}
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 /** Text in einen Kasten einpassen: so groß wie möglich, höchstens `max` */
 function text(c, str, x, y, w, h, { max = 100, weight = 800, stretch = 'expanded', color = INK, align = 'left', valign = 'top', lh = 1.06, face = DISPLAY } = {}) {
@@ -12,6 +19,11 @@ function text(c, str, x, y, w, h, { max = 100, weight = 800, stretch = 'expanded
   let s = max, lines;
   for (;;) { font(s); lines = wrap(); if (s <= 8 || (lines.length * s * lh <= h && lines.every((l) => c.measureText(l).width <= w))) break; s *= 0.96; }
   const tall = lines.length * s * lh, y0 = valign === 'bottom' ? y + h - tall : valign === 'middle' ? y + (h - tall) / 2 : y;
+  if (rec) {
+    const free = valign === 'top' ? Math.min(h, tall * 1.2) : h, one = { left: 'links', center: 'mitte', right: 'rechts' };
+    take(c, rec.W, x, y, w, free, (k) => ({ t: 'text', s: str, f: face === DISPLAY ? 'anybody' : 'normal', wt: weight, st: face === DISPLAY && stretch !== 'normal' ? stretch : '', z: Math.round(Math.min(max, h / lh) * k * 10) / 10, c: color, al: one[align], va: { top: 'oben', middle: 'mitte', bottom: 'unten' }[valign], lh }));
+    return { top: y0, bottom: y0 + tall, size: s };
+  }
   c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle';
   const ax = align === 'center' ? x + w / 2 : align === 'right' ? x + w : x;
   lines.forEach((l, i) => c.fillText(l, ax, y0 + (i + 0.5) * s * lh));
@@ -19,12 +31,17 @@ function text(c, str, x, y, w, h, { max = 100, weight = 800, stretch = 'expanded
 }
 /** Bild füllt den Kasten; Ausschnitt und Zoom kommen vom Nutzer */
 function cover(c, p, x, y, w, h) {
+  if (rec) { const q = rec.clip, near = q && Math.abs(q.w - w) < 3 && Math.abs(q.h - h) < 3; take(c, rec.W, x, y, w, h, (k) => ({ t: 'foto', k: near ? q.k : 'eck', rad: near ? Math.round(q.r * k) : 0, p: p.ref ? { ref: p.ref, x: p.x, y: p.y, z: p.z || 1 } : null, ...(w >= rec.W * 0.98 && h >= rec.W ? { dim: 0.9 } : {}) })); return; }
   const iw = p.img.naturalWidth, ih = p.img.naturalHeight, k = Math.max(w / iw, h / ih) * (p.z || 1);
   c.drawImage(p.img, x - (iw * k - w) * p.x, y - (ih * k - h) * p.y, iw * k, ih * k);
 }
-function clipped(c, path, draw) { c.save(); path(); c.clip(); draw(); c.restore(); }
+function clipped(c, path, draw) {
+  const was = rec?.clip;
+  if (rec) { rec.clip = null; const a = c.arc, r = c.roundRect; c.arc = (x, y, R, ...z) => { rec.clip = { k: 'kreis', w: 2 * R, h: 2 * R, r: 0 }; a.call(c, x, y, R, ...z); }; c.roundRect = (x, y, w, h, q) => { rec.clip = { k: 'rund', w, h, r: typeof q === 'number' ? q : 0 }; if (rec.clip.r === 0) rec.clip.k = 'eck'; r.call(c, x, y, w, h, q); }; c.save(); path(); delete c.arc; delete c.roundRect; } else { c.save(); path(); }
+  c.clip(); draw(); c.restore(); if (rec) rec.clip = was;
+}
 function photo(c, d, i, x, y, w, h, r = 0, empty = '#ffffff38', glyph = '#ffffffb0') {
-  const p = d.photos[i];
+  const p = d.photos[i]; if (rec && !p) { cover2(c, {}, x, y, w, h); return; }
   clipped(c, () => rr(c, x, y, w, h, r), () => { if (p) cover(c, p, x, y, w, h); else { c.fillStyle = empty; c.fillRect(x, y, w, h); camera(c, x + w / 2, y + h / 2, Math.min(w, h) * 0.34, glyph); } });
 }
 function camera(c, x, y, s, color) {
@@ -33,13 +50,15 @@ function camera(c, x, y, s, color) {
   c.beginPath(); c.moveTo(x - s * 0.2, y - s * 0.3); c.lineTo(x - s * 0.12, y - s * 0.43); c.lineTo(x + s * 0.12, y - s * 0.43); c.lineTo(x + s * 0.2, y - s * 0.3); c.stroke();
   c.beginPath(); c.arc(x, y + s * 0.03, s * 0.17, 0, 7); c.stroke(); c.restore();
 }
-function qr(c, d, x, y, s, r = s * 0.07) { c.fillStyle = '#fff'; rr(c, x, y, s, s, r); c.fill(); const m = s * 0.09; c.drawImage(d.qr, x + m, y + m, s - 2 * m, s - 2 * m); }
+const code = (c, img, x, y, s) => { if (rec) take(c, rec.W, x, y, s, s, () => ({ t: 'qr', k: img && img === rec.wifiQr ? 'wlan' : 'feier', bg: '' })); else c.drawImage(img, x, y, s, s); };
+function qr(c, d, x, y, s, r = s * 0.07) { if (rec) { take(c, rec.W, x, y, s, s, (k) => ({ t: 'qr', k: d.qr === rec.wifiQr ? 'wlan' : 'feier', bg: '#ffffff', rad: Math.round(r * k) })); return; } c.fillStyle = '#fff'; rr(c, x, y, s, s, r); c.fill(); const m = s * 0.09; code(c, d.qr, x + m, y + m, s - 2 * m); }
 const facts = (d) => [...d.date, d.place].filter(Boolean).join('\n');
 function word(c, d, x, y, w, h, { bg = INK, fg = '#fff', align = 'left' } = {}) {
   if (!d.word) return;
   const t = `${d.wordLabel}: ${d.word}`; let s = h * 0.44; const f = () => { c.font = `700 normal ${s}px ${DISPLAY}`; }; f();
   while (c.measureText(t).width > w - h * 0.8 && s > 8) { s *= 0.95; f(); }
   const bw = c.measureText(t).width + h * 0.8, bx = align === 'center' ? x + (w - bw) / 2 : x;
+  if (rec) { take(c, rec.W, bx, y, bw, h, (k) => ({ t: 'text', s: t, f: 'anybody', wt: 700, st: '', z: Math.round(h * 0.44 * k * 10) / 10, c: fg, bg, rad: Math.round(h * 0.24 * k), pad: Math.round(h * 0.2 * k), al: 'mitte', va: 'mitte', lh: 1.1 })); return; }
   c.fillStyle = bg; rr(c, bx, y, bw, h, h * 0.24); c.fill(); c.fillStyle = fg; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, bx + h * 0.4, y + h * 0.53);
 }
 const small = (c, d, x, y, w, h, o) => d.link && text(c, d.link, x, y, w, h, { max: h * 0.42, weight: 500, face: BODY, lh: 1.25, ...o });
@@ -85,7 +104,7 @@ export const LAYOUTS = {
     c.fillStyle = d.color; c.beginPath(); c.arc(W - m - 9 * u, by + 9 * u, 2.6 * u, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(W / 2, cy, R, 0, 7); c.fill();
     if (d.photos[0]) clipped(c, () => { c.beginPath(); c.arc(W / 2, cy, R * 0.9, 0, 7); }, () => cover(c, d.photos[0], W / 2 - R * 0.9, cy - R * 0.9, R * 1.8, R * 1.8));
-    else { const s = R * 1.24; c.drawImage(d.qr, W / 2 - s / 2, cy - s / 2, s, s); }
+    else { const s = R * 1.24; code(c, d.qr, W / 2 - s / 2, cy - s / 2, s); }
     const y = by + bh + 5 * u, q = d.photos[0] ? 30 * u : 0, tw = W - 2 * m - (q ? q + 5 * u : 0), wh = d.word ? 8 * u : 0;
     if (q) qr(c, d, W - m - q, low - q - (d.link ? 6 * u : 0), q);
     const f = text(c, facts(d), m, y, tw, (low - y) * 0.36, { max: 5.4 * u, weight: 700, stretch: 'normal', lh: 1.22 });
@@ -114,6 +133,7 @@ export const LAYOUTS = {
     const zone = H * (H / W < 1.6 ? 0.42 : 0.47), z = H / W < 1.6 ? Math.min(0.9, H / (163 * u)) : 1, spots = n === 1 ? [[50, 0.5, 58, -4]] : n === 2 ? [[31, 0.42, 45, -8], [68, 0.58, 45, 6]] : [[28, 0.33, 40, -9], [72, 0.36, 40, 7], [49, 0.69, 40, -3]];
     spots.forEach(([px, py, pw, a], i) => {
       const w = pw * u * z, h = w * 1.16; c.save(); c.translate(px * u, 4 * u + zone * py); c.rotate(a * Math.PI / 180);
+      if (rec) { take(c, rec.W, -w / 2, -h / 2, w, h, (k) => ({ t: 'foto', k: 'eck', rad: 0, p: d.photos[i]?.ref ? { ref: d.photos[i].ref, x: d.photos[i].x, y: d.photos[i].y, z: d.photos[i].z || 1 } : null, bw: Math.round(w * 0.055 * k), bc: '#ffffff', pola: true, sh: true })); c.restore(); return; }
       c.shadowColor = '#0009'; c.shadowBlur = 4 * u; c.shadowOffsetY = u; c.fillStyle = '#fff'; c.fillRect(-w / 2, -h / 2, w, h); c.shadowColor = 'transparent';
       const b = w * 0.055; photo(c, d, i, -w / 2 + b, -h / 2 + b, w - 2 * b, h - b - w * 0.2, 0, d.color, INK); c.restore();
     });
@@ -137,7 +157,7 @@ export const LAYOUTS = {
     const f = text(c, facts(d), x, t.bottom + 10 * u, w, H * 0.16, { max: 4.6 * u, weight: 700, stretch: 'normal', lh: 1.25 });
     const p = text(c, d.text, x, f.bottom + 3 * u, w, by - f.bottom - wh - 12 * u, { max: 3.6 * u, weight: 500, face: BODY, lh: 1.35 });
     if (wh) word(c, d, x, p.bottom + 3 * u, w, wh);
-    c.drawImage(d.qr, x, by, q, q); small(c, d, x, by + q + 1.6 * u, w, 7 * u);
+    code(c, d.qr, x, by, q); small(c, d, x, by + q + 1.6 * u, w, 7 * u);
   } },
   /* Eintrittskarte mit Abriss */
   ticket: { name: 'Eintrittskarte', photos: 1, draw(c, W, H, d) {
@@ -152,7 +172,7 @@ export const LAYOUTS = {
     const f = text(c, facts(d), x, t.bottom + 3 * u, iw, th * 0.29, { max: 4.8 * u, weight: 700, stretch: 'normal', lh: 1.22 });
     text(c, d.text, x, f.bottom + 2 * u, iw, cut - f.bottom - 6 * u, { max: 3.4 * u, weight: 500, face: BODY, lh: 1.3 });
     const sh = m + h - cut, q = Math.min(sh - 9 * u, 36 * u), qy = cut + (sh - q) / 2 + 0.5 * u, tx = x + q + 6 * u, tw = m + w - 6 * u - tx;
-    c.drawImage(d.qr, x, qy, q, q);
+    code(c, d.qr, x, qy, q);
     const s = text(c, d.scan, tx, qy, tw, q * 0.36, { max: 6 * u, stretch: 'normal' });
     if (d.word) word(c, d, tx, s.bottom + 1.6 * u, tw, 7 * u);
     small(c, d, tx, qy + q - 6.5 * u, tw, 6.5 * u, { valign: 'bottom' });
@@ -203,7 +223,7 @@ export const LAYOUTS = {
     if (flat) { lower(c, W, H, d, { tag: G[0], k: 38 * u, q: 30 * u }); return; }
     const low = H - 7 * u, q = 26 * u, by = low - q - (d.link ? 5 * u : 0), wh = d.word ? 7 * u : 0, y = cy + r + 9 * u, room = by - (wh ? wh + 4.5 * u : 3 * u) - y, mid = (yy, hh, t, o) => text(c, t, 12 * u, yy, 76 * u, hh, { align: 'center', ...o });
     const f = mid(y, room * 0.55, facts(d), { max: 4 * u, weight: 500, stretch: 'expanded', lh: 1.4 }); mid(f.bottom + 1.5 * u, y + room - f.bottom - 1.5 * u, d.text, { max: 3.1 * u, weight: 400, face: BODY, lh: 1.35 });
-    if (wh) word(c, d, 12 * u, by - wh - 2.5 * u, 76 * u, wh, { bg: G[0], align: 'center' }); c.drawImage(d.qr, (W - q) / 2, by, q, q); small(c, d, 12 * u, by + q + 1 * u, 76 * u, 5 * u, { align: 'center', max: 2.1 * u });
+    if (wh) word(c, d, 12 * u, by - wh - 2.5 * u, 76 * u, wh, { bg: G[0], align: 'center' }); code(c, d.qr, (W - q) / 2, by, q); small(c, d, 12 * u, by + q + 1 * u, 76 * u, 5 * u, { align: 'center', max: 2.1 * u });
   } },
   /* Leuchtschrift für die Party */
   neon: { name: 'Neon', photos: 0, draw(c, W, H, d) {
@@ -274,7 +294,7 @@ export const LAYOUTS = {
     text(c, d.title, x, y0, iw, fy - y0 - 4 * u, { max: 14 * u, stretch: 'extra-expanded', valign: 'middle' });
     F.forEach(([l, v], i) => { const fx = x + (i % 2) * iw / 2, yy = fy + Math.floor(i / 2) * fh; text(c, l, fx, yy, iw / 2 - 3 * u, 3.6 * u, { max: 2.9 * u, weight: 500, face: BODY, color: '#5b6080' }); text(c, v, fx, yy + 3.8 * u, iw / 2 - 3 * u, 7 * u, { max: 5 * u, weight: 700, stretch: 'normal' }); });
     c.fillStyle = d.color; for (const cx of [m, m + w]) { c.beginPath(); c.arc(cx, cut, n, 0, 7); c.fill(); } c.strokeStyle = INK; c.lineWidth = 0.4 * u; c.setLineDash([1.5 * u, 1.5 * u]); c.beginPath(); c.moveTo(m + n + 2 * u, cut); c.lineTo(m + w - n - 2 * u, cut); c.stroke(); c.setLineDash([]);
-    const q = (flat ? 31 : 36) * u, qy = cut + (H - m - cut - q) / 2, tx = x + q + 5 * u, tw = m + w - 6 * u - tx; c.drawImage(d.qr, x, qy, q, q); text(c, d.text, tx, qy, tw, q * 0.54, { max: 3.5 * u, weight: 500, face: BODY, lh: 1.3 });
+    const q = (flat ? 31 : 36) * u, qy = cut + (H - m - cut - q) / 2, tx = x + q + 5 * u, tw = m + w - 6 * u - tx; code(c, d.qr, x, qy, q); text(c, d.text, tx, qy, tw, q * 0.54, { max: 3.5 * u, weight: 500, face: BODY, lh: 1.3 });
     if (d.link) text(c, d.link, tx, qy + q * 0.6, tw, 6 * u, { max: 2.4 * u, weight: 500, face: BODY, lh: 1.25 }); const R = dice(9); for (let bx = tx; bx < tx + tw - 1.4 * u;) { const s = (0.3 + Math.floor(R() * 3) * 0.35) * u; c.fillStyle = INK; c.fillRect(bx, qy + q - 5 * u, s, 5 * u); bx += s + (0.4 + R() * 0.6) * u; }
   } },
   reiseroute: { name: 'Reiseroute', trip: true, photos: 0, draw(c, W, H, d) {
@@ -310,7 +330,7 @@ export const LAYOUTS = {
     const f = mid(t.bottom + 2.4 * u, room * 0.28, facts(d), { max: 3.9 * u, weight: 500, stretch: 'expanded', lh: 1.45 });
     mid(f.bottom + 2 * u, y + room - f.bottom - 2 * u, d.text, { max: 3.2 * u, weight: 400, face: BODY, lh: 1.4 });
     if (wh) word(c, d, 14 * u, by - wh - 3 * u, 72 * u, wh, { bg: d.color, fg: INK, align: 'center' });
-    c.drawImage(d.qr, (W - q) / 2, by, q, q); small(c, d, 14 * u, by + q + 1.2 * u, 72 * u, 5 * u, { align: 'center', max: 2.1 * u });
+    code(c, d.qr, (W - q) / 2, by, q); small(c, d, 14 * u, by + q + 1.2 * u, 72 * u, 5 * u, { align: 'center', max: 2.1 * u });
   } },
 };
 const cover2 = (c, p, x, y, w, h) => clipped(c, () => { c.beginPath(); c.rect(x, y, w, h); }, () => cover(c, p, x, y, w, h));
@@ -341,10 +361,27 @@ export async function paintCard(canvas, layout, format, data, { side = 'vorn', s
   await Promise.all(['300 extra-expanded', '500 expanded', '500 extra-expanded', '700 normal', '800 extra-expanded', '800 expanded', '800 normal'].map((f) => document.fonts.load(`${f} 40px Anybody`)));
   const [W, H] = SIZES[side === 'mini' ? 'mini' : format]; canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
   const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high'; c.scale(scale, scale);
+  drawSide(c, W, H, layout, data, side);
+}
+function drawSide(c, W, H, layout, data, side) {
   if (side === 'mini') { mini(c, W, H, data); return; }
   if (side === 'hinweis') { notice(c, W, H, data); return; }
   // Der Foto-Hinweis bekommt einen eigenen Streifen, das Layout rückt darüber zusammen
   const u = W / 100, strip = data.hint ? (side === 'rueck' ? 15 : 12.5) * u : 0, room = H - strip;
   clipped(c, () => { c.beginPath(); c.rect(0, 0, W, room); }, () => { if (side === 'rueck') back(c, W, room, data); else (LAYOUTS[layout] || LAYOUTS.kamera).draw(c, W, room, data); });
   if (strip) { c.fillStyle = INK; c.fillRect(0, room, W, strip); camera(c, 8 * u, room + strip / 2 + 0.6 * u, 7 * u, '#fff'); text(c, data.hint, 14.5 * u, room + 1.6 * u, 80 * u, strip - 3.2 * u, { max: (side === 'rueck' ? 3.6 : 2.9) * u, weight: 500, face: BODY, color: '#fff', valign: 'middle', lh: 1.25 }); }
+}
+
+/* ---------- Für den Editor ---------- */
+const blank = (img) => ({ img, x: 0.5, y: 0.5, z: 1 });
+/** Vorlage in einen bearbeitbaren Entwurf zerlegen: Texte, Fotos und Codes werden Elemente, der Schmuck bleibt als Hintergrund */
+export function explode(layout, data, side = 'vorn') {
+  const [W, H] = SIZES[side === 'mini' ? 'mini' : 'karte'], c = document.createElement('canvas').getContext('2d'), n = data.photos.length;
+  c.canvas.width = W; c.canvas.height = H; rec = { items: [], W, wifiQr: data.wifiQr, clip: null };
+  try { drawSide(c, W, H, layout, data, side); return { items: rec.items, deko: { l: layout, side, n, title: data.title, hint: Boolean(data.hint), word: Boolean(data.word), link: Boolean(data.link), wifi: Boolean(data.wifi && data.wifiQr) } }; } finally { rec = null; }
+}
+/** Nur den Schmuck einer Vorlage zeichnen, in der aktuellen Farbe und mit dem aktuellen Motiv */
+export function decorate(c, k, data, W, H) {
+  const d = { ...data, title: k.title, photos: Array.from({ length: k.n }, () => blank(null)), hint: k.hint && 'x', word: k.word ? data.word || 'x' : '', link: k.link ? data.link || 'x\nx' : '', wifi: k.wifi ? 'x' : '', wifiQr: k.wifi ? data.qr : null };
+  rec = { items: [], W, clip: null }; try { drawSide(c, W, H, k.l, d, k.side); } finally { rec = null; }
 }

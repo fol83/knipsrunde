@@ -12,7 +12,7 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
   - [Erste Feier planen](#tour-planen)
   - [Gäste einladen](#tour-einladen)
   - [Bilder verwalten](#tour-bilder)
-  - [Slideshow auf dem Fernseher](#tour-fernseher)
+  - [Slideshow auf dem Bildschirm](#tour-fernseher)
   - [Challenges mit Uhrzeit](#tour-challenges)
   - [Tablet als Fotobox](#tour-fotobox)
   - [Reise mit Tagebuch](#tour-reise)
@@ -22,19 +22,23 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
   - [Veranstaltung planen](#planen)
   - [Gäste einladen](#einladen)
   - [Einladungskarte](#einladungskarte)
+  - [Eigene Karten, Bücher und Rahmen gestalten](#editor)
   - [Gästeansicht testen](#vorschau)
   - [Selbst mitfeiern](#selbst)
   - [Gästeliste](#gaesteliste)
+  - [Benachrichtigungen](#push)
   - [Einstellungen der Veranstaltung](#einstellungen)
 - **Bilder und Programm**
   - [Bilder ansehen und freigeben](#bilder-freigeben)
   - [Filter für anstößige Bilder](#bilderfilter)
   - [Doppelte und unscharfe Bilder](#doppelte)
   - [Altersfreigabe](#altersfreigabe)
-  - [Slideshow auf dem Fernseher](#slideshow)
+  - [Slideshow auf dem Bildschirm](#slideshow)
   - [Challenges](#challenges)
   - [Fotobox](#fotobox)
   - [Fotodrucker](#drucker)
+  - [Welche Geräte passen?](#hardware)
+  - [Raspberry Pi 5 einrichten](#raspi)
   - [Erinnerungsfilm und Download](#film)
   - [Fotobuch drucken lassen](#fotobuch)
   - [Reise mit Tagebuch](#reise)
@@ -66,7 +70,7 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
 
 <a name="ueberblick"></a>
 ### Was die Knipsrunde macht
-Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einem gemeinsamen Album auf deinem eigenen Server, auf Wunsch live auf dem Fernseher. Niemand braucht eine App aus dem Store oder ein Konto.
+Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einem gemeinsamen Album auf deinem eigenen Server, auf Wunsch live auf dem Bildschirm. Niemand braucht eine App aus dem Store oder ein Konto.
 
 Die Verwaltung einer Veranstaltung hat fünf Bereiche:
 
@@ -87,15 +91,18 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Funktion | Was sie macht |
 |---|---|
 | QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
-| Einladungskarten | 27 Layouts, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
+| Einladungskarten | 27 Layouts und ein Editor für eigene Karten, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
 | Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
-| Slideshow | neue Bilder sofort auf dem Fernseher, auch auf den Handys der Gäste |
+| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge, auch direkt per AirPlay |
 | Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
-| Fotobox | Tablet mit Countdown, acht Rahmen, sieben Filtern und Ausdruck |
+| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern und Ausdruck |
 | Erinnerungsfilm | fertiger Film aus allen Bildern |
-| Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
+| Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
+| Benachrichtigungen | Push-Meldungen zu Challenges und Feier, jeder Gast entscheidet selbst |
+| Zugang von außen | nur offen, solange eine Veranstaltung ihn braucht |
+| Raspberry Pi 5 | fertige Dateien für Anzeige, Server oder beides |
 | Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
@@ -121,7 +128,7 @@ Den Assistenten findest du später unter „Server“. Wie es danach weitergeht,
 **Am Tag vorher**
 
 - Mit dem eigenen Handy testen: „Gästeansicht“ öffnen und den Code scannen
-- Fernseher verbinden und die Slideshow ansehen
+- Bildschirm verbinden und die Slideshow ansehen
 - Karten für die Tische drucken
 - Bei Fotobox: Tablet anmelden, Testbild drucken
 
@@ -165,16 +172,16 @@ Den Assistenten findest du später unter „Server“. Wie es danach weitergeht,
 4. Begrenze bei Bedarf den Speicher oder lass die Feier an einem bestimmten Tag automatisch löschen.
 
 <a name="tour-fernseher"></a>
-### Slideshow auf dem Fernseher
-1. Öffne die Adresse auf dem Fernseher und gib den Code, der dort erscheint, hier ein. Oder starte die Slideshow auf einem Laptop oder Tablet und spiegle den Bildschirm.
-2. Damit steuerst du den Fernseher vom Handy aus: anhalten, weiterblättern oder die Rangliste zeigen.
-3. Wie lange ein Bild bleibt und was eingeblendet wird, stellst du hier ein. Der Fernseher übernimmt es sofort.
+### Slideshow auf dem Bildschirm
+1. Öffne die Adresse auf einem Bildschirm, Beamer oder Monitor mit Browser und gib den Code, der dort erscheint, hier ein. Oder starte die Slideshow auf einem Laptop und schließe ihn an.
+2. Damit steuerst du den Bildschirm vom Handy aus: anhalten, weiterblättern oder die Rangliste zeigen.
+3. Wie lange ein Bild bleibt und was eingeblendet wird, stellst du hier ein. Der Bildschirm übernimmt es sofort.
 
 <a name="tour-challenges"></a>
 ### Challenges mit Uhrzeit
 1. Challenges sind kleine Fotoaufgaben mit Punkten. Lege eigene an oder nimm eine fertige Vorlage.
 2. Hier bekommst du Ideen mit Uhrzeit, passend zum Anlass. Zum Beispiel um 22 Uhr Fotos vom Buffet, mit Countdown und Extrapunkten.
-3. Beginnt eine Challenge, zeigt der Fernseher sie groß bis zum Ende und danach das Ergebnis. Hier stellst du ein, wie lange.
+3. Beginnt eine Challenge, zeigt der Bildschirm sie groß bis zum Ende und danach das Ergebnis. Hier stellst du ein, wie lange.
 
 <a name="tour-fotobox"></a>
 ### Tablet als Fotobox
@@ -244,6 +251,29 @@ Bei zweiseitigen Formaten wählst du die Rückseite: eine Anleitung mit großem 
 
 > Stelle im Druckfenster die Ränder auf „Keine“ und die Skalierung auf 100 %. „Als PDF speichern“ geht dort auch, zum Beispiel für den Copyshop.
 
+<a name="editor"></a>
+### Eigene Karten, Bücher und Rahmen gestalten
+Der Editor ist überall derselbe. Du öffnest ihn an drei Stellen:
+
+- **Einladungskarte:** „Selbst gestalten“ oder „Im Editor bearbeiten“. Du kannst jede Vorlage als Start nehmen oder mit einem leeren Blatt beginnen. Vorderseite, Rückseite, QR-Kärtchen und Aushang gestaltest du einzeln, alle Druckformate nutzen sie.
+- **Fotobuch:** „Im Editor selbst gestalten“ übernimmt den Entwurf mit allen Seiten.
+- **Fotobox:** „Eigenen Rahmen gestalten“, einmal quer und einmal hoch. Der helle Bereich ist das Kamerabild.
+
+**So geht es:**
+
+1. Tippe ein Element an. Ziehen verschiebt es, die Ecken ändern die Größe, der runde Griff dreht. Mit zwei Fingern geht beides zugleich.
+2. Neues fügst du über die Leiste hinzu: Text, Foto, Form, Motiv und QR-Code.
+3. Farben, Schriften, Schatten und Ebenen stehen in den Einstellungen des Elements. Ist nichts ausgewählt, stellst du unter „Seite“ den Hintergrund ein.
+4. Rosa Linien helfen beim Ausrichten. „Rückgängig“ nimmt bis zu 60 Schritte zurück. Gespeichert wird von selbst.
+
+**Texte aus der Veranstaltung** wie Überschrift, Termin oder Codewort ändern sich mit, bis du sie überschreibst.
+
+**Foto zuschneiden:** Doppelt auf das Foto tippen, dann im Rahmen verschieben.
+
+**Tastatur:** Pfeile verschieben, mit Umschalt weiter. Entf löscht, Strg Z macht rückgängig, Strg D verdoppelt.
+
+> Drucke einen QR-Code mindestens 2 cm groß und probiere ihn vorher mit dem Handy aus.
+
 <a name="vorschau"></a>
 ### Gästeansicht testen
 „Gästeansicht“ oben rechts zeigt die App in einem Fenster, so wie deine Gäste sie sehen. Daneben steht ein QR-Code, mit dem du alles auf dem eigenen Handy ausprobierst. Machst du dabei mit, erscheinst du als weiterer Gast. In der Gästeliste kannst du ihn wieder entfernen.
@@ -265,7 +295,26 @@ In Home Assistant öffnet sich die Gäste-App in einem eigenen Fenster.
 ### Gästeliste
 Sie zeigt, wer wie viele Bilder und Punkte hat. Die meisten Bilder bringen die Krone. Entfernst du einen Gast, werden auch alle seine Bilder endgültig gelöscht.
 
+Der Stift neben einem Namen öffnet die Einstellungen eines Gasts:
+
+- **Name:** berichtigen, wenn sich jemand vertippt hat.
+- **Alter:** Stell Kinder und Jugendliche richtig ein, falls sie sich älter gemacht haben. Deine Angabe geht vor, der Gast kann sie nicht ändern. Bilder ab 18 bleiben dann verborgen. Ist die Veranstaltung erst ab einem höheren Alter freigegeben, kommt der Gast nicht mehr hinein.
+- **Zum Admin machen:** Das kann nur die Hauptverwaltung.
+
 **Gast kommt nicht mehr hinein:** Hat jemand seine Browserdaten gelöscht, gibt er seinen alten Namen ein und tippt auf „Ja, das bin ich“. Du bekommst die Anfrage und bestätigst sie. Frage im Zweifel nach, bevor du auf „Ja“ tippst.
+
+**Verbindungen:** Darunter siehst du, wer gerade verbunden ist, ob im WLAN oder von unterwegs, und wie viel jeder hoch- und heruntergeladen hat. Gespeichert werden nur die Summen je Gast, keine IP-Adressen.
+
+<a name="push"></a>
+### Benachrichtigungen
+Gäste erfahren per Push-Meldung, wenn etwas ansteht. Beim ersten Beitritt fragt die App nach. Ändern oder abschalten geht jederzeit im Menü oben rechts, auch einzeln:
+
+- **Challenges:** wenn eine Aufgabe startet, und fünf Minuten vorher. Geheime Aufgaben verraten ihren Namen nicht.
+- **Rund um die Feier:** am Vortag, zum Beginn, wenn du den Film freigibst und drei Tage, bevor die Galerie schließt.
+
+**Das braucht es dafür:** eine https-Adresse und Internet auf dem Server. Auf dem iPhone muss die Seite auf dem Home-Bildschirm liegen, vorher erlaubt Apple keine Meldungen. In den Browsern von WhatsApp und Instagram geht es nicht.
+
+**Datenschutz:** Zugestellt wird über Apple, Google, Mozilla oder Microsoft, je nach Browser. Der Inhalt ist verschlüsselt, sie können ihn nicht lesen.
 
 <a name="einstellungen"></a>
 ### Einstellungen der Veranstaltung
@@ -279,7 +328,7 @@ Sie zeigt, wer wie viele Bilder und Punkte hat. Die meisten Bilder bringen die K
 
 <a name="bilder-freigeben"></a>
 ### Bilder ansehen und freigeben
-In der Galerie filterst du nach Auffällig, Unscharf, Freigeben, Favoriten, Ab 18 und Ausgeblendet. In der Großansicht kannst du ein Bild freigeben, ausblenden, löschen, drucken oder auf den Fernseher schicken.
+In der Galerie filterst du nach Auffällig, Unscharf, Freigeben, Favoriten, Ab 18 und Ausgeblendet. In der Großansicht kannst du ein Bild freigeben, ausblenden, löschen, drucken oder auf den Bildschirm schicken.
 
 Mit „Bilder erst freigeben“ in den Einstellungen sieht niemand ein neues Bild, bevor du zustimmst.
 
@@ -301,16 +350,29 @@ Dasselbe Bild gibt es nur einmal, egal wer es schickt. Ähnliche Serienbilder li
 
 <a name="altersfreigabe"></a>
 ### Altersfreigabe
-Eine Veranstaltung kann ab 12, 16 oder 18 Jahren gelten. Gäste bestätigen ihr Alter selbst, das ist keine echte Prüfung. Einzelne Bilder mit „ab 18“ erscheinen nur bei Gästen, die 18 bestätigt haben, und nie auf dem Fernseher oder im Film.
+Eine Veranstaltung kann ab 12, 16 oder 18 Jahren gelten. Gäste bestätigen ihr Alter selbst, das ist keine echte Prüfung. Einzelne Bilder mit „ab 18“ erscheinen nur bei Gästen, die 18 bestätigt haben, und nie auf dem Bildschirm oder im Film.
+
+Hat jemand geschummelt, berichtigst du das Alter in der Gästeliste.
 
 <a name="slideshow"></a>
-### Slideshow auf dem Fernseher
-1. Öffne auf dem Fernseher oder dem Gerät, das du spiegelst, die Adresse der Knipsrunde mit `/tv` am Ende.
+### Slideshow auf dem Bildschirm
+1. Öffne auf dem Bildschirm oder dem Gerät, das du spiegelst, die Adresse der Knipsrunde mit `/tv` am Ende.
 2. Gib den Code, der dort erscheint, in der Verwaltung unter „Slideshow“ ein.
 
-Oder starte die Slideshow auf einem Mac oder iPad und spiegle es per AirPlay. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
+Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Browser. Der Bildschirm merkt sich seine Feier und macht nach einem Stromausfall von selbst weiter. Mit `/tv?neu` vergisst er sie.
 
-**Challenges mit Uhrzeit:** Unter „Slideshow“ siehst du den Ablauf: was gerade läuft, was als Nächstes kommt und was vorbei ist. Ist eine Challenge dran, blendet der Fernseher um und bleibt bis zum Ende des Countdowns dabei. Er zeigt die Aufgabe, die Restzeit und die Bilder, die dazu hereinkommen.
+| Du hast | So geht es |
+|---|---|
+| Fernseher mit Browser | die Adresse dort öffnen |
+| AirPlay-Fernseher oder Apple TV | in Safari unter „Slideshow“, „Ohne Browser: per AirPlay“ auf „Per AirPlay senden“ tippen |
+| Beamer oder Monitor | Laptop oder Raspberry Pi per HDMI anschließen |
+| Mac oder iPad | Slideshow starten und den Bildschirm spiegeln |
+
+**Per AirPlay ohne Spiegeln:** Die Knipsrunde rechnet die Slideshow als Video und der Fernseher holt es sich selbst. Dein Handy bleibt frei. Countdown und Fotowand gibt es dabei nicht, die Bilder wechseln mit einer weichen Blende.
+
+**Übergänge:** Unter „Aussehen“ stehen zwölf Übergänge zur Wahl, vom Überblenden bis zum Aufklappen. „Zufällig“ nimmt jedes Mal einen anderen. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
+
+**Challenges mit Uhrzeit:** Unter „Slideshow“ siehst du den Ablauf: was gerade läuft, was als Nächstes kommt und was vorbei ist. Ist eine Challenge dran, blendet der Bildschirm um und bleibt bis zum Ende des Countdowns dabei. Er zeigt die Aufgabe, die Restzeit und die Bilder, die dazu hereinkommen.
 
 - **Vorher groß ankündigen:** auf Wunsch 15, 30 oder 60 Sekunden vor dem Start.
 - **Danach das Ergebnis zeigen:** wer bei dieser Challenge dabei war, mit Punkten und Zeit. Bei gleichen Punkten steht vorn, wer schneller war. Der Pokal in der Liste zeigt ein Ergebnis noch einmal.
@@ -319,17 +381,17 @@ Oder starte die Slideshow auf einem Mac oder iPad und spiegle es per AirPlay. Mi
 
 <a name="challenges"></a>
 ### Challenges
-Kleine Fotoaufgaben mit Punkten, zum Beispiel „Selfie mit dem Gastgeber“. Nimm eine Vorlage oder schreibe eigene. Entwürfe sehen nur Admins. Als Blitz-Challenge läuft eine Aufgabe gegen die Uhr und erscheint groß auf dem Fernseher.
+Kleine Fotoaufgaben mit Punkten, zum Beispiel „Selfie mit dem Gastgeber“. Nimm eine Vorlage oder schreibe eigene. Entwürfe sehen nur Admins. Als Blitz-Challenge läuft eine Aufgabe gegen die Uhr und erscheint groß auf dem Bildschirm.
 
 **Zu einer bestimmten Uhrzeit:** Schalte beim Bearbeiten „Zu einer bestimmten Uhrzeit“ ein, zum Beispiel 22:00 Uhr „Fotos vom Buffet“ oder 0:00 Uhr „Dem Geburtstagskind gratulieren“.
 
-- **Start:** Die Aufgabe beginnt von selbst. Gäste sehen den Countdown in der App, auf dem Fernseher erscheint sie groß. Zehn Minuten vorher kündigt die App sie an, fünf Minuten vorher der Fernseher.
+- **Start:** Die Aufgabe beginnt von selbst. Gäste sehen den Countdown in der App, auf dem Bildschirm erscheint sie groß. Zehn Minuten vorher kündigt die App sie an, fünf Minuten vorher der Bildschirm.
 - **Extrapunkte:** Wer im Countdown knipst, bekommt sie zusätzlich. Es zählt, wann das Bild geteilt wird.
 - **Danach weiter möglich:** Nach dem Countdown gibt es noch die normalen Punkte. Sonst ist die Aufgabe beendet.
 - **Bis dahin geheim:** Gäste sehen vorher nur „Überraschung“ und die Uhrzeit.
 - **Ideen mit Uhrzeit:** Vorschläge passend zum Anlass, die Zeiten kannst du anpassen.
 
-Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Eine Nachricht aufs gesperrte Handy schickt die App nicht. Ein Fernseher oder eine kurze Ansage hilft, damit es alle mitbekommen.
+Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Eine Nachricht aufs gesperrte Handy schickt die App nicht. Ein Bildschirm oder eine kurze Ansage hilft, damit es alle mitbekommen.
 
 <a name="fotobox"></a>
 ### Fotobox
@@ -351,9 +413,41 @@ Ein Tablet wird zur Fotobox mit Countdown. Scanne den QR-Code unter „Fotobox�
 ### Fotodrucker
 Der Server druckt selbst, ohne Treiber. Der Drucker braucht AirPrint oder IPP, muss JPEG annehmen und im selben Netz erreichbar sein. Trage unter „Server“ seine IP-Adresse ein, prüfe die Verbindung und drucke eine Testseite. Ist das Papier leer, warten die Bilder.
 
+<a name="hardware"></a>
+### Welche Geräte passen?
+**Server:** Ein NAS mit Docker, ein Mini-PC oder ein Raspberry Pi 5 mit 8 GB reichen für eine Familienfeier. Mehr als die Rechenleistung zählen diese drei Dinge:
+
+- **SSD statt Speicherkarte oder alter Festplatte.** Viele Gäste laden gleichzeitig hoch.
+- **Netzwerkkabel statt WLAN** für den Server.
+- **Platz:** Rechne mit etwa 4 MB je Foto und 100 bis 200 MB je Minute Video. 50 GB frei sind für einen Abend ein gutes Polster.
+
+**WLAN:** Das ist bei Feiern meist die Engstelle, nicht der Server. Ein eigener Zugangspunkt im Festraum bringt mehr als ein schnellerer Computer. Im Saal ohne WLAN laden Gäste über Mobilfunk hoch, dann zählt der Upload deines Internetanschlusses zu Hause.
+
+**Bildschirm:** Full HD genügt. Beim Beamer sind Helligkeit und ein dunkler Platz wichtiger als die Auflösung. Schalte Energiesparen und Bildschirmschoner ab.
+
+**Fotobox:** ein Tablet ab 10 Zoll mit guter Frontkamera, Ständer, Dauerstrom und eine Lampe neben dem Tablet.
+
+> Mach eine Woche vorher eine Generalprobe mit genau den Geräten, die du benutzen willst.
+
+<a name="raspi"></a>
+### Raspberry Pi 5 einrichten
+Der Raspberry Pi wird Anzeige, Server oder beides. Unter „Server“, „Raspberry Pi 5“ wählst du die Aufgabe, trägst dein WLAN ein und lädst die fertigen Dateien.
+
+1. Beschreibe die Karte mit dem Raspberry Pi Imager: „Raspberry Pi 5“, dann „Raspberry Pi OS (other)“, „Raspberry Pi OS Lite (64-bit)“. Die Anpassungen überspringst du.
+2. Stecke die Karte neu ein. Kopiere `user-data` und `network-config` auf das Laufwerk „bootfs“ und ersetze die vorhandenen. Für den Server kommt `knipsrunde.tar.gz` dazu.
+3. Karte einsetzen, HDMI und Strom anschließen, warten. Er installiert alles selbst und startet einmal neu.
+
+**Anzeige:** Danach erscheint der Code für die Slideshow bildschirmfüllend, ganz ohne Maus und Tastatur. Nach Absturz oder Stromausfall geht es von selbst weiter.
+
+**Server:** Danach öffnest du im selben Netz `http://knipsrunde.local:8430`. Nimm für echte Feiern eine SSD am USB-Anschluss statt einer Speicherkarte.
+
+**Wenn nichts erscheint:** Nimm die HDMI-Buchse neben dem Stromanschluss. Prüfe WLAN-Name und Passwort. Hat das Netz nur 5 GHz auf hohen Kanälen, probiere ein Kabel. Beim ersten Start zeigt der Bildschirm, was gerade installiert wird.
+
 <a name="film"></a>
 ### Erinnerungsfilm und Download
 Der Film fügt Fotos und Videos in der richtigen Reihenfolge zusammen. Du bestimmst die Dauer je Bild und ob nur Favoriten vorkommen. Gäste sehen ihn erst, wenn du ihn freigibst.
+
+**Übergänge:** Wähle einen festen Übergang oder „Zufällig“. „Ohne, harter Schnitt“ ist am schnellsten fertig.
 
 Unter „Bilder herunterladen“ bekommst du alles als ZIP oder nur eine Auswahl.
 
@@ -411,6 +505,24 @@ Schritt-für-Schritt-Anleitungen stehen dort zu jedem Weg. „Jetzt prüfen“ t
 
 Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, sonst endet die Verbindung nach etwa einem halben Jahr.
 
+**Wann ist der Zugang offen?** Nur solange ihn eine Veranstaltung braucht: ab dem Anlegen bis 30 Tage nach dem Ende oder bis die Galerie schließt. Steht nichts an, macht die Knipsrunde von selbst zu und mit der nächsten Veranstaltung wieder auf. Beide Zeiten stellst du ein. Oder du wählst ein festes Datum, „Immer offen“ oder „Jetzt schließen“.
+
+- **Bei Tailscale** läuft das Programm dann gar nicht mehr. Adresse und QR-Codes bleiben gültig.
+- **Bei eigener Adresse** läuft dein Tunnel weiter, die Knipsrunde weist Gäste aber ab.
+- Schon vergangene Feiern sind von außen zu, auch wenn gerade eine andere läuft.
+- **Verwaltung auch von unterwegs:** Ausschalten ist sicherer, dann geht sie nur im eigenen Netz.
+- Im Heimnetz bleibt immer alles erreichbar.
+
+**Von selbst umschalten:** Das Handy nimmt den Weg, der gerade geht.
+
+- Verlässt ein Gast dein WLAN, macht die Seite über die Internetadresse weiter.
+- Fällt dein Internet aus, bleibt die Heimadresse ohne Zutun benutzbar.
+- **Im WLAN der Feier direkt verbinden** schaltest du unter „Server“ ein. Gäste im selben WLAN tippen dann einmal auf „Verbinden“, später wechselt das Handy von selbst. Das ist schneller und braucht kein Internet, innerhalb deines WLANs aber unverschlüsselt. In einem Gäste-WLAN, das vom Server getrennt ist, lass es aus.
+- Wer unterwegs ist, bekommt einen Hinweis auf sein Datenvolumen. Vor Uploads über 50 MB fragt die App nach.
+- Als App auf dem Home-Bildschirm bleibt die Seite immer bei der Internetadresse.
+
+**Tailscale wieder loswerden:** „Bei Tailscale abmelden“ beendet den Zugang und löscht die Registrierung in der Knipsrunde. Mit „Danach bei Tailscale abmelden“ passiert das von selbst, wenn nichts mehr geplant ist. In der Geräteliste bei Tailscale bleibt der Eintrag „knipsrunde“ stehen, bis du ihn dort über die drei Punkte und „Remove“ entfernst. Die Knipsrunde erinnert dich daran.
+
 **Internet ausgefallen?** Hänge im Heimnetz einmal `?lokal=1` an, zum Beispiel `http://<IP-des-Servers>:8430/admin?lokal=1`.
 
 <a name="netzwerk"></a>
@@ -461,7 +573,7 @@ Feierst du ohne Internetadresse, müssen deine Gäste im selben Netz sein wie de
 
 <a name="rollen"></a>
 ### Wer darf was?
-| | Hauptverwaltung | Admin einer Veranstaltung | Gast | Fernseher und Fotobox |
+| | Hauptverwaltung | Admin einer Veranstaltung | Gast | Bildschirm und Fotobox |
 |---|---|---|---|---|
 | Bilder ansehen | alle | seine Veranstaltung | freigegebene | freigegebene |
 | Bilder freigeben, löschen | ja | seine Veranstaltung | nur eigene löschen | nein |
@@ -469,13 +581,15 @@ Feierst du ohne Internetadresse, müssen deine Gäste im selben Netz sein wie de
 | Veranstaltung anlegen, löschen | ja | nein | nein | nein |
 | Admins, Drucker, Server | ja | nein | nein | nein |
 
+**Gast zum Admin machen:** Unter „Gäste“, „Admins“ stehen alle, die schon mitmachen. Ein Schalter gibt oder nimmt die Adminrechte. Auf dem Handy des Gasts erscheint sofort „Verwalten“, ein Passwort ist nicht nötig. Kinder und Jugendliche lassen sich nicht zum Admin machen, denn Admins sehen auch zurückgehaltene Bilder.
+
 **Admin einladen:** Unter „Gäste“, „Admins“ erstellst du einen Link. Er gilt einmal und sieben Tage. Das Passwort legt die Person selbst fest. Entfernst du sie, endet der Zugang sofort.
 
 In Home Assistant sind alle Admins von Home Assistant hier Hauptverwaltung. Benutzer ohne Adminrechte sehen die Verwaltung nicht.
 
 <a name="schutz"></a>
 ### So schützt die App deine Bilder
-- Bilder bekommt nur, wer als Gast, Admin oder verbundener Fernseher angemeldet ist. Die Adresse eines Bildes allein reicht nicht.
+- Bilder bekommt nur, wer als Gast, Admin oder verbundener Bildschirm angemeldet ist. Die Adresse eines Bildes allein reicht nicht.
 - Für Downloads und AirPlay gibt es Links mit Unterschrift. Sie gelten höchstens zwei Tage, beim QR-Code der Fotobox sieben Tage.
 - Passwörter werden nur verschlüsselt als Prüfwert gespeichert. Falsche Anmeldungen werden gebremst.
 - Heikle Änderungen verlangen eine frische Bestätigung mit Passwort oder Passkey.
@@ -548,6 +662,8 @@ Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren�
 | Drucker antwortet nicht | Eingeschaltet, im Netz, feste IP-Adresse? Testseite unter „Server“ drucken |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 
+**Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen der letzten sieben Tage und lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht.
+
 ## Über dieses Projekt
 
 <a name="projekt"></a>
@@ -573,7 +689,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 ### Lizenzen
 Die Knipsrunde ist freie Software unter der GNU AGPL-3.0. Du darfst sie benutzen, verändern und weitergeben. Bietest du eine veränderte Fassung über ein Netz an, musst du deren Nutzern den Quellcode geben.
 
-Bausteine anderer behalten ihre eigenen Lizenzen. Dazu gehören der Bilderfilter NudeNet, FFmpeg, Leaflet, Tailscale, die Schriften Inter und Anybody, Ortsnamen von GeoNames und Karten von OpenStreetMap. Die vollständige Liste mit den Lizenztexten steht in der Verwaltung unter „Anmeldung“, „Lizenzen“, und unter der Adresse deiner Knipsrunde mit `/ueber` am Ende.
+Bausteine anderer behalten ihre eigenen Lizenzen. Dazu gehören der Bilderfilter NudeNet, FFmpeg, Leaflet, Tailscale, die Schriften Inter, Anybody, Fraunces, Oswald, Caveat, Great Vibes und Pacifico, Ortsnamen von GeoNames und Karten von OpenStreetMap. Die vollständige Liste mit den Lizenztexten steht in der Verwaltung unter „Anmeldung“, „Lizenzen“, und unter der Adresse deiner Knipsrunde mit `/ueber` am Ende.
 
 Genannte Marken gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.
 
@@ -589,7 +705,7 @@ Genannte Marken gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.
 
 <a name="gast-bilder"></a>
 ### Deine Bilder
-Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle Gäste sehen deine Bilder, wenn sie freigegeben sind, auch auf dem Fernseher. Eigene Bilder kannst du in der Großansicht jederzeit löschen. Steht dort „Wartet auf Freigabe“, sieht es noch ein Mensch an.
+Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle Gäste sehen deine Bilder, wenn sie freigegeben sind, auch auf dem Bildschirm. Eigene Bilder kannst du in der Großansicht jederzeit löschen. Steht dort „Wartet auf Freigabe“, sieht es noch ein Mensch an.
 
 Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gastgeber oder einen Admin, es zu löschen.
 

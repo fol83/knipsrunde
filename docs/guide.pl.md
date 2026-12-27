@@ -11,7 +11,7 @@ Pełny podręcznik jest po [niemiecku](handbuch.md) i [angielsku](manual.md).
   - [Zaplanuj pierwszą imprezę](#tour-planen)
   - [Zaproś gości](#tour-einladen)
   - [Zarządzaj zdjęciami](#tour-bilder)
-  - [Pokaz slajdów na telewizorze](#tour-fernseher)
+  - [Pokaz slajdów na dużym ekranie](#tour-fernseher)
   - [Wyzwania o stałej godzinie](#tour-challenges)
   - [Tablet jako fotobudka](#tour-fotobox)
   - [Podróż z dziennikiem](#tour-reise)
@@ -30,7 +30,7 @@ Pełny podręcznik jest po [niemiecku](handbuch.md) i [angielsku](manual.md).
 
 <a name="ueberblick"></a>
 ### Co robi Knipsrunde
-Goście skanują kod QR, wpisują imię i robią zdjęcia. Wszystkie obrazy trafiają do wspólnego albumu na twoim własnym serwerze, a jeśli chcesz, także na żywo na telewizor. Nikt nie potrzebuje aplikacji ani konta.
+Goście skanują kod QR, wpisują imię i robią zdjęcia. Wszystkie obrazy trafiają do wspólnego albumu na twoim własnym serwerze, a jeśli chcesz, także na żywo na ekran. Nikt nie potrzebuje aplikacji ani konta.
 
 Panel zarządzania jest po niemiecku i angielsku. Przewodniki prowadzą cię po polsku.
 
@@ -82,16 +82,16 @@ Panel zarządzania jest po niemiecku i angielsku. Przewodniki prowadzą cię po 
 4. W razie potrzeby ogranicz miejsce lub ustaw automatyczne usunięcie imprezy w wybranym dniu.
 
 <a name="tour-fernseher"></a>
-### Pokaz slajdów na telewizorze
-1. Otwórz adres na telewizorze i wpisz tutaj kod, który się tam pojawi. Albo uruchom pokaz na laptopie lub tablecie i sklonuj ekran.
-2. Steruj telewizorem z telefonu: wstrzymaj, przewiń dalej lub pokaż ranking.
-3. Tutaj ustawiasz, jak długo widać zdjęcie i co się wyświetla. Telewizor przejmuje to od razu.
+### Pokaz slajdów na dużym ekranie
+1. Otwórz adres na telewizorze, projektorze lub monitorze z przeglądarką i wpisz tutaj kod, który się tam pojawi. Albo uruchom pokaz na laptopie i podłącz go.
+2. Steruj ekranem z telefonu: wstrzymaj, przewiń dalej lub pokaż ranking.
+3. Tutaj ustawiasz, jak długo widać zdjęcie i co się wyświetla. Ekran przejmuje to od razu.
 
 <a name="tour-challenges"></a>
 ### Wyzwania o stałej godzinie
 1. Wyzwania to małe zadania fotograficzne z punktami. Twórz własne lub użyj gotowego szablonu.
 2. Tu znajdziesz pomysły z godziną, dopasowane do okazji. Na przykład zdjęcia bufetu o 22, z odliczaniem i dodatkowymi punktami.
-3. Gdy zaczyna się wyzwanie, telewizor pokazuje je na całym ekranie do końca, a potem wynik. Tutaj ustawisz, jak długo.
+3. Gdy zaczyna się wyzwanie, ekran pokazuje je do końca w dużym formacie, a potem wynik. Tutaj ustawisz, jak długo.
 
 <a name="tour-fotobox"></a>
 ### Tablet jako fotobudka
@@ -155,7 +155,7 @@ Elementy innych autorów zachowują własne licencje. Pełna lista jest pod adre
 
 <a name="gast-bilder"></a>
 ### Twoje zdjęcia
-Fotografuj tylko osoby, które się na to zgadzają, a w przypadku dzieci zapytaj rodziców. Po zatwierdzeniu twoje zdjęcia widzą wszyscy goście, także na telewizorze. Własne zdjęcia możesz w każdej chwili usunąć w dużym widoku.
+Fotografuj tylko osoby, które się na to zgadzają, a w przypadku dzieci zapytaj rodziców. Po zatwierdzeniu twoje zdjęcia widzą wszyscy goście, także na ekranie. Własne zdjęcia możesz w każdej chwili usunąć w dużym widoku.
 
 Jesteś na zdjęciu i nie chcesz tego? Powiedz to od razu albo poproś gospodarza o usunięcie.
 

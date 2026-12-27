@@ -19,3 +19,9 @@ export function ts(msg) {
 }
 document.documentElement.lang = lang;
 document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T(el.textContent); });
+
+// Unerwartete Fehler gehen an den eigenen Server, ohne Namen und Adressen. So lassen sie sich über die Diagnose finden.
+let told = 0;
+const tell = (text, wo) => { if (!text || told++ > 4 || /ResizeObserver|AbortError|Load failed|Failed to fetch/i.test(text)) return; const pf = document.querySelector('meta[name=pfad]')?.content || ''; fetch(`${pf}/api/fehler`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(text), wo: String(wo || ''), seite: location.pathname.split('/')[1] || 'start' }), keepalive: true }).catch(() => {}); };
+addEventListener('error', (e) => { if (e.message) tell(e.message, `${(e.filename || '').replace(location.origin, '')}:${e.lineno}:${e.colno}`); });
+addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.status === undefined) tell(r.message || r, String(r.stack || '').split('\n').slice(1, 3).join(' ').replaceAll(location.origin, '')); });

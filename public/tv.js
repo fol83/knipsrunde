@@ -3,24 +3,33 @@ import * as globe from '../../karte/globus.js';
 import { T } from './i18n.js';
 import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack, taskPhase } from './common.js';
 
-// /tv/<Schlüssel> ist der Fernseher, /e/<Code>/live dieselbe Slideshow in der Gäste-App
+// /tv/<Schlüssel> ist der Bildschirm, /e/<Code>/live dieselbe Slideshow in der Gäste-App
 const [, area, token] = location.pathname.split('/');
 const inApp = area === 'e', root = inApp ? `/api/e/${token}/show` : `/api/tv/${token}`;
 const stage = $('#stage'), over = $('#over'), hint = $('#hint');
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-if (token) start(); else pair();
+/* Der Bildschirm merkt sich seine Feier. So läuft sie nach einem Stromausfall ohne neuen Code weiter. „/tv?neu“ vergisst sie. */
+const memory = { get() { try { return localStorage.getItem('tv') || ''; } catch { return ''; } }, set(v) { try { if (v) localStorage.setItem('tv', v); else localStorage.removeItem('tv'); } catch { /* ohne Speicher eben mit Code */ } } };
+if (token) start(); else again();
+async function again() {
+  const t = memory.get(); if (new URLSearchParams(location.search).has('neu') || !t) { memory.set(''); pair(); return; }
+  for (;;) { try { const s = await api('GET', `/api/tv/${t}/state`); if (Date.now() < s.event.ends + 12 * 36e5) { location.replace(`/tv/${t}`); return; } break; } catch (e) { if (e.status) break; await sleep(3000); } }
+  memory.set(''); pair();
+}
 
 /* ---------- Verbinden per Zahlencode ---------- */
 async function pair() {
   for (;;) {
     try {
       const p = await api('POST', '/api/tv/pair');
-      fill(stage, h('div', { class: 'scene card' }, h('h1', {}, T`Fernseher verbinden`), h('div', { class: 'code' }, p.code), h('p', {}, T`Öffne auf dem Handy deine Veranstaltung, tippe auf „Slideshow“ und gib diesen Code ein.`)));
+      fill(stage, p.first ? h('div', { class: 'scene card' }, h('h1', {}, T`Fast geschafft`), h('p', {}, T`Öffne auf dem Handy oder Computer im selben Netz diese Adresse und lege dein Passwort fest:`), h('div', { class: 'code', style: 'font-size:calc(5 * var(--u));letter-spacing:0' }, p.first.replace('http://', ''))) : h('div', { class: 'scene card' }, h('h1', {}, T`Bildschirm verbinden`), h('div', { class: 'code' }, p.code), h('p', {}, T`Öffne auf dem Handy deine Veranstaltung, tippe auf „Slideshow“ und gib diesen Code ein.`)));
+      const since = Date.now();
       for (;;) {
         await sleep(2000);
         const r = await api('GET', `/api/tv/pair/${p.poll}`).catch((e) => { if (e.status === 404) throw e; return {}; });
-        if (r.tv) { location.replace(`/tv/${r.tv}`); return; }
+        if (p.first && Date.now() - since > 15e3) break;
+        if (r.tv) { memory.set(r.tv); location.replace(`/tv/${r.tv}`); return; }
       }
     } catch { await sleep(3000); }
   }
@@ -81,7 +90,7 @@ async function start() {
   if (inApp) controls();
   tip(); if (S.playing && inApp) follow(S.playing); else next();
 }
-/* ---------- Gleichlauf: Der Fernseher meldet, was er zeigt, die Gäste-App zieht mit ---------- */
+/* ---------- Gleichlauf: Der Bildschirm meldet, was er zeigt, die Gäste-App zieht mit ---------- */
 const me = Math.random().toString(36).slice(2);
 let last = {}, lead = 0;
 function tell(x) {
@@ -92,7 +101,7 @@ function tell(x) {
 const following = () => inApp && (lead > Date.now() || paused);
 function follow(n) {
   if (!inApp) return;
-  // Der Gastgeber hat am Fernseher zur Slideshow zurückgeschaltet
+  // Der Gastgeber hat am Bildschirm zur Slideshow zurückgeschaltet
   if (arena && n && n.card !== 'arena' && Date.now() - arena.since > 5000) { skipped = arena.key; arena = null; overlay(); }
   if (arena) { if (n && n.paused !== paused) { paused = n.paused; overlay(); } return; }
   if (n?.card === 'arena') return;
@@ -155,7 +164,7 @@ function pick(list) {
   }
   if (!first) first = row.shift();
   const set = [first], ar = (m) => m.w / m.h || 1;
-  // Hochkantbilder nebeneinander stellen, damit der Fernseher gefüllt ist
+  // Hochkantbilder nebeneinander stellen, damit der Bildschirm gefüllt ist
   if (opt.layout === 'auto' && first.type === 'photo' && ar(first) < 0.95) {
     let sum = ar(first);
     const more = opt.order === 'mix' ? row.filter((m) => seen(m) <= Math.min(...list.map(seen)) + 1) : row.slice(0, 2);
@@ -207,13 +216,16 @@ async function show(set, my, replay) {
   plan(secs);
 }
 function plan(secs) { clearTimeout(timer); if (following()) secs = Math.max(secs, (lead - Date.now()) / 1000); if (!paused) timer = setTimeout(next, secs * 1000); }
+const MIX = ['fade', 'zoom', 'blur', 'near', 'slide', 'up', 'wipe', 'diagonal', 'circle', 'blinds', 'flip']; let was;
 function put(scene, ids = []) {
   current = { ids };
-  scene.classList.add(`t-${opt.transition}`); if (turn % 2) scene.classList.add('alt');
+  // Zufällig heißt: nie zweimal derselbe Übergang hintereinander
+  const t = opt.transition === 'zufall' ? (was = MIX.filter((k) => k !== was)[Math.floor(Math.random() * (MIX.length - 1))]) : opt.transition;
+  scene.classList.add(`t-${t}`); if (turn % 2) scene.classList.add('alt');
   scene.style.setProperty('--d', `${opt.duration + 1.5}s`);
   const old = [...stage.children];
   stage.append(scene);
-  setTimeout(() => old.forEach((o) => { o.querySelectorAll('video').forEach((v) => { v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); }); o.remove(); }), opt.transition === 'none' ? 0 : 1200);
+  setTimeout(() => old.forEach((o) => { o.querySelectorAll('video').forEach((v) => { v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); }); o.remove(); }), t === 'none' ? 0 : 1300);
 }
 /* Fotowand: Sofortbilder sammeln sich an, die ältesten verschwinden */
 let slot = 0;
@@ -252,7 +264,7 @@ function taskCard() {
 function waitCard() {
   if (arena) return;
   waiting = true; tell({ card: 'wait', secs: 30 });
-  const w = h('div', { class: 'scene card' }, h('div', { class: 'wait' }, h('div', { style: 'display:grid;gap:calc(2.4*var(--u))' }, h('h1', {}, S.event.name), h('p', {}, opt.onlyFav && S.media.length ? T`Noch keine Favoriten markiert.` : inApp ? T`Noch keine Bilder. Knips das erste, dann geht es los.` : T`Scannt den Code und schickt das erste Bild auf den Fernseher.`)), !inApp && h('img', { class: 'qrbig', src: S.qr, alt: T`QR-Code zum Mitmachen` })));
+  const w = h('div', { class: 'scene card' }, h('div', { class: 'wait' }, h('div', { style: 'display:grid;gap:calc(2.4*var(--u))' }, h('h1', {}, S.event.name), h('p', {}, opt.onlyFav && S.media.length ? T`Noch keine Favoriten markiert.` : inApp ? T`Noch keine Bilder. Knips das erste, dann geht es los.` : T`Scannt den Code und schickt das erste Bild auf den Bildschirm.`)), !inApp && h('img', { class: 'qrbig', src: S.qr, alt: T`QR-Code zum Mitmachen` })));
   put(w); overlay();
   timer = setTimeout(next, 30000);
 }

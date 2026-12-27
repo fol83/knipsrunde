@@ -1,9 +1,13 @@
+import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch } from './protokoll.js';
+import { MASTER, piece, playlist, streaming } from './strom.js';
+import { shrink, small } from './kompakt.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import QRCode from 'qrcode';
@@ -13,12 +17,17 @@ import { ADMIN_PASSWORD, DATA, FIXED_URL, INTERN, LOCKED_URL, MAX_UPLOAD, MIN_FR
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
-import { kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
+import { online, countAll, kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
 import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, slug, tidy, when } from './archive.js';
 import { bestOf, twin } from './aehnlich.js';
-import { backfill, enqueue, fileOf, hashFile, invitePhoto, printPhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, working } from './media.js';
+import { backfill, enqueue, fileOf, hashFile, framePhoto, invitePhoto, printPhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, waitingFor, working } from './media.js';
 import { LEVELS, check, held, setFlag } from './filter.js';
 import { renderFilm } from './film.js';
+import { flushUsage, meter, usageOf } from './verbrauch.js';
+import { initPush, notify, pushKey, subscribePush, unsubscribePush } from './push.js';
+import * as weg from './umschalten.js';
+import { cleanRules, openFor, RULES, verdict } from './zugang.js';
+import { cleanDesign, KINDS, usedIn } from './entwurf.js';
 import { enqueuePrint, printBuffer, printed, printerConfig, printerHint, printList, savePrinter, setOnPrint, work } from './druck.js';
 import { probePrinter, trouble } from './ipp.js';
 import { takenAt } from './taken.js';
@@ -38,7 +47,8 @@ const SLIDES = {
   // Challenge mit Countdown: füllt den Bildschirm, kündigt sich an (Sekunden) und zeigt danach das Ergebnis (Sekunden)
   takeover: true, lead: 30, score: 60,
 };
-const ENUMS = { transition: ['fade', 'slide', 'zoom', 'none'], order: ['mix', 'new', 'time'], layout: ['auto', 'single', 'wall'] };
+const BLENDEN = ['zufall', 'fade', 'zoom', 'blur', 'near', 'slide', 'up', 'wipe', 'diagonal', 'circle', 'blinds', 'flip', 'black', 'none'];
+const ENUMS = { transition: BLENDEN, order: ['mix', 'new', 'time'], layout: ['auto', 'single', 'wall'] };
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const token = () => crypto.randomBytes(18).toString('base64url');
@@ -60,6 +70,7 @@ const outside = (req) => req.socket.localPort === aussen.OUT_PORT;
 const ipOf = (req) => (outside(req) ? req.get('x-forwarded-for') : req.get('cf-connecting-ip')) || req.socket.remoteAddress;
 const app = express();
 app.disable('x-powered-by');
+app.use(watch, shrink);
 app.use((req, _res, next) => {
   if (!outside(req)) return next();
   // Angaben, die nur ein anderer Tunnel setzen dürfte, zählen hier nicht. Und nur die eigene Adresse wird bedient.
@@ -75,14 +86,60 @@ app.use((req, _res, next) => {
 app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors ${req.ha || /^\/e\/[^/]+\/?$/.test(req.path) ? "'self'" : "'none'"}; base-uri 'none'; form-action 'self'`,
+    'Content-Security-Policy': `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors ${req.ha || /^\/e\/[^/]+\/?$/.test(req.path) ? "'self'" : "'none'"}; base-uri 'none'; form-action 'self'; connect-src 'self'${SECURE ? ` ${SECURE.origin}` : ''}`,
   });
   if (SECURE && req.get('host') === SECURE.host) res.set('Strict-Transport-Security', 'max-age=15552000');
   // Schreibzugriffe nur von der eigenen Seite
   if (!['GET', 'HEAD'].includes(req.method) && ['cross-site', 'same-site'].includes(req.get('sec-fetch-site'))) return next(new Err(403, 'Nicht erlaubt'));
   next();
 });
-app.use(express.json({ limit: '200kb' }));
+const small200 = express.json({ limit: '200kb' });
+app.use((req, res, next) => (/^\/api\/admin\/events\/\d+\/entwurf\//.test(req.path) ? next() : small200(req, res, next)));
+
+/* ---------- Zugang von außen nur, wenn nötig ---------- */
+let rules = null; const rulesNow = () => (rules ??= cleanRules(JSON.parse(kv('zugang') || '{}'))), needs = () => all('SELECT name, starts, ends, gallery_until FROM events'), lage = () => verdict(needs(), rulesNow());
+/** Kommt der Aufruf aus dem Internet? Über Tailscale, einen Tunnel oder Proxy, oder direkt von einer öffentlichen Adresse. */
+const HOME = /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd]|^fe80/i;
+const foreign = (req) => {
+  if (req.ha) return false; if (outside(req) || req.get('cf-connecting-ip') || req.get('forwarded')) return true;
+  // Den letzten Eintrag hat der nächste Proxy selbst angefügt, alles davor könnte erfunden sein
+  const via = req.get('x-forwarded-for')?.split(',').pop().trim(); return !HOME.test(via || req.socket.remoteAddress || '');
+};
+/** Adresse des Besuchers, so wie sie der nächste Proxy sieht */
+const clientIp = (req) => (outside(req) ? req.get('x-forwarded-for') : req.get('cf-connecting-ip') || req.get('x-forwarded-for')?.split(',').pop()) || req.socket.remoteAddress;
+/* Heimadresse merken: unter der jemand im eigenen Netz die App schon geöffnet hat */
+let homeAddr = null; const homeNow = () => (homeAddr ??= kv('heimadresse') || '');
+app.use((req, _res, next) => { const x = req.get('host') || ''; if (!req.ha && !foreign(req) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)[\d.]+(:\d+)?$/.test(x) && homeNow() !== `http://${x}`) { homeAddr = `http://${x}`; setKv('heimadresse', homeAddr); } next(); });
+setTimeout(() => weg.check(PUBLIC_URL, aussen.PROOF), 5000).unref(); setInterval(() => weg.check(PUBLIC_URL, aussen.PROOF), 120e3).unref();
+/** Hinweise für das Handy, welcher Weg gerade der beste ist */
+const wayOf = (req) => { if (req.ha) return null; if (!foreign(req)) return SECURE && openFor(req.ev, rulesNow()) ? { public: SECURE.origin } : null; return homeNow() && weg.sameNet(clientIp(req)) ? { home: homeNow(), direkt: rulesNow().wlan, known: weg.direct.has(req.guest.id) } : weg.knows() && !weg.sameNet(clientIp(req)) ? { mobil: true } : null; };
+const wayName = (req) => (!foreign(req) ? 'wlan' : weg.sameNet(clientIp(req)) ? 'nah' : outside(req) ? 'tailscale' : req.get('cf-connecting-ip') ? 'tunnel' : 'netz');
+app.use(['/api/e', '/m'], meter(wayName));
+const ADMINWAY = /^\/(admin(\/|$|\.)|api\/admin(\/|$))/, STATIC = /^\/(?!api\/|e\/|g\/|tv|box|strom|m\/|film\/|print|kachel)/;
+app.use((req, res, next) => {
+  if (!foreign(req) || req.path === '/api/health') return next();
+  const r = rulesNow(), way = ADMINWAY.test(req.path);
+  if (way && !r.admin) return next(new Err(403, 'Die Verwaltung ist von unterwegs gesperrt. Öffne sie im eigenen Netz.'));
+  if (way || STATIC.test(req.path)) return next();
+  const code = /^\/(?:api\/)?(?:e|box|g)\/([^/]+)/.exec(req.path)?.[1], mid = /^\/m\/([^/]+)/.exec(req.path)?.[1];
+  const ev = code ? get('SELECT * FROM events WHERE code = ?', code.toUpperCase().replace(/[^A-Z0-9]/g, '')) : mid && get('SELECT e.* FROM events e JOIN media m ON m.event_id = e.id WHERE m.id = ?', mid);
+  if (ev ? openFor(ev, r) : lage().open) return next();
+  // Wer im eigenen Netz ist oder verwaltet, kommt weiter an alles heran
+  if (r.admin && isAdmin(req)) return next();
+  if (req.path.startsWith('/api/')) return next(new Err(403, 'Diese Knipsrunde ist von unterwegs gerade geschlossen.'));
+  res.status(403).set('Cache-Control', 'no-store').type('html').send(`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Knipsrunde</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/ios.css"><main class="empty" style="min-height:90dvh;display:grid;place-content:center;text-align:center"><h1>${/^de\b/i.test(req.get('accept-language') || 'de') ? 'Gerade geschlossen' : 'Currently closed'}</h1><p class="soft">${/^de\b/i.test(req.get('accept-language') || 'de') ? 'Diese Knipsrunde ist von unterwegs nur offen, solange eine Feier läuft. Frag die Gastgeber, wenn du noch Bilder ansehen möchtest.' : 'This Knipsrunde is only open from outside while a party needs it. Ask your hosts if you still want to see pictures.'}</p></main></html>`);
+});
+/** Tailscale passend zur Lage starten, anhalten oder abmelden. Läuft jede Minute und nach jeder Änderung. */
+let watching = Promise.resolve();
+const watchAccess = () => { watching = watching.then(async () => {
+  if (kv('tunnel') !== '1') return; const l = lage(), a = aussen.state();
+  if (l.open) { if (!a.on && a.step === 'pause') { console.log('Zugang von außen: auf'); aussen.resume(); } return; }
+  // Noch nie eingerichtet: Die erste Anmeldung bei Tailscale nicht unterbrechen
+  if (a.on && !a.url) return;
+  if (rulesNow().forget && l.why !== 'bald') { console.log('Zugang von außen: zu, Anmeldung bei Tailscale gelöscht'); setKv('tunnel', null); await aussen.stop(true); setKv('tailscale_rest', '1'); return; }
+  if (a.on) { console.log('Zugang von außen: zu'); aussen.pause(); }
+}).catch((e) => console.error('Zugang:', e.message)); return watching; };
+setInterval(watchAccess, 60e3).unref();
 
 /* ---------- Cookies und Anmeldung ---------- */
 const cookies = (req) => (req.cookieJar ??= Object.fromEntries((req.headers.cookie || '').split(/;\s*/).filter(Boolean).map((c) => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)]; })));
@@ -106,6 +163,7 @@ const mayEvent = (req, evId) => isBoss(req) || Boolean(adminId(req) && get('SELE
 
 const kv = (k) => get('SELECT v FROM kv WHERE k = ?', k)?.v;
 const setKv = (k, v) => (v ? run('INSERT INTO kv VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, v) : run('DELETE FROM kv WHERE k = ?', k));
+initPush({ load: () => get('SELECT v FROM kv WHERE k = ?', 'push')?.v, save: (v) => setKv('push', v), subject: () => (PUBLIC_URL.startsWith('https://') ? PUBLIC_URL : 'https://github.com/fol83/knipsrunde') });
 const storedPw = () => kv('admin');
 const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
 const same = (a, b) => crypto.timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)));
@@ -220,7 +278,7 @@ const fresh = (req, _res, next) => next(session(req).fresh > Date.now() - 10 * 6
 rescue();
 const me = (req) => (isBoss(req) ? null : get('SELECT * FROM admins WHERE id = ?', adminId(req)));
 app.get('/api/admin/konto', (req, res) => res.set('Cache-Control', 'no-store').json({
-  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, user: (isBoss(req) ? kv('email') : me(req).email) || '', fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
+  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, user: shownUser(isBoss(req) ? kv('email') : me(req).email), fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
   passkeys: all('SELECT id, name, created, used FROM passkeys WHERE admin = ? ORDER BY created', adminId(req)),
   devices: all('SELECT rowid id, agent, created, seen, hash FROM sessions WHERE admin = ? AND expires > ? ORDER BY seen DESC', adminId(req), Date.now()).map(({ hash, ...s }) => ({ ...s, me: hash === session(req).hash })),
 }));
@@ -262,16 +320,37 @@ app.get('/api/admin/server', admin, boss, async (_req, res) => {
     address: PUBLIC_URL || null, soon: !PUBLIC_URL && aussen.active() ? a.url : '', outside: a.available, step: a.step, printer: Boolean(printerConfig()), passkey: passkeys(0) > 0, pw: Boolean(ADMIN_PASSWORD || storedPw()), law: Boolean(kv('impressum')), setup: kv('einrichtung') || '',
   });
 });
+/** App als Paket für einen Raspberry Pi: Er baut sich daraus sein eigenes Docker-Image */
+app.get('/api/admin/server/knipsrunde.tar.gz', admin, boss, async (_req, res) => {
+  const root = fileURLToPath(new URL('..', import.meta.url)), from = [root, '/app/', '/quelle/'].find((d) => ['package.json', 'package-lock.json'].every((f) => fs.existsSync(path.join(d, f))));
+  if (!from) throw new Err(409, 'Dieses Paket lässt sich hier nicht erstellen.');
+  const dir = await fsp.mkdtemp(path.join(TMP, 'pi-')); await fsp.copyFile(path.join(root, 'server/pi/Dockerfile'), path.join(dir, 'Dockerfile')); for (const f of ['package.json', 'package-lock.json']) await fsp.copyFile(path.join(from, f), path.join(dir, f));
+  res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="knipsrunde.tar.gz"' });
+  const p = spawn('tar', ['czf', '-', '-C', dir, 'Dockerfile', 'package.json', 'package-lock.json', '-C', root, 'server', 'public'], { stdio: ['ignore', 'pipe', 'ignore'] }), end = () => fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+  p.on('error', (e) => { console.error('Paket:', e.message); res.destroy(); end(); }); p.on('close', (c) => { if (c) res.destroy(); end(); }); res.on('close', () => p.kill()); p.stdout.pipe(res);
+});
+app.get('/api/admin/server/diagnose', admin, boss, (_req, res) => res.set('Cache-Control', 'no-store').json(digest()));
+app.get('/api/admin/server/diagnose.txt', admin, boss, async (_req, res) => {
+  const d = await fsp.statfs(DATA), n = (t) => get(`SELECT COUNT(*) n FROM ${t}`).n;
+  res.set({ 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="Knipsrunde-Diagnose-${new Date().toLocaleDateString('sv-SE')}.txt"` }).type('text/plain').send(diagnose({ version: ABOUT.version, betrieb: ha.HA ? 'Home Assistant' : fs.existsSync('/.dockerenv') ? 'Docker' : 'direkt', zugang: PUBLIC_URL ? 'eigene Adresse' : aussen.active() ? 'Tailscale' : 'nur Heimnetz', freiGB: Math.round(d.bavail * d.bsize / 1e9), veranstaltungen: n('events'), gaeste: n('guests'), bilder: n('media') }));
+});
 app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
   setKv('impressum', longText(req.body?.impressum) || null); setKv('datenschutz', longText(req.body?.datenschutz) || null);
   res.json({ ok: true });
 });
 // Zugang von außen über Tailscale: nur die Hauptverwaltung, und nur frisch bestätigt
-app.get('/api/admin/konto/aussen', boss, (_req, res) => res.set('Cache-Control', 'no-store').json(aussen.state()));
+const access = () => ({ ...aussen.state(), rules: rulesNow(), now: lage(), rest: kv('tailscale_rest') === '1' });
+app.get('/api/admin/konto/aussen', boss, (_req, res) => res.set('Cache-Control', 'no-store').json(access()));
+app.put('/api/admin/konto/zugang', boss, fresh, async (req, res) => {
+  const r = cleanRules(req.body, rulesNow()); if (r.mode === 'datum' && r.until < Date.now()) throw new Err(400, 'Das Datum muss in der Zukunft liegen.');
+  if (!r.admin && foreign(req)) throw new Err(409, 'Du bist gerade von unterwegs angemeldet und würdest dich aussperren. Ändere das im eigenen Netz.');
+  setKv('zugang', JSON.stringify(rules = r)); await watchAccess(); res.json(access());
+});
+app.post('/api/admin/konto/zugang/fertig', boss, (_req, res) => { setKv('tailscale_rest', null); res.json(access()); });
 app.post('/api/admin/konto/aussen', boss, fresh, async (req, res) => {
-  if (req.body?.on) { if (!aussen.available) throw new Err(409, 'Dieses Gerät wird von Tailscale nicht unterstützt.'); setKv('tunnel', '1'); aussen.start(); }
-  else { setKv('tunnel', null); await aussen.stop(Boolean(req.body?.forget)); }
-  res.json(aussen.state());
+  if (req.body?.on) { if (!aussen.available) throw new Err(409, 'Dieses Gerät wird von Tailscale nicht unterstützt.'); setKv('tunnel', '1'); setKv('tailscale_rest', null); if (rulesNow().mode === 'zu') { rules = { ...rulesNow(), mode: 'auto' }; setKv('zugang', JSON.stringify(rules)); } aussen.start(); }
+  else { const had = aussen.state().known; setKv('tunnel', null); await aussen.stop(Boolean(req.body?.forget)); if (req.body?.forget && had) setKv('tailscale_rest', '1'); }
+  res.json(access());
 });
 // Eigene Domain oder eigener Tunnel: erst prüfen, dann gilt die Adresse sofort
 app.put('/api/admin/konto/adresse', boss, fresh, async (req, res) => {
@@ -405,7 +484,7 @@ const view = (m) => ({
 // Gäste sehen nur „wartet auf Freigabe“, den Grund erfährt allein die Verwaltung
 const adminView = (m) => ({ ...view(m), sus: held(m) ? m.flag : 0 });
 const open18 = (m) => m.status === 'ready' && m.approved && !m.hidden;
-// Für alle sichtbar. Bilder ab 18 sehen nur Gäste, die ihr Alter bestätigt haben, nie Fernseher, Film oder Fotobox.
+// Für alle sichtbar. Bilder ab 18 sehen nur Gäste, die ihr Alter bestätigt haben, nie Bildschirm, Film oder Fotobox.
 const visible = (m) => open18(m) && !m.adult;
 const seenBy = (m, g) => visible(m) || (open18(m) && g?.age >= 18);
 const grownUp = (id) => get('SELECT age FROM guests WHERE id = ?', id)?.age >= 18;
@@ -413,7 +492,7 @@ const PUBLIC = "m.event_id = ? AND m.status = 'ready' AND m.approved = 1 AND m.h
 const PUBLIC18 = PUBLIC.replace(' AND m.adult = 0', '');
 const chState = (c, now = Date.now()) => (c.state !== 'active' ? c.state : c.starts > now ? 'planned' : c.ends && c.ends < now && !c.after ? 'closed' : 'active');
 const chView = (c) => ({ id: c.id, title: c.title, info: c.info, points: c.points, bonus: c.bonus, state: chState(c), starts: c.starts, mins: c.mins, ends: c.ends, after: Boolean(c.after), secret: Boolean(c.secret), sort: c.sort });
-/** Überraschungen verraten Gästen und Fernseher vorher nur die Uhrzeit */
+/** Überraschungen verraten Gästen und Bildschirm vorher nur die Uhrzeit */
 const veil = (c) => (c.secret && c.state === 'planned' ? { ...c, title: '', info: '' } : c);
 const challenges = (ev, forAdmin) => all('SELECT * FROM challenges WHERE event_id = ? ORDER BY sort, id', ev.id).map(chView)
   .filter((c) => forAdmin || (c.state !== 'draft' && phase(ev) !== 'geplant')).map((c) => (forAdmin ? c : veil(c)));
@@ -425,8 +504,17 @@ function markAdmin(req, id) {
   if (a === null || !mayEvent(req, req.ev.id) || boxOf(req.ev)?.guest === id) return false;
   return run('UPDATE guests SET admin = ? WHERE id = ? AND admin IS NOT ?', a, id, a).changes > 0;
 }
-function ranking(evId) {
-  return all(`SELECT g.id, g.name, ${ADM} adm,
+/* Rangliste und Bilderliste sind für alle gleich. Solange sich in der Datenbank nichts ändert, genügt eine Berechnung. */
+const once = new Map();
+function cached(key, make) {
+  const v = get('SELECT total_changes() n').n, hit = once.get(key); if (hit?.v === v) return hit.x;
+  const x = make(); if (once.size > 60) once.clear(); once.set(key, { v, x }); return x;
+}
+const ranking = (evId) => cached(`rang:${evId}`, () => rank(evId));
+/** Das Alter der anderen geht Gäste und Bildschirme nichts an */
+const plainRanking = (evId) => cached(`rangoffen:${evId}`, () => ranking(evId).map(({ age: _a, ageset: _b, ...r }) => r));
+function rank(evId) {
+  return all(`SELECT g.id, g.name, ${ADM} adm, g.age, g.ageset,
     COALESCE((SELECT SUM(c.points + (SELECT MAX(m.bonus) FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
     (SELECT COUNT(*) FROM hearts h JOIN media m ON m.id = h.media_id WHERE m.guest_id = g.id AND h.guest_id != g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) hearts,
     (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media
@@ -450,9 +538,10 @@ function pushMedia(id) {
 const later = new Map();
 function pushRanking(evId) { // gebündelt, damit viele Herzen nicht viele Neuberechnungen auslösen
   if (later.has(evId)) return;
-  later.set(evId, setTimeout(() => { later.delete(evId); send(evId, 'ranking', ranking(evId)); }, 1500));
+  later.set(evId, setTimeout(() => { later.delete(evId); send(evId, 'ranking', ranking(evId), (c) => c.role === 'admin'); send(evId, 'ranking', plainRanking(evId), (c) => c.role !== 'admin'); }, 1500));
 }
 function pushEvent(evId) {
+  watchAccess();
   const ev = evById(evId);
   if (!ev) return;
   send(evId, 'event', publicEvent(ev), (c) => c.role === 'guest');
@@ -510,6 +599,9 @@ function guest(req, _res, next) {
   if (!oldEnough(req)) return next(new Err(401, 'Bitte bestätige zuerst dein Alter.'));
   next();
 }
+// Hat ein Admin das Alter richtiggestellt, gilt das. Der Gast kann es dann nicht mehr selbst ändern.
+const WRONG_AGE = 'Der Gastgeber hat dein Alter anders eingetragen. Sprich ihn an, wenn das nicht stimmt.';
+const fixedAge = (req) => req.guest.ageset !== null && req.guest.ageset < req.ev.age;
 const oldEnough = (req) => req.guest.age >= req.ev.age || boxOf(req.ev)?.guest === req.guest.id;
 app.get('/api/e/:code', event, (req, res) => {
   const host = isAdmin(req) && mayEvent(req, req.ev.id), ev = publicEvent(req.ev), word = Boolean(req.ev.codeword) && !host;
@@ -520,6 +612,7 @@ app.get('/api/e/:code', event, (req, res) => {
 app.post('/api/e/:code/join', event, (req, res) => {
   if (expired(req.ev)) throw new Err(410, 'Die Galerie ist geschlossen.');
   limit(`join:${req.ev.id}`, 60, 60e3);
+  if (req.guest && fixedAge(req)) throw new Err(403, WRONG_AGE);
   if (req.ev.age && req.body?.age !== true && !(req.guest?.age >= req.ev.age)) throw new Err(403, `Diese Veranstaltung ist ab ${req.ev.age} Jahren. Bitte bestätige dein Alter.`);
   if (!req.guest && req.ev.codeword && !(isAdmin(req) && mayEvent(req, req.ev.id))) {
     const wrong = plainWord(req.body?.word) !== plainWord(req.ev.codeword), ip = ipOf(req);
@@ -531,6 +624,7 @@ app.post('/api/e/:code/join', event, (req, res) => {
   if (!name) throw new Err(400, 'Wie heißt du?');
   if (get('SELECT COUNT(*) n FROM guests WHERE event_id = ?', req.ev.id).n >= 1000) throw new Err(403, 'Diese Veranstaltung ist voll.');
   const age = req.body?.age === true ? req.ev.age : 0;
+  if (req.guest && fixedAge(req)) throw new Err(403, WRONG_AGE);
   if (req.guest) run('UPDATE guests SET name = ?, age = max(age, ?) WHERE id = ?', name, age, req.guest.id);
   else {
     if (get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE', req.ev.id, name)) throw new Err(409, `„${name}“ gibt es hier schon. Häng zum Beispiel den ersten Buchstaben deines Nachnamens an.`, { taken: true });
@@ -564,7 +658,7 @@ app.post('/api/e/:code/selbst', event, (req, res) => {
   if (!g) throw new Err(400, 'Wie heißt du?');
   run('INSERT INTO selbst (who, event_id, guest_id) VALUES (?, ?, ?) ON CONFLICT (who, event_id) DO UPDATE SET guest_id = excluded.guest_id', whoAmI(req), ev.id, g.id);
   if (id || name) setKv(`name:${whoAmI(req)}`, g.name);
-  run('UPDATE guests SET age = max(age, ?) WHERE id = ?', ev.age, g.id); markAdmin(req, g.id);
+  if (g.ageset === null) run('UPDATE guests SET age = max(age, ?) WHERE id = ?', ev.age, g.id); markAdmin(req, g.id);
   let path = `/e/${ev.code}`;
   if (req.guest?.id !== g.id) {
     const t = token(); run('INSERT INTO guest_keys (hash, guest_id, created) VALUES (?, ?, ?)', sha(t), g.id, Date.now());
@@ -608,20 +702,35 @@ app.get('/api/e/:code/claim/:key', event, (req, res) => {
   setCookie(req, res, `kr_${req.ev.code}`, t, 400);
   res.json({ state: 'ja' });
 });
+/** Die Liste für alle, dazu die eigenen Bilder, die noch niemand sonst sieht */
+function mediaFor(evId, g) {
+  const pub = g.age >= 18 ? PUBLIC18 : PUBLIC, list = cached(`bilder:${g.age >= 18}:${evId}`, () => all(`${MEDIA} WHERE ${pub} ORDER BY m.taken DESC`, evId).map(view));
+  const own = all(`${MEDIA} WHERE m.event_id = ? AND m.guest_id = ? AND NOT (${pub}) ORDER BY m.taken DESC`, evId, g.id, evId).map(view);
+  return own.length ? [...list, ...own].sort((a, b) => b.at - a.at) : list;
+}
 app.get('/api/e/:code/state', event, guest, (req, res) => {
   if (markAdmin(req, req.guest.id)) pushRanking(req.ev.id);
   const t = cookies(req)[`kr_${req.ev.code}`];
   setCookie(req, res, `kr_${req.ev.code}`, t, 400); // bei jedem Besuch verlängern
   res.json({
     now: Date.now(), event: publicEvent(req.ev), trip: trip(req.ev), me: { id: req.guest.id, name: req.guest.name, age: req.guest.age, manage: get(`SELECT 1 x FROM guests g WHERE g.id = ? AND ${ADM}`, req.guest.id) ? req.ev.id : null },
-    adult: req.guest.age >= 18 ? 0 : get('SELECT COUNT(*) n FROM media m WHERE m.event_id = ? AND m.guest_id != ? AND m.status = \'ready\' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 1', req.ev.id, req.guest.id).n, link: `${base(req)}/g/${req.ev.code}/${t}`, zip: zipKey(req.guest),
-    media: all(`${MEDIA} WHERE (${req.guest.age >= 18 ? PUBLIC18 : PUBLIC}) OR (m.event_id = ? AND m.guest_id = ?) ORDER BY m.taken DESC`, req.ev.id, req.ev.id, req.guest.id).map(view),
+    adult: req.guest.age >= 18 ? 0 : get('SELECT COUNT(*) n FROM media m WHERE m.event_id = ? AND m.guest_id != ? AND m.status = \'ready\' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 1', req.ev.id, req.guest.id).n, link: `${base(req)}/g/${req.ev.code}/${t}`, zip: zipKey(req.guest), weg: wayOf(req), pushKey: pushKey(),
+    media: mediaFor(req.ev.id, req.guest),
     hearts: all('SELECT media_id id FROM hearts WHERE guest_id = ?', req.guest.id).map((r) => r.id),
-    challenges: challenges(req.ev), ranking: ranking(req.ev.id), maxSize: MAX_UPLOAD,
+    challenges: challenges(req.ev), ranking: plainRanking(req.ev.id), maxSize: MAX_UPLOAD,
   });
 });
-app.post('/api/e/:code/age', event, guest, (req, res) => { if (req.body?.ok !== true) throw new Err(400, 'Bitte bestätige dein Alter.'); run('UPDATE guests SET age = 18 WHERE id = ?', req.guest.id); res.json({ ok: true }); });
-app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id }));
+app.post('/api/e/:code/push', event, guest, async (req, res) => {
+  limit(`push:${req.guest.id}`, 30, 3600e3); const neu = !get('SELECT 1 x FROM push WHERE guest_id = ? AND endpoint = ?', req.guest.id, String(req.body?.sub?.endpoint || ''));
+  if (!subscribePush(req.guest.id, req.body)) throw new Err(400, 'Dieser Browser wird für Meldungen nicht unterstützt.');
+  res.json({ ok: true }); if (neu) notify(req.ev, '', (l) => ({ title: req.ev.name, body: say(l, 'Geklappt. So melden wir uns bei dir.'), tag: 'hallo' }), { only: (s) => s.guest_id === req.guest.id && s.endpoint === new URL(req.body.sub.endpoint).href });
+});
+app.post('/api/e/:code/push/aus', event, guest, (req, res) => { unsubscribePush(req.guest.id, req.body?.endpoint); res.json({ ok: true }); });
+/* Meldungen an die Gäste, jeweils in ihrer Sprache */
+const say = (l, k, ...v) => (l === 'de' ? k : (l !== 'en' && LANGS.includes(l) && words(l)[k]) || english[k] || k).replace(/\{(\d)\}/g, (_, i) => v[i]);
+const pushTask = (c, soon) => { const ev = evById(c.event_id); if (!ev || phase(ev) === 'vorbei') return; const mins = Math.max(1, Math.round((c.ends - Math.max(Date.now(), c.starts || 0)) / 6e4)), hide = soon && c.secret; notify(ev, 'aufgaben', (l) => (soon ? { title: say(l, 'In 5 Minuten geht es los'), body: hide ? say(l, 'Eine geheime Aufgabe wartet auf dich.') : c.title, tag: `aufgabe-${c.id}` } : { title: say(l, 'Jetzt knipsen: {0}', c.title), body: say(l, 'Noch {0} Minuten, {1} Punkte.', mins, c.points + (c.bonus || 0)), tag: `aufgabe-${c.id}` }), { ttl: soon ? 300 : mins * 60 }); };
+app.post('/api/e/:code/age', event, guest, (req, res) => { if (req.body?.ok !== true) throw new Err(400, 'Bitte bestätige dein Alter.'); if (req.guest.ageset !== null && req.guest.ageset < 18) throw new Err(403, WRONG_AGE); run('UPDATE guests SET age = 18 WHERE id = ?', req.guest.id); res.json({ ok: true }); });
+app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id, way: wayName(req), dev: device(req.get('user-agent')) }));
 // Persönlicher Link: auf einem anderen Gerät als derselbe Gast weitermachen
 app.get('/g/:code/:token', event, (req, res) => {
   const g = guestBy(req.params.token, req.ev.id);
@@ -766,7 +875,7 @@ app.delete('/api/e/:code/media/:id', event, guest, async (req, res) => {
 });
 
 /* ---------- Dateien ----------
-   Bilder bekommt nur, wer dazugehört: Gast, Admin oder verbundener Fernseher, erkannt am Cookie.
+   Bilder bekommt nur, wer dazugehört: Gast, Admin oder verbundener Bildschirm, erkannt am Cookie.
    Wo keine Cookies ankommen (ein Apple TV ruft ein Video selbst ab), gilt eine Unterschrift für höchstens zwei Tage. */
 const member = (req, ev, me) => Boolean(me) || cookies(req)[`kt_${ev.code}`] === ev.tv;
 app.get('/m/:id/:kind', (req, res) => {
@@ -774,7 +883,7 @@ app.get('/m/:id/:kind', (req, res) => {
   const m = get('SELECT m.*, g.name FROM media m JOIN guests g ON g.id = m.guest_id WHERE m.id = ?', id);
   if (!m || !['thumb', 'web', 'poster', 'orig'].includes(kind)) throw new Err(404, 'Nicht gefunden');
   const ev = evById(m.event_id), t = cookies(req)[`kr_${ev.code}`];
-  const me = guestBy(t, ev.id), own = () => me?.id === m.guest_id;
+  const me = guestBy(t, ev.id); req.guest = me; const own = () => me?.id === m.guest_id;
   const host = mayEvent(req, ev.id);
   if (!host && !member(req, ev, me) && !(kind !== 'orig' && signed(m.id, req.query.s))) throw new Err(404, 'Nicht gefunden');
   if ((expired(ev) && !host) || ((kind === 'orig' || !seenBy(m, me)) && !host && !own())) throw new Err(404, 'Nicht gefunden');
@@ -784,6 +893,35 @@ app.get('/m/:id/:kind', (req, res) => {
   sendFile(res, fileOf(m, kind), visible(m) ? 'private, max-age=86400' : 'private, no-store');
 });
 const sendFile = (res, file, cache) => res.sendFile(file, { cacheControl: false, headers: { 'Cache-Control': cache }, dotfiles: 'allow' }, (e) => { if (e && !res.headersSent) res.status(e.status === 416 ? 416 : 404).end(); });
+/* ---------- Slideshow als Videostrom, für AirPlay ohne Spiegeln ---------- */
+const speech = new Map(); // Sprache der Textkarten, wie beim Admin, der den Strom gestartet hat
+function program(ev) {
+  const now = evById(ev.id), opt = settingsOf(now), d = speech.get(ev.id) || {}, t = (k, ...v) => (d[k] ?? k).replace(/\{(\d)\}/g, (_, i) => v[i]), clock = (x) => new Date(x).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: process.env.TZ || 'Europe/Berlin' });
+  let media = all(`${MEDIA} WHERE ${PUBLIC} ORDER BY m.taken`, ev.id); if (now.stack) media = bestOf(media);
+  media = media.filter((m) => (opt.videos || m.type === 'photo') && (!opt.onlyFav || m.fav));
+  const cards = [], rang = ranking(ev.id).filter((r) => r.points > 0).slice(0, 5), url = `${speech.get(`${ev.id}:url`) || PUBLIC_URL}/e/${now.code}`;
+  if (opt.qr && url.startsWith('http')) cards.push({ title: t('Mach mit!'), rows: [t('Scanne den Code und knipse los.')], qr: url });
+  if (opt.ranking && rang.length) cards.push({ title: t('Rangliste'), rows: rang.map((r, i) => `${i + 1}.  ${r.name}, ${r.points} ${t('Punkte')}`) });
+  const c = opt.takeover && challenges(now, false).find((x) => x.starts && x.starts <= Date.now() && x.ends + opt.score * 1000 > Date.now()), over = c && c.ends < Date.now(), pics = c ? media.filter((m) => m.challenge_id === c.id) : [];
+  return { opt, media, cards, color: COLORS[now.color] || COLORS.gelb, empty: { title: now.name, rows: [t('Noch keine Bilder.')], qr: url.startsWith('http') ? url : null },
+    now: c ? { small: over ? t('Ergebnis') : t('Bis {0} Uhr', clock(c.ends)), title: c.title, rows: over ? [...new Set(pics.map((m) => m.name))].slice(0, 5) : [c.info].filter(Boolean), media: pics } : null };
+}
+app.post('/api/admin/events/:eid/strom', (req, res) => {
+  const { ev } = req, l = DICT.has(String(req.body?.lang)) ? String(req.body.lang) : 'de';
+  speech.set(ev.id, l === 'de' ? {} : { ...english, ...words(l) }); speech.set(`${ev.id}:url`, base(req));
+  res.json({ path: `/strom/${ev.tv}/index.m3u8`, on: streaming(ev.id) });
+});
+// Der Bildschirm schickt keine Cookies mit. Zugang gibt der geheime Teil der Adresse, „Alle Bildschirme trennen“ macht ihn ungültig.
+app.get('/strom/:tv/:file', async (req, res) => {
+  const ev = get('SELECT * FROM events WHERE tv = ?', String(req.params.tv)), f = req.params.file, n = f.match(/^(\d{1,8})\.ts$/);
+  if (!ev) throw new Err(404, 'Nicht gefunden');
+  if (n) { const p = piece(ev.id, Number(n[1])); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); return res.type('video/mp2t').set('Cache-Control', 'private, max-age=60').sendFile(p, { cacheControl: false }); }
+  res.set('Cache-Control', 'no-store').type('application/vnd.apple.mpegurl');
+  if (f === 'index.m3u8') return res.send(MASTER);
+  if (f === 'seite') { res.removeHeader('Content-Type'); return page('strom.html')(req, res); }
+  if (f !== 'bild.m3u8') throw new Err(404, 'Nicht gefunden');
+  try { res.send(await playlist(ev.id, () => program(ev))); } catch (e) { throw new Err(503, e.message === 'voll' ? 'Es laufen schon zwei Übertragungen.' : 'Die Übertragung startet noch.'); }
+});
 app.get('/film/:file', (req, res) => {
   const id = req.params.file.replace(/\.mp4$/, '');
   const ev = get("SELECT * FROM events WHERE json_extract(film, '$.id') = ?", id);
@@ -835,7 +973,7 @@ app.get('/api/e/:code/zip', event, byKey, guest, (req, res) => {
   zip(res, req.ev, all(`${MEDIA} WHERE ${PUBLIC} ${mine ? `AND m.guest_id = ${req.guest.id}` : ''} ORDER BY m.taken`, req.ev.id), 'web');
 });
 
-/* ---------- Fernseher ---------- */
+/* ---------- Bildschirm ---------- */
 const pairs = new Map();
 app.post('/api/tv/pair', (req, res) => {
   limit('pair', 60, 60e3);
@@ -843,7 +981,8 @@ app.post('/api/tv/pair', (req, res) => {
   let c; do c = String(crypto.randomInt(1e4, 1e5)); while (pairs.has(c));
   const p = { at: Date.now(), poll: token(), tv: null };
   pairs.set(c, p);
-  res.json({ code: c, poll: p.poll });
+  // Frischer Server ohne Passwort: Der Bildschirm sagt, wo es losgeht
+  res.json({ code: c, poll: p.poll, first: !ADMIN_PASSWORD && !storedPw() && !ha.HA ? process.env.HEIM_ADRESSE || '' : '' });
 });
 app.get('/api/tv/pair/:poll', (req, res) => {
   const e = [...pairs].find(([, p]) => p.poll === req.params.poll);
@@ -854,10 +993,10 @@ app.get('/api/tv/pair/:poll', (req, res) => {
 const tv = (req, _res, next) => { req.ev = get('SELECT * FROM events WHERE tv = ?', req.params.token); next(req.ev ? undefined : new Err(404, 'Diese Slideshow gibt es nicht mehr.')); };
 const showState = async (req, res) => {
   const join = `${base(req)}/e/${req.ev.code}`;
-  if (req.params.token) setCookie(req, res, `kt_${req.ev.code}`, req.ev.tv, 400); // damit der Fernseher die Bilder laden darf
+  if (req.params.token) setCookie(req, res, `kt_${req.ev.code}`, req.ev.tv, 400); // damit der Bildschirm die Bilder laden darf
   res.json({
     now: Date.now(), event: { ...publicEvent(req.ev), settings: settingsOf(req.ev) }, trip: trip(req.ev), join, qr: await qr(join),
-    media: all(`${MEDIA} WHERE ${PUBLIC} ORDER BY m.taken`, req.ev.id).map(view), challenges: challenges(req.ev), ranking: ranking(req.ev.id), playing: nowPlaying(req.ev.id),
+    media: all(`${MEDIA} WHERE ${PUBLIC} ORDER BY m.taken`, req.ev.id).map(view), challenges: challenges(req.ev), ranking: plainRanking(req.ev.id), playing: nowPlaying(req.ev.id),
   });
 };
 app.get('/api/tv/:token/state', tv, showState);
@@ -870,7 +1009,7 @@ app.post('/api/tv/:token/now', tv, (req, res) => {
   });
   res.json({ ok: true });
 });
-// Dieselbe Slideshow für angemeldete Gäste, ohne den Fernseher-Schlüssel herauszugeben
+// Dieselbe Slideshow für angemeldete Gäste, ohne den Bildschirm-Schlüssel herauszugeben
 app.get('/api/e/:code/show/state', event, guest, showState);
 app.get('/api/e/:code/show/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'show', guest: req.guest.id }));
 const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1b1f3b', light: '#0000' } }).then((s) => `data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}`);
@@ -881,6 +1020,7 @@ const FRAMES = ['farbe', 'sofort', 'film', 'gold', 'konfetti', 'herzen', 'schnee
 // frame und filter: womit es losgeht. frames und filters: was die Gäste zur Wahl haben, bei nur einem ist es fest vorgegeben.
 const BOX = { mode: 'beide', frame: 'farbe', frames: FRAMES, filter: 'original', filters: FILTERS, secs: 3, print: 'knopf', max: 36, fit: 'voll' };
 /** Bis 2.7 gab es nur einen Rahmen, an oder aus. So eingerichtete Fotoboxen behalten ihr Aussehen. */
+const OWNFRAMES = [...FRAMES, 'eigen'];
 const boxNow = (b) => (Array.isArray(b.frames) ? b : { ...b, frame: b.frame === false ? 'ohne' : 'farbe', frames: [b.frame === false ? 'ohne' : 'farbe'], filter: 'original', filters: ['original'] });
 const boxOf = (ev) => (ev?.box ? { ...BOX, ...boxNow(JSON.parse(ev.box)) } : null);
 const saveBox = (ev, b) => run('UPDATE events SET box = ? WHERE id = ?', JSON.stringify(b), ev.id);
@@ -913,6 +1053,7 @@ app.get('/box/:code/:key', event, (req, res) => {
 });
 const box = (req, _res, next) => { req.box = boxOf(req.ev); next(req.guest && req.guest.id === req.box?.guest ? undefined : new Err(401, 'Bitte melde die Fotobox an.')); };
 const printInfo = (ev) => { const b = boxOf(ev) || BOX, l = get("SELECT COUNT(*) n FROM prints WHERE event_id = ? AND status IN ('wait', 'printing')", ev.id).n; return { on: Boolean(printerConfig()) && b.print !== 'aus', left: Math.max(0, b.max - printed(ev.id)), queue: l, hint: l ? printerHint() : null }; };
+app.get('/api/e/:code/box/rahmen/:kind', event, box, (req, res) => { if (!['rahmenq', 'rahmenh'].includes(req.params.kind)) throw new Err(404, 'Nicht gefunden'); sendFile(res, path.join(internDir(req.ev.id), `${req.params.kind}.png`), 'private, max-age=86400'); });
 app.get('/api/e/:code/box', event, box, async (req, res) => {
   const { pin: _p, key: _k, guest: _g, ...b } = req.box;
   setCookie(req, res, `kr_${req.ev.code}`, req.box.key, 400);
@@ -1032,7 +1173,7 @@ const COLS = ['name', 'place', 'welcome', 'color', 'starts', 'ends', 'uploads', 
 app.get('/api/admin/events', (req, res) => res.json(all(`SELECT e.*, (SELECT COUNT(*) FROM guests WHERE event_id = e.id AND id != COALESCE(json_extract(e.box, '$.guest'), 0)) guests, (SELECT COUNT(*) FROM media WHERE event_id = e.id) media,
   (SELECT id FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 1 AND m.hidden = 0 AND m.adult = 0 ORDER BY fav DESC, (SELECT COUNT(*) FROM hearts WHERE media_id = m.id) DESC, taken DESC LIMIT 1) cover, (SELECT COUNT(*) FROM media m WHERE m.event_id = e.id AND m.status = 'ready' AND m.approved = 0 AND m.hidden = 0) wait
   FROM events e ORDER BY starts DESC`).filter((e) => mayEvent(req, e.id)).map((e) => ({ ...adminEvent(e), guests: e.guests, media: e.media, cover: e.cover, admins: isBoss(req) ? all('SELECT a.name FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', e.id).map((a) => a.name) : [] }))));
-app.post('/api/admin/events', boss, (req, res) => {
+app.post('/api/admin/events', (_req, res, next) => { res.on('finish', watchAccess); next(); }, boss, (req, res) => {
   const v = readEvent(req.body || {}), w = wishes();
   v.filter ??= w.filter; v.moderation ??= Number(w.moderation);
   if (w.months) { const d = new Date(v.ends); d.setMonth(d.getMonth() + w.months); v.purge_at = d.setHours(23, 59, 59, 0); }
@@ -1058,10 +1199,11 @@ app.patch('/api/admin/events/:eid', (req, res) => {
   // Wird eine geplante Feier verschoben, wandert ihr Zeitplan mit
   if (by && phase(req.ev) === 'geplant') run('UPDATE challenges SET starts = starts + ?1, ends = ends + ?1 WHERE event_id = ?2 AND starts IS NOT NULL', by, req.ev.id);
   keepTidy(req.ev.id);
+  if (v.film_public && !req.ev.film_public && req.ev.film) notify(req.ev, 'feier', (l) => ({ title: req.ev.name, body: say(l, 'Der Film eurer Feier ist fertig. Schau rein!'), tag: 'film' }), { ttl: 86400 });
   pushEvent(req.ev.id); pushChallenges(req.ev.id);
   res.json({ event: adminEvent(evById(req.ev.id)) });
 });
-app.delete('/api/admin/events/:eid', boss, async (req, res) => {
+app.delete('/api/admin/events/:eid', (_req, res, next) => { res.on('finish', watchAccess); next(); }, boss, async (req, res) => {
   if (films.has(req.ev.id)) throw new Err(409, 'Es wird gerade ein Film erstellt. Bitte danach löschen.');
   if (working() && get("SELECT 1 x FROM media WHERE event_id = ? AND status = 'processing'", req.ev.id)) throw new Err(409, 'Es werden noch Bilder vorbereitet. Bitte kurz warten.');
   await erase(evById(req.ev.id));
@@ -1094,15 +1236,64 @@ async function dailyCopy() {
 const hourly = async () => { await sweep(); await purge(); await dailyCopy(); };
 /* ---------- Admins einer Veranstaltung ---------- */
 /** Wer keine Veranstaltung mehr hat, braucht auch kein Konto mehr */
+/* Ein Gast wird mit einem Schalter zum Admin dieser Veranstaltung. Er braucht kein Passwort: Sein Handy ist ja schon als Gast bekannt. */
+const GAST = 'gast:'; // Konten ohne eigenen Benutzernamen, ein Doppelpunkt ist in Benutzernamen nicht erlaubt
+const shownUser = (u) => (String(u || '').startsWith(GAST) ? '' : u || '');
+const adminOf = (g, evId) => (g.admin > 0 && get('SELECT a.* FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE a.id = ? AND x.event_id = ?', g.admin, evId)) || null;
+function takeRights(evId, aid) {
+  run('DELETE FROM event_admins WHERE event_id = ? AND admin_id = ?', evId, aid); run('DELETE FROM invites WHERE event_id = ? AND admin_id = ?', evId, aid);
+  dropOrphans(); throwOut(evId); pushRanking(evId); send(evId, 'rolle', { on: false }, (c) => c.role === 'guest' && get('SELECT admin FROM guests WHERE id = ?', c.guest)?.admin === aid);
+}
+app.put('/api/admin/events/:eid/guests/:gid/admin', boss, fresh, (req, res) => {
+  const { ev } = req, g = get('SELECT * FROM guests WHERE id = ? AND event_id = ?', Number(req.params.gid) || 0, ev.id), now = g && adminOf(g, ev.id);
+  if (!g || boxOf(ev)?.guest === g.id) throw new Err(404, 'Diesen Gast gibt es nicht mehr.');
+  if (g.admin === 0) throw new Err(409, 'Das ist die Hauptverwaltung.');
+  if (req.body?.on === true && !now) {
+    if (g.ageset !== null && g.ageset < 18) throw new Err(409, 'Kinder und Jugendliche können keine Admins sein, denn Admins sehen auch zurückgehaltene Bilder.');
+    let id = g.admin > 0 && get('SELECT id FROM admins WHERE id = ?', g.admin)?.id;
+    if (!id) id = Number(run('INSERT INTO admins (name, email, pw, uid, created) VALUES (?, ?, ?, ?, ?)', g.name, `${GAST}${g.id}`, hashPw(token()), crypto.randomBytes(16).toString('base64url'), Date.now()).lastInsertRowid);
+    run('INSERT OR IGNORE INTO event_admins (event_id, admin_id) VALUES (?, ?)', ev.id, id); run('UPDATE guests SET admin = ? WHERE id = ?', id, g.id);
+    pushRanking(ev.id); send(ev.id, 'rolle', { on: true }, (c) => c.role === 'guest' && c.guest === g.id);
+  } else if (req.body?.on === false && now) takeRights(ev.id, now.id);
+  res.json(adminsOf(ev));
+});
+/** Gästeliste berichtigen: Name und Alter */
+app.get('/api/admin/events/:eid/verbindungen', (req, res) => {
+  const now = online(req.ev.id), sum = new Map(usageOf(req.ev.id).map((u) => [u.id, u])), box = boxOf(req.ev)?.guest;
+  const guests = all('SELECT id, name FROM guests WHERE event_id = ?', req.ev.id).filter((g) => g.id !== box && (sum.has(g.id) || now.has(g.id))).map((g) => { const u = sum.get(g.id), c = now.get(g.id); return { ...g, on: Boolean(c), way: c?.way || u?.way || '', dev: c?.dev || '', up: u?.up || 0, down: u?.down || 0, seen: u?.seen || Date.now() }; });
+  res.set('Cache-Control', 'no-store').json({ guests: guests.sort((a, b) => b.on - a.on || b.seen - a.seen) });
+});
+app.patch('/api/admin/events/:eid/guests/:gid', (req, res) => {
+  const { ev } = req, g = get('SELECT * FROM guests WHERE id = ? AND event_id = ?', Number(req.params.gid) || 0, ev.id), b = req.body || {}; if (!g || boxOf(ev)?.guest === g.id) throw new Err(404, 'Diesen Gast gibt es nicht mehr.');
+  if (b.name !== undefined) {
+    const name = str(b.name, 30); if (!name) throw new Err(400, 'Der Name fehlt.');
+    if (get('SELECT 1 x FROM guests WHERE event_id = ? AND name = ? COLLATE NOCASE AND id != ?', ev.id, name, g.id)) throw new Err(409, 'Diesen Namen gibt es hier schon.');
+    if (name !== g.name) { run('UPDATE guests SET name = ? WHERE id = ?', name, g.id); keepTidy(ev.id); }
+  }
+  if (b.age !== undefined) {
+    const age = b.age === null ? null : Number(b.age); if (![null, 0, 12, 16, 18].includes(age)) throw new Err(400, 'Dieses Alter gibt es nicht.');
+    if (age !== null && age < 18 && (g.admin === 0 || adminOf(g, ev.id))) throw new Err(409, 'Dieser Gast ist Admin. Entziehe ihm zuerst die Adminrechte.');
+    run('UPDATE guests SET ageset = ?, age = ? WHERE id = ?', age, age ?? Math.min(g.age, ev.age), g.id);
+    if (age !== g.ageset) kick(ev.id, (c) => c.role === 'guest' && c.guest === g.id); // lädt neu und sieht nur noch, was zum Alter passt
+  }
+  pushRanking(ev.id); res.json({ ranking: ranking(ev.id) });
+});
+/** Vom Gast zur Verwaltung: Das Handy ist bekannt, und die Hauptverwaltung hat die Rechte erteilt */
+app.post('/api/e/:code/verwalten', event, guest, (req, res) => {
+  if (isAdmin(req) && mayEvent(req, req.ev.id)) return res.json({ ok: true });
+  const a = adminOf(req.guest, req.ev.id); if (!a) throw new Err(403, 'Melde dich in der Verwaltung an.');
+  login(req, res, a.id);
+});
 function dropOrphans() {
   for (const { id } of all('SELECT id FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins)')) {
     run('DELETE FROM sessions WHERE admin = ?', id); run('DELETE FROM passkeys WHERE admin = ?', id); run('DELETE FROM admins WHERE id = ?', id);
   }
 }
 const adminsOf = (ev) => ({
-  admins: all('SELECT a.id, a.name, a.email user, a.created, (SELECT MAX(seen) FROM sessions s WHERE s.admin = a.id) seen FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', ev.id),
+  admins: all('SELECT a.id, a.name, a.email user, a.created, (SELECT MAX(seen) FROM sessions s WHERE s.admin = a.id) seen FROM admins a JOIN event_admins x ON x.admin_id = a.id WHERE x.event_id = ? ORDER BY a.name', ev.id).map((a) => ({ ...a, user: shownUser(a.user), guest: String(a.user).startsWith(GAST) })),
+  guests: ranking(ev.id).map((g) => ({ id: g.id, name: g.name, media: g.media, boss: get('SELECT admin FROM guests WHERE id = ?', g.id).admin === 0, on: Boolean(g.adm), child: g.ageset !== null && g.ageset < 18 })).sort((a, b) => a.name.localeCompare(b.name, 'de')),
   invites: all('SELECT rowid id, name, expires, admin_id IS NOT NULL reset FROM invites WHERE event_id = ? AND expires > ? ORDER BY created', ev.id, Date.now()),
-  others: all('SELECT id, name, email user FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins WHERE event_id = ?) ORDER BY name', ev.id),
+  others: all('SELECT id, name, email user FROM admins WHERE id NOT IN (SELECT admin_id FROM event_admins WHERE event_id = ?) ORDER BY name', ev.id).map((a) => ({ ...a, user: shownUser(a.user) })),
 });
 const invite = async (req, days, name, aid = null) => {
   const t = token(), link = `${base(req)}/admin#/einladung/${t}`;
@@ -1125,10 +1316,7 @@ app.post('/api/admin/events/:eid/admins', boss, fresh, (req, res) => {
 app.post('/api/admin/events/:eid/admins/:aid/passwort', boss, fresh, async (req, res) => { const a = theirs(req); res.json(await invite(req, 1, a.name, a.id)); });
 app.delete('/api/admin/events/:eid/admins/:aid', boss, (req, res) => {
   const a = theirs(req);
-  run('DELETE FROM event_admins WHERE event_id = ? AND admin_id = ?', req.ev.id, a.id);
-  run('DELETE FROM invites WHERE event_id = ? AND admin_id = ?', req.ev.id, a.id);
-  dropOrphans();
-  throwOut(req.ev.id);
+  takeRights(req.ev.id, a.id);
   res.json(adminsOf(req.ev));
 });
 app.delete('/api/admin/events/:eid/einladungen/:iid', boss, (req, res) => { run('DELETE FROM invites WHERE rowid = ? AND event_id = ?', Number(req.params.iid) || 0, req.ev.id); res.json(adminsOf(req.ev)); });
@@ -1230,6 +1418,30 @@ app.post('/api/admin/events/:eid/karte', express.raw({ type: () => true, limit: 
   } finally { await fsp.rm(tmp, { force: true }); }
   res.json({ id });
 });
+const photoInCard = (ev, id) => (JSON.parse(ev.invite || '{}').photos || []).some((p) => p.id === id);
+/* Eigene Entwürfe für Karte, Kärtchen, Aushang, Fotobuch und Fotobox-Rahmen */
+const designs = (ev) => Object.fromEntries(all('SELECT kind, data, at FROM designs WHERE event_id = ?', ev.id).map((d) => [d.kind, { ...JSON.parse(d.data), at: d.at }])), BOOKS = ['q15', 'q21', 'q30', 'l19', 'l28', 'l38', 'p21', 'p28'];
+const kindOf = (req) => { const k = req.params.kind; if (!Object.hasOwn(KINDS, k)) throw new Err(404, 'Nicht gefunden'); return k; }, frameFile = (ev, k) => path.join(internDir(ev.id), `${k}.png`);
+app.get('/api/admin/events/:eid/entwurf', (req, res) => res.set('Cache-Control', 'no-store').json(designs(req.ev)));
+app.put('/api/admin/events/:eid/entwurf/:kind', express.json({ limit: '6mb' }), (req, res) => {
+  const k = kindOf(req), old = get('SELECT at FROM designs WHERE event_id = ? AND kind = ?', req.ev.id, k), base = Number(req.body?.at) || 0;
+  if (old && old.at !== base) throw new Err(409, 'Dieser Entwurf wurde inzwischen auf einem anderen Gerät geändert. Schließe ihn und öffne ihn neu.');
+  const now = Math.max(Date.now(), base + 1); run('INSERT INTO designs (event_id, kind, data, at) VALUES (?, ?, ?, ?) ON CONFLICT (event_id, kind) DO UPDATE SET data = excluded.data, at = excluded.at', req.ev.id, k, JSON.stringify(cleanDesign(k, req.body, LOOKS, BOOKS)), now);
+  res.json({ at: now });
+});
+app.delete('/api/admin/events/:eid/entwurf/:kind', async (req, res) => {
+  const k = kindOf(req); run('DELETE FROM designs WHERE event_id = ? AND kind = ?', req.ev.id, k);
+  if (k.startsWith('rahmen')) { await fsp.rm(frameFile(req.ev, k), { force: true }); const b = ensureBox(req.ev); if (b.own) { delete b.own[k]; if (!Object.keys(b.own).length) { delete b.own; b.frames = b.frames.filter((x) => x !== 'eigen'); if (!b.frames.length) b.frames = ['farbe']; if (b.frame === 'eigen') b.frame = b.frames[0]; } saveBox(req.ev, b); pushBox(req.ev); } }
+  res.json({ ok: true });
+});
+/** Fertiger Rahmen als Bild mit durchsichtigem Fenster, dazu die Lage des Fensters. Die Fotobox legt ihn über das Kamerabild. */
+app.put('/api/admin/events/:eid/entwurf/:kind/bild', express.raw({ type: () => true, limit: '16mb' }), async (req, res) => {
+  const k = kindOf(req); if (!k.startsWith('rahmen')) throw new Err(404, 'Nicht gefunden');
+  const [W, H] = k === 'rahmenq' ? [1800, 1200] : [1200, 1800], win = String(req.query.fenster).split(',').map(Number); if (win.length !== 4 || !win.every(Number.isFinite) || win[2] < 100 || win[3] < 100) throw new Err(400, 'Der Rahmen braucht ein Fenster für das Kamerabild.');
+  ensureDirs(req.ev); await framePhoto(req.body, W, H, frameFile(req.ev, k)).catch(() => { throw new Err(415, 'Dieses Bild lässt sich nicht lesen.'); });
+  const b = ensureBox(req.ev); b.own = { ...b.own, [k]: { win: win.map(Math.round), v: Date.now() } }; if (!b.frames.includes('eigen')) b.frames = [...b.frames, 'eigen']; saveBox(req.ev, b); pushBox(req.ev); res.json({ ok: true });
+});
+app.get('/api/admin/events/:eid/rahmen/:kind', (req, res) => { const k = kindOf(req); sendFile(res, frameFile(req.ev, k), 'private, max-age=86400'); });
 const karteOf = (req) => { if (!/^[\w-]{8,40}$/.test(req.params.pid)) throw new Err(404, 'Nicht gefunden'); return karte(req.ev, req.params.pid); };
 /** QR-Code, mit dem Handys einem WLAN beitreten. Für die Rückseite der Karte. */
 app.get('/api/admin/events/:eid/wlan', async (req, res) => {
@@ -1237,7 +1449,7 @@ app.get('/api/admin/events/:eid/wlan', async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ qr: i.wifi ? await qr(i.wifiPw ? `WIFI:T:WPA;S:${esc(i.wifi)};P:${esc(i.wifiPw)};;` : `WIFI:T:nopass;S:${esc(i.wifi)};;`) : null });
 });
 app.get('/api/admin/events/:eid/karte/:pid', (req, res) => sendFile(res, karteOf(req), 'private, max-age=86400'));
-app.delete('/api/admin/events/:eid/karte/:pid', async (req, res) => { await fsp.rm(karteOf(req), { force: true }); res.json({ ok: true }); });
+app.delete('/api/admin/events/:eid/karte/:pid', async (req, res) => { if (all('SELECT data FROM designs WHERE event_id = ?', req.ev.id).some((d) => usedIn(d.data).has(req.params.pid)) || photoInCard(req.ev, req.params.pid)) return res.json({ ok: true }); await fsp.rm(karteOf(req), { force: true }); res.json({ ok: true }); });
 
 const PLAN = ['starts', 'mins', 'ends', 'bonus', 'after', 'secret'];
 /** Zeitplan einer Challenge: Uhrzeit, Dauer, Extrapunkte. Ohne Uhrzeit läuft sie wie bisher. */
@@ -1277,7 +1489,7 @@ app.patch('/api/admin/events/:eid/challenges/:cid', (req, res) => {
   if (b.blitz) { v.state = 'active'; v.starts = c.starts ? Date.now() : null; v.ends = Date.now() + clamp(b.blitz, 1, 120, 5) * 60e3; }
   patch('challenges', c.id, v, ['title', 'info', 'points', 'state', ...PLAN]);
   pushChallenges(req.ev.id);
-  if (b.blitz) send(req.ev.id, 'blitz', chView(get('SELECT * FROM challenges WHERE id = ?', c.id)));
+  if (b.blitz) { const now = get('SELECT * FROM challenges WHERE id = ?', c.id); send(req.ev.id, 'blitz', chView(now)); pushTask(now); }
   res.json({ ok: true });
 });
 app.delete('/api/admin/events/:eid/challenges/:cid', (req, res) => {
@@ -1366,6 +1578,7 @@ app.delete('/api/admin/events/:eid/media/:mid', async (req, res) => {
 app.delete('/api/admin/events/:eid/guests/:gid', async (req, res) => {
   const gid = Number(req.params.gid);
   for (const m of all('SELECT * FROM media WHERE guest_id = ? AND event_id = ?', gid, req.ev.id)) await dropMedia(m);
+  const g = get('SELECT * FROM guests WHERE id = ? AND event_id = ?', gid, req.ev.id), a = g && adminOf(g, req.ev.id); if (a && a.email.startsWith(GAST)) takeRights(req.ev.id, a.id); // ohne Gast hätte dieser Zugang keinen Besitzer mehr
   run('DELETE FROM guests WHERE id = ? AND event_id = ?', gid, req.ev.id);
   kick(req.ev.id, (c) => c.guest === gid);
   pushRanking(req.ev.id);
@@ -1374,7 +1587,7 @@ app.delete('/api/admin/events/:eid/guests/:gid', async (req, res) => {
 app.post('/api/admin/events/:eid/tv', (req, res) => {
   limit('tvcode', 20, 60e3);
   const p = pairs.get(String(req.body?.code || '').replace(/\D/g, ''));
-  if (!p) throw new Err(404, 'Dieser Code passt zu keinem Fernseher. Steht er noch auf dem Bildschirm?');
+  if (!p) throw new Err(404, 'Dieser Code passt zu keinem Bildschirm. Wird er dort noch angezeigt?');
   p.tv = req.ev.tv;
   res.json({ ok: true });
 });
@@ -1391,10 +1604,11 @@ app.post('/api/admin/events/:eid/remote', (req, res) => {
 });
 
 app.get('/api/admin/events/:eid/box', async (req, res) => res.json(await boxView(req, req.ev)));
+const pushBox = (ev) => { const { pin: _p, key: _k, guest: _g, ...open } = boxOf(evById(ev.id)); send(ev.id, 'box', { box: open, print: printInfo(evById(ev.id)) }, (c) => c.role === 'box'); };
 app.patch('/api/admin/events/:eid/box', async (req, res) => {
   const b = ensureBox(req.ev), x = req.body || {};
   if (['beide', 'einzel', 'collage'].includes(x.mode)) b.mode = x.mode;
-  for (const [one, many, known] of [['frame', 'frames', FRAMES], ['filter', 'filters', FILTERS]]) {
+  for (const [one, many, known] of [['frame', 'frames', b.own ? OWNFRAMES : FRAMES], ['filter', 'filters', FILTERS]]) {
     if (Array.isArray(x[many])) { const l = known.filter((k) => x[many].includes(k)); if (l.length) b[many] = l; }
     if (known.includes(x[one])) { b[one] = x[one]; if (!b[many].includes(x[one])) b[many] = known.filter((k) => k === x[one] || b[many].includes(k)); }
     if (!b[many].includes(b[one])) b[one] = b[many][0];
@@ -1405,8 +1619,7 @@ app.patch('/api/admin/events/:eid/box', async (req, res) => {
   if (x.renew) { b.pin = pin(); b.key = token(); run('UPDATE guests SET hash = ? WHERE id = ?', sha(b.key), b.guest); }
   saveBox(req.ev, b);
   if (x.renew) { send(req.ev.id, 'raus', {}, (c) => c.role === 'box'); kick(req.ev.id, (c) => c.role === 'box'); }
-  const { pin: _p, key: _k, guest: _g, ...open } = b;
-  send(req.ev.id, 'box', { box: open, print: printInfo(evById(req.ev.id)) }, (c) => c.role === 'box');
+  pushBox(req.ev);
   res.json(await boxView(req, req.ev));
 });
 app.post('/api/admin/events/:eid/print', (req, res) => {
@@ -1429,7 +1642,7 @@ const films = new Map();
 app.post('/api/admin/events/:eid/film', (req, res) => {
   const { ev } = req, b = req.body || {};
   if (films.size) throw new Err(409, 'Es wird schon ein Film erstellt.');
-  const opt = { secs: clamp(b.secs, 2, 15, 4), videoMax: clamp(b.videoMax, 3, 300, 15), names: Boolean(b.names), fav: Boolean(b.fav) };
+  const opt = { secs: clamp(b.secs, 2, 15, 4), videoMax: clamp(b.videoMax, 3, 300, 15), names: Boolean(b.names), fav: Boolean(b.fav), blend: BLENDEN.includes(b.blend) ? b.blend : 'fade' };
   let items = all(`${MEDIA} WHERE ${PUBLIC} ${opt.fav ? 'AND m.fav = 1' : ''} ORDER BY m.taken`, ev.id);
   if (ev.stack) items = bestOf(items);
   if (!items.length) throw new Err(400, opt.fav ? 'Noch keine Favoriten markiert.' : 'Noch keine Fotos oder Videos da.');
@@ -1437,7 +1650,7 @@ app.post('/api/admin/events/:eid/film', (req, res) => {
   pushEvent(ev.id);
   if (ev.trip) { const days = new Map(dayPlaces(ev.id).map((d) => [d.day, d])); let at = null; for (const m of items) { const p = place(m, days); if (p && (!at || km(at, p) > 30)) { m.flight = [at, p]; at = p; } } }
   renderFilm(ev, items, opt, COLORS[ev.color], filmFile(ev), (p) => { films.set(ev.id, p); send(ev.id, 'film', { p }, (c) => c.role === 'admin'); })
-    .then((dur) => run('UPDATE events SET film = ? WHERE id = ?', JSON.stringify({ id: token(), at: Date.now(), dur, count: items.length }), ev.id))
+    .then((dur) => run('UPDATE events SET film = ? WHERE id = ?', JSON.stringify({ id: token(), at: Date.now(), dur, count: items.length, blend: opt.blend }), ev.id))
     .catch((e) => { console.error('Film:', e.message); send(ev.id, 'film', { error: 'Der Film konnte nicht erstellt werden. Details stehen im Container-Log.' }, (c) => c.role === 'admin'); })
     .finally(() => { films.delete(ev.id); keepTidy(ev.id); pushEvent(ev.id); });
   res.json({ ok: true });
@@ -1446,7 +1659,9 @@ app.post('/api/admin/events/:eid/film', (req, res) => {
 /* ---------- Seiten ---------- */
 // Cloudflare lässt Browser .js und .css stundenlang behalten, egal was die App vorgibt. Deshalb steht der Stand
 // der Dateien in ihrer Adresse (/v/<Stand>/admin.js): Nach einem Update laden alle sofort die neue Fassung.
-const version = () => sha(fs.readdirSync(PUB).filter((f) => /\.(js|css)$/.test(f)).map((f) => { const s = fs.statSync(path.join(PUB, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join()).slice(0, 12);
+let stamp = { at: 0, v: '' };
+const version = () => { if (Date.now() - stamp.at > 3000) stamp = { at: Date.now(), v: files() }; return stamp.v; };
+const files = () => sha(fs.readdirSync(PUB).filter((f) => /\.(js|css)$/.test(f)).map((f) => { const s = fs.statSync(path.join(PUB, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join()).slice(0, 12);
 const page = (f) => (req, res) => {
   const v = version();
   let t = fs.readFileSync(path.join(PUB, f), 'utf8').replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, `$1="/v/${v}/$2"`);
@@ -1462,9 +1677,16 @@ app.get('/v/:v/:file', (req, res, next) => {
   }
   if (req.ha && req.params.file === 'i18n.js') return res.set('Cache-Control', 'no-cache').type('js').send(fs.readFileSync(path.join(PUB, 'i18n.js'), 'utf8').replace("'/sprache.js'", `'${req.ha.path}/sprache.js'`));
   res.set('Cache-Control', req.params.v === version() ? 'public, max-age=31536000, immutable' : 'no-store');
+  if (small(req, res, path.join(PUB, req.params.file))) return;
   res.sendFile(path.join(PUB, req.params.file), { cacheControl: false }, (e) => { if (e && !res.headersSent) { res.set('Cache-Control', 'no-store'); next(new Err(404, 'Nicht gefunden')); } });
 });
-app.get('/api/health', (_req, res) => res.json({ ok: Boolean(get('SELECT 1 x')), i: aussen.PROOF }));
+// Fehler aus dem Browser, damit sie sich später nachvollziehen lassen
+app.post('/api/fehler', (req, res) => {
+  limit(`fehler:${ipOf(req)}`, 10, 10 * 60e3); limit('fehler', 200, 60 * 60e3);
+  note('browser', { text: clean(str(req.body?.text, 400)), wo: clean(str(req.body?.wo, 200)).replace(/\/v\/[^/]+/, ''), seite: str(req.body?.seite, 20), geraet: device(req.get('user-agent')) });
+  res.json({ ok: true });
+});
+app.get('/api/health', (req, res) => { if (same(String(req.get('x-knipsrunde-selbst') || ''), weg.SECRET)) weg.mark(clientIp(req)); res.json({ ok: Boolean(get('SELECT 1 x')), i: aussen.PROOF }); });
 const icons = (c) => [
   { src: `/icons/${c}-192.png`, sizes: '192x192', type: 'image/png' }, { src: `/icons/${c}-512.png`, sizes: '512x512', type: 'image/png' },
   { src: `/icons/${c}-maske.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
@@ -1489,6 +1711,10 @@ app.get(['/', '/admin', '/box', '/box/:code/:key', '/tv', '/tv/:token', '/e/:cod
   if (!SECURE || req.ha || req.get('host') === SECURE.host || req.get('cf-connecting-ip') || (!ADMIN_PASSWORD && !storedPw())) return next();
   if (req.query.lokal) { setCookie(req, res, 'kr_lokal', '1', 1); return next(); }
   if (cookies(req).kr_lokal) return next();
+  // Direkter Weg im WLAN, oder das Internet ist gerade weg: hier bleiben
+  if ((req.params.code && (req.query.direkt || cookies(req).kr_direkt)) || weg.down()) return next();
+  // Ist der Zugang von außen gerade zu, führt der Umweg ins Leere
+  const zu = aussen.state(); if (zu.step === 'pause' || (!rulesNow().admin && /^\/admin/.test(req.path)) || (FIXED_URL && !lage().open && !/^\/admin/.test(req.path))) return next();
   const to = new URL(req.originalUrl.replace(/^\/+/, '/'), SECURE);
   const c = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), t = cookies(req)[`kr_${c}`];
   if (c && t && !req.query.g) to.searchParams.set('g', t);
@@ -1514,7 +1740,8 @@ app.get('/', page('index.html'));
 app.get('/e/:code', (req, res, next) => {
   const c = req.params.code.toUpperCase().replace(/[^A-Z0-9]/g, ''), t = String(req.query.g || '');
   if (!t) return next();
-  const e = get('SELECT id FROM events WHERE code = ?', c); if (e && guestBy(t, e.id)) setCookie(req, res, `kr_${c}`, t, 400);
+  const e = get('SELECT id FROM events WHERE code = ?', c), g = e && guestBy(t, e.id); if (g) setCookie(req, res, `kr_${c}`, t, 400);
+  if (g && req.query.direkt && !foreign(req)) { weg.direct.add(g.id); setCookie(req, res, 'kr_direkt', '1', 30); }
   res.set('Cache-Control', 'no-store').redirect(`/e/${c}`);
 }, page('guest.html'));
 app.get('/e/:code/reise', page('reise.html'));
@@ -1525,6 +1752,10 @@ app.get('/box.webmanifest', (_req, res) => res.type('application/manifest+json')
   id: '/box', name: 'Knipsrunde Fotobox', short_name: 'Fotobox', lang: 'de', start_url: '/box', scope: '/',
   display: 'fullscreen', background_color: '#14172c', theme_color: '#14172c', icons: icons('koralle'),
 }));
+app.use((req, res, next) => { // Texte und Vektorbilder verkleinert, alles andere liefert express.static
+  if (!['GET', 'HEAD'].includes(req.method) || !/^\/[\w./-]+\.(js|css|svg|md|txt|json)$/.test(req.path) || req.path.includes('..')) return next();
+  res.set('Cache-Control', 'no-cache'); if (!small(req, res, path.join(PUB, req.path))) next();
+});
 app.use(express.static(PUB, { index: false, setHeaders: (res, f) => res.set('Cache-Control', /fonts|icon/.test(f) ? 'public, max-age=604800' : 'no-cache') }));
 app.use((_req, _res, next) => next(new Err(404, 'Nicht gefunden')));
 app.use((e, req, res, _next) => {
@@ -1556,16 +1787,28 @@ setInterval(() => hourly().catch((e) => console.error(e)), 3600e3).unref();
 resume();
 work();
 // Zeitplan der Challenges: im richtigen Moment starten und beenden
-let ticked = Date.now();
+let ticked = Date.now(), lastLook = Date.now();
 setInterval(() => {
   const from = ticked, now = ticked = Date.now();
   const due = all("SELECT * FROM challenges WHERE state = 'active' AND ((starts > ?1 AND starts <= ?2) OR (ends > ?1 AND ends <= ?2))", from, now);
   for (const id of new Set(due.map((c) => c.event_id))) pushChallenges(id);
-  for (const c of due) if (c.starts > from && c.starts <= now && phase(evById(c.event_id)) !== 'geplant') send(c.event_id, 'blitz', chView(c));
+  for (const c of due) if (c.starts > from && c.starts <= now && phase(evById(c.event_id)) !== 'geplant') { send(c.event_id, 'blitz', chView(c)); pushTask(c); }
+  const M5 = 5 * 6e4; for (const c of all("SELECT * FROM challenges WHERE state = 'active' AND starts > ? AND starts <= ?", from + M5, now + M5)) pushTask(c, true);
+  if (now - lastLook >= 20e3) { party(lastLook, now); lastLook = now; }
 }, 1000).unref();
+// Rund um die Feier: am Vortag, zum Beginn und bevor die Galerie schließt
+function party(from, now) {
+  const hit = (t) => t > from && t <= now, DAY1 = 864e5;
+  for (const ev of all('SELECT * FROM events WHERE (starts > ?1 AND starts <= ?2) OR gallery_until > ?1', from, now + 2 * DAY1)) {
+    if (hit(ev.starts - DAY1)) notify(ev, 'feier', (l) => ({ title: ev.name, body: say(l, 'Morgen ist es so weit. Lade dein Handy auf!'), tag: 'feier' }), { ttl: 6 * 3600 });
+    if (hit(ev.starts)) notify(ev, 'feier', (l) => ({ title: ev.name, body: say(l, 'Es geht los. Knips mit!'), tag: 'feier' }), { ttl: 3600 });
+    if (ev.gallery_until && hit(ev.gallery_until - 3 * DAY1 - 6 * 36e5)) notify(ev, 'feier', (l) => ({ title: ev.name, body: say(l, 'Die Galerie schließt in drei Tagen. Lade deine Lieblingsbilder herunter.'), tag: 'galerie' }), { ttl: DAY1 / 1000 });
+  }
+}
 backfillGeo(fileOf).then(() => backfill((id) => pushMedia(id))).catch((e) => console.error('Nachrechnen:', e));
-aussen.init({ app, on: kv('tunnel') === '1', url: kv('tunnel_url') || '', save: (u) => setKv('tunnel_url', u || null), changed: () => all('SELECT id FROM events').forEach((e) => pushEvent(e.id)) });
+aussen.init({ app, closed: !lage().open && Boolean(kv('tunnel_url')), on: kv('tunnel') === '1', url: kv('tunnel_url') || '', save: (u) => setKv('tunnel_url', u || null), changed: () => all('SELECT id FROM events').forEach((e) => pushEvent(e.id)) });
+setExtra(() => ({ live: countAll(), wartet: waitingFor() }));
 const server = app.listen(PORT, () => console.log(`Knipsrunde läuft auf Port ${PORT}${PUBLIC_URL ? `, öffentlich: ${PUBLIC_URL}` : ''}`));
 server.requestTimeout = 0;
 const gate = await ha.init({ app, host: kv('ha_host'), save: (h) => setKv('ha_host', h) });
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { aussen.quit(); gate?.closeAllConnections(); gate?.close(); server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { aussen.quit(); flush(); flushUsage(); gate?.closeAllConnections(); gate?.close(); server.closeAllConnections(); server.close(() => { db.close(); process.exit(0); }); });

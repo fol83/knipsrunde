@@ -1,0 +1,16 @@
+# Knipsrunde: Netz des Raspberry Pi. Mit Netzwerkkabel geht es ohne Angaben, das ist auch der stabilste Weg.
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    eth0:
+      dhcp4: true
+      optional: true
+  wifis:
+    wlan0:
+      dhcp4: true
+      optional: true
+      regulatory-domain: DE
+      access-points:
+        "DEIN-WLAN":
+          password: "DEIN-WLAN-PASSWORT"

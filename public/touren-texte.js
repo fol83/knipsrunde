@@ -28,15 +28,15 @@ export const tours = (T) => ({
     { go: 'e/*/gaeste', hit: 'liste', text: T`Hier siehst du, wer dabei ist. Entfernst du jemanden, verschwinden auch alle Bilder dieser Person.` },
     { go: 'e/*/einstellungen', hit: 'aufraeumen', text: T`Begrenze bei Bedarf den Speicher oder lass die Feier an einem bestimmten Tag automatisch löschen.` },
   ] },
-  fernseher: { ic: 'tv', name: T`Slideshow auf dem Fernseher`, info: T`Verbinden und steuern`, steps: [
-    { go: 'e/*/slideshow', hit: 'verbinden', text: T`Öffne die Adresse auf dem Fernseher und gib den Code, der dort erscheint, hier ein. Oder starte die Slideshow auf einem Laptop oder Tablet und spiegle den Bildschirm.` },
-    { go: 'e/*/slideshow', hit: 'fernbedienung', text: T`Damit steuerst du den Fernseher vom Handy aus: anhalten, weiterblättern oder die Rangliste zeigen.` },
-    { go: 'e/*/slideshow', hit: 'aussehen', text: T`Wie lange ein Bild bleibt und was eingeblendet wird, stellst du hier ein. Der Fernseher übernimmt es sofort.` },
+  fernseher: { ic: 'tv', name: T`Slideshow auf dem Bildschirm`, info: T`Verbinden und steuern`, steps: [
+    { go: 'e/*/slideshow', hit: 'verbinden', text: T`Öffne die Adresse auf einem Bildschirm, Beamer oder Monitor mit Browser und gib den Code, der dort erscheint, hier ein. Oder starte die Slideshow auf einem Laptop und schließe ihn an.` },
+    { go: 'e/*/slideshow', hit: 'fernbedienung', text: T`Damit steuerst du den Bildschirm vom Handy aus: anhalten, weiterblättern oder die Rangliste zeigen.` },
+    { go: 'e/*/slideshow', hit: 'aussehen', text: T`Wie lange ein Bild bleibt und was eingeblendet wird, stellst du hier ein. Der Bildschirm übernimmt es sofort.` },
   ] },
   challenges: { ic: 'trophy', name: T`Challenges mit Uhrzeit`, info: T`Fotoaufgaben, Countdown und Punkte`, steps: [
     { go: 'e/*/challenges', hit: 'neu', text: T`Challenges sind kleine Fotoaufgaben mit Punkten. Lege eigene an oder nimm eine fertige Vorlage.` },
     { go: 'e/*/challenges', hit: 'ideen', text: T`Hier bekommst du Ideen mit Uhrzeit, passend zum Anlass. Zum Beispiel um 22 Uhr Fotos vom Buffet, mit Countdown und Extrapunkten.` },
-    { go: 'e/*/slideshow', hit: 'countdown', text: T`Beginnt eine Challenge, zeigt der Fernseher sie groß bis zum Ende und danach das Ergebnis. Hier stellst du ein, wie lange.` },
+    { go: 'e/*/slideshow', hit: 'countdown', text: T`Beginnt eine Challenge, zeigt der Bildschirm sie groß bis zum Ende und danach das Ergebnis. Hier stellst du ein, wie lange.` },
   ] },
   fotobox: { ic: 'camera', name: T`Tablet als Fotobox`, info: T`Verbinden, Rahmen und Drucker`, steps: [
     { go: 'e/*/fotobox', hit: 'tablet', text: T`Scanne den Code mit dem Tablet. Es wird zur Fotobox und lässt sich nur mit der PIN wieder beenden.` },

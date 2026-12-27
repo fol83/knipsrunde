@@ -99,8 +99,36 @@ export async function paint(canvas, page, no, book, { px, big = false, bleed = 0
   }
   if (['bilder', 'schluss'].includes(page.kind)) { text(3.4 * u); c.fillStyle = '#8a8a92'; c.textAlign = no % 2 ? 'left' : 'right'; c.fillText(String(no), no % 2 ? 12 * u : W - 12 * u, H - 6 * u); }
 }
+/** Eine Seite des Entwurfs als frei bearbeitbares Blatt für den Editor, Maße in Tausendsteln der Breite */
+export function pageDoc(page, no, book) {
+  const [W, H] = FORMATS[book.format], f = 1000 / W, { ev, texts } = book, u = Math.min(W, H) / 210, c = document.createElement('canvas').getContext('2d'), items = [], R = (n) => Math.round(n * f * 10) / 10, dates = ev.ends - ev.starts > 864e5 ? T`${dateName.format(ev.starts)} bis ${dateName.format(ev.ends)}` : dateName.format(ev.starts);
+  const text = (s, x, y, w, h, size, more = {}) => items.push({ t: 'text', s: String(s), x: R(x), y: R(y), w: R(w), h: R(h), z: R(size), f: 'normal', wt: 400, c: '#1b1b1f', al: 'links', va: 'oben', lh: 1.35, ...more }), head = (s, x, y, w, h, size, more = {}) => text(s, x, y, w, h, size, { f: 'anybody', wt: 800, lh: 1.05, ...more });
+  const photo = (m, x, y, w, h) => items.push({ t: 'foto', k: 'eck', x: R(x), y: R(y), w: R(w), h: R(h), p: { ref: `m:${m.id}`, x: 0.5, y: 0.42, z: 1 } }), form = (x, y, w, h, col) => items.push({ t: 'form', k: 'eck', x: R(x), y: R(y), w: R(w), h: R(h), c: col }), ink = light(ev.hex) ? '#1b1b1f' : '#ffffff', name = book.title || ev.name; let bg = '#ffffff';
+  if (page.kind === 'einband') { const band = H * 0.3; photo(page.photo, 0, 0, W, H - band); form(0, H - band, W, band, '@'); head(name, 14 * u, H - band + band * 0.14, W - 28 * u, band * 0.46, 22 * u, { c: ink, va: 'unten' }); text(dates, 14 * u, H - band * 0.36, W - 28 * u, 8 * u, 5.4 * u, { c: ink, wt: 500 }); }
+  else if (page.kind === 'titel') { head(name, 20 * u, H * 0.3, W - 40 * u, H * 0.17, 15 * u, { va: 'unten' }); text([dates, ev.place].filter(Boolean).join('\n'), 20 * u, H * 0.49, W - 40 * u, 16 * u, 5 * u, { c: '#55555e' }); form(20 * u, H * 0.49 + 19 * u, 24 * u, 2.4 * u, '@'); }
+  else if (page.kind === 'schluss') { head(T`Dabei waren`, 20 * u, H * 0.2, W - 40 * u, 16 * u, 13 * u); text(page.names.join(', '), 20 * u, H * 0.3, W - 40 * u, H * 0.5, 5.4 * u, { lh: 1.48 }); text(T`Danke für ${page.n} gemeinsame Bilder.`, 20 * u, H * 0.84, W - 40 * u, 8 * u, 5 * u, { c: '#77777f' }); }
+  else if (page.kind === 'rueck') { bg = '@'; text(ev.name, 20 * u, H - 22 * u, W - 40 * u, 9 * u, 4.4 * u, { c: ink, al: 'mitte', wt: 500 }); }
+  else if (page.kind === 'bilder') {
+    const caps = texts ? page.photos.map((m) => m.cap).filter(Boolean) : [], one = page.photos.length === 1 && !page.head && !caps.length && !page.notes.length, r = ratio(page.photos[0]), pr = W / H, m = 12 * u; let top = m, bottom = H - m - (texts || page.head ? 5 * u : 0);
+    if (one && Math.min(r / pr, pr / r) > 0.75) photo(page.photos[0], 0, 0, W, H);
+    else {
+      if (page.head) { head(page.head.title, m, top, W - 2 * m, 11 * u, 9 * u); top += 11 * u; if (page.head.place) { text(page.head.place, m, top, W - 2 * m, 7 * u, 4.6 * u, { c: '#55555e' }); top += 7 * u; } top += 2 * u; }
+      if (texts && page.notes.length) { const s = page.notes.map((n) => n.text).join('\n'); c.font = `400 ${4.2 * u}px system-ui, sans-serif`; const h = lines(c, s, W - 2 * m, 5).length * 5.8 * u; text(s, m, top, W - 2 * m, h, 4.2 * u, { c: '#33333a' }); top += h + 3 * u; }
+      if (caps.length) { const s = caps.join('  |  '); c.font = `400 ${4.6 * u}px system-ui, sans-serif`; const h = lines(c, s, W - 2 * m, 2).length * 6.4 * u; bottom -= h + u; text(s, m, bottom + 1.5 * u, W - 2 * m, h, 4.6 * u, { c: '#55555e' }); }
+      for (const b of arrange(page.photos, W - 2 * m, bottom - top, 3 * u)) photo(b.m, m + b.x, top + b.y, b.w, b.h);
+    }
+  }
+  if (['bilder', 'schluss'].includes(page.kind) && !(items.length === 1 && items[0].w === 1000)) { text('', no % 2 ? 12 * u : W - 32 * u, H - 9.5 * u, 20 * u, 5 * u, 3.4 * u, { c: '#8a8a92', al: no % 2 ? 'links' : 'rechts', b: 'seite' }); }
+  return { h: Math.round(H * f * 10) / 10, bg: { c: bg }, items };
+}
+/** Leere Aufteilungen für eine Buchseite: Plätze für Fotos, wahlweise mit Textzeile */
+export function layoutsFor(format) {
+  const [W, H] = FORMATS[format], h = H * 1000 / W, m = 57, g = 16, foto = (x, y, w, t) => ({ t: 'foto', k: 'eck', x, y, w, h: t, p: null }), i = 1000 - 2 * m, k = h - 2 * m, doc = (...items) => ({ h: Math.round(h * 10) / 10, bg: { c: '#ffffff' }, items }), a = (i - g) / 2, b = (k - g) / 2, line = (y, z = 44, t = 80) => ({ t: 'text', s: T`Dein Text`, x: m, y, w: i, h: t, f: 'anybody', wt: 700, z, c: '#1b1b1f', al: 'mitte', va: 'mitte', lh: 1.15 });
+  return [[T`Leeres Blatt`, doc()], [T`Ganze Seite`, doc(foto(0, 0, 1000, h))], [T`Ein Bild mit Rand`, doc(foto(m, m, i, k))], [T`Bild und Text`, doc(foto(m, m, i, k - 100), line(h - m - 80))], [T`Zwei nebeneinander`, doc(foto(m, m, a, k), foto(m + a + g, m, a, k))], [T`Zwei übereinander`, doc(foto(m, m, i, b), foto(m, m + b + g, i, b))],
+    [T`Eins groß, zwei klein`, doc(foto(m, m, i * 0.62, k), foto(m + i * 0.62 + g, m, i * 0.38 - g, b), foto(m + i * 0.62 + g, m + b + g, i * 0.38 - g, b))], [T`Vier Bilder`, doc(foto(m, m, a, b), foto(m + a + g, m, a, b), foto(m, m + b + g, a, b), foto(m + a + g, m + b + g, a, b))], [T`Nur Text`, doc(line(h / 2 - 100, 80, 200))]].map(([name, d]) => ({ name, doc: d }));
+}
 /** Kleines PDF: jede Seite ein JPEG in der richtigen Größe, dazu das Endformat für die Druckerei */
-export async function makePdf(pages, book, { dpi = 200, bleed = 0, progress = () => {}, stop = () => false } = {}) {
+export async function makePdf(pages, book, { dpi = 200, bleed = 0, progress = () => {}, stop = () => false, draw = paint } = {}) {
   await fonts(); const [W, H] = FORMATS[book.format], px = dpi / 25.4, pt = (mm) => (mm * 72 / 25.4).toFixed(2), parts = [], offs = []; let len = 0;
   const enc = new TextEncoder(), add = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.size ?? b.length; }, obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n${body}\nendobj\n`); };
   const hex = (s) => `<FEFF${[...String(s)].flatMap((ch) => ch.length > 1 ? [ch.charCodeAt(0), ch.charCodeAt(1)] : [ch.charCodeAt(0)]).map((n) => n.toString(16).padStart(4, '0')).join('')}>`;
@@ -108,7 +136,7 @@ export async function makePdf(pages, book, { dpi = 200, bleed = 0, progress = ()
   const c = document.createElement('canvas');
   for (let i = 0; i < pages.length; i++) {
     if (stop()) return null; progress(i, pages.length);
-    await paint(c, pages[i], i, book, { px, big: true, bleed });
+    await draw(c, pages[i], i, book, { px, big: true, bleed });
     const jpg = await new Promise((ok) => { c.toBlob(ok, 'image/jpeg', 0.9); }); if (!jpg) throw new Error(T`Das Buch ist für dieses Gerät zu groß. Nimm einen Computer oder ein kleineres Format.`);
     const n = 4 + i * 3, w = pt(W + 2 * bleed), h = pt(H + 2 * bleed), cmd = `q ${w} 0 0 ${h} 0 0 cm /B Do Q`;
     obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/TrimBox[${pt(bleed)} ${pt(bleed)} ${pt(W + bleed)} ${pt(H + bleed)}]/Resources<</XObject<</B ${n + 1} 0 R>>>>/Contents ${n + 2} 0 R>>`);

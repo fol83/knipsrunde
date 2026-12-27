@@ -21,15 +21,17 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 | Funktion | Was sie macht |
 |---|---|
 | QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
-| Einladungskarten | 27 Layouts, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
+| Einladungskarten | 27 Layouts und ein Editor für eigene Karten, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
 | Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
-| Slideshow | neue Bilder sofort auf dem Fernseher, auch auf den Handys der Gäste |
+| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge, auch direkt per AirPlay |
 | Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
-| Fotobox | Tablet mit Countdown, acht Rahmen, sieben Filtern und Ausdruck |
+| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern und Ausdruck |
 | Erinnerungsfilm | fertiger Film aus allen Bildern |
-| Fotobuch | Entwurf in acht Formaten als PDF, dazu alle Bilder in voller Größe |
+| Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
+| Zugang von außen | nur offen, solange eine Veranstaltung ihn braucht |
+| Raspberry Pi 5 | fertige Dateien für Anzeige, Server oder beides |
 | Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
 | Anmeldung | Benutzername und Passwort oder Passkey |
 | Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
@@ -45,6 +47,14 @@ Für NAS, Mini-PC und Raspberry Pi mit 64-Bit-System (amd64 und arm64).
 3. `http://<IP-des-Servers>:8430/admin` im Heimnetz öffnen, Benutzername und Passwort festlegen. Das geht nur im Heimnetz. Mach es, **bevor** du die App von außen erreichbar machst. Danach führt dich ein Assistent durch den Rest: Name, Zugang von unterwegs, Passkeys, Voreinstellungen und Rechtliches.
 
 Windows und Mac: mit Docker Desktop und derselben Datei. Der Rechner muss während der Feier eingeschaltet bleiben.
+
+## Installieren auf einem Raspberry Pi 5
+
+Der Raspberry Pi wird Anzeige am Bildschirm (HDMI), Server oder beides, ganz ohne Kommandozeile:
+
+1. Mit dem Raspberry Pi Imager „Raspberry Pi OS Lite (64-bit)“ auf Karte oder SSD schreiben, die Anpassungen überspringen.
+2. Karte neu einstecken und `user-data` und `network-config` auf das Laufwerk „bootfs“ kopieren. Muster zum Anpassen liegen in [`raspi/`](raspi/). Bequemer geht es in der App unter „Server“, „Raspberry Pi 5“: Dort trägst du WLAN und Aufgabe ein und bekommst die fertigen Dateien.
+3. Karte einsetzen, Strom und HDMI anschließen, warten.
 
 ## Installieren in Home Assistant
 
@@ -153,7 +163,7 @@ Bausteine anderer behalten ihre eigenen Lizenzen:
 | sharp mit libvips | Bilder verkleinern | Apache-2.0 und LGPL-3.0 |
 | Leaflet, d3-geo, topojson, world-atlas | Landkarten | BSD-2-Clause und ISC |
 | Tailscale | Zugang von unterwegs | BSD-3-Clause |
-| Inter, Anybody | Schriften | SIL OFL 1.1 |
+| Inter, Anybody, Fraunces, Oswald, Caveat, Great Vibes, Pacifico | Schriften | SIL OFL 1.1 |
 | OpenStreetMap | Kartenbilder | ODbL |
 | GeoNames | Ortsnamen | CC BY 4.0 |
 
