@@ -1,5 +1,5 @@
 import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch } from './protokoll.js';
-import { endless, MASTER, piece, playlist, streaming } from './strom.js';
+import { endless, MASTER, piece, playlist, steer, streaming } from './strom.js';
 import * as schirm from './bildschirme.js';
 import { airplayReady } from './airplay.js';
 import { shrink, small } from './kompakt.js';
@@ -20,7 +20,7 @@ import os from 'node:os';
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
-import { online, countAll, kick, nowPlaying, report, send, subscribe, tvCount, boxCount } from './live.js';
+import { online, countAll, kick, nowPlaying, report, send, setExtraScreens, subscribe, tvCount, boxCount } from './live.js';
 import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, slug, tidy, when } from './archive.js';
 import { bestOf, twin } from './aehnlich.js';
 import { backfill, enqueue, fileOf, hashFile, framePhoto, invitePhoto, printPhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, waitingFor, working } from './media.js';
@@ -474,7 +474,7 @@ const publicEvent = (ev) => ({
 });
 const adminEvent = (ev) => ({
   ...ev, box: undefined, settings: settingsOf(ev), invite: ev.invite ? JSON.parse(ev.invite) : null, film: ev.film ? { ...JSON.parse(ev.film), url: filmUrl(ev) } : null, phase: phase(ev), open: uploadsOpen(ev),
-  hex: COLORS[ev.color] || COLORS.gelb, tvs: tvCount(ev.id), boxes: boxCount(ev.id), boxPrint: (boxOf(ev) || BOX).print, printer: Boolean(printerConfig()), rendering: films.get(ev.id) ?? null,
+  hex: COLORS[ev.color] || COLORS.gelb, tvs: tvCount(ev.id) + schirm.count(ev.id), boxes: boxCount(ev.id), boxPrint: (boxOf(ev) || BOX).print, printer: Boolean(printerConfig()), rendering: films.get(ev.id) ?? null,
 });
 const MEDIA = `SELECT m.*, g.name, (SELECT trip FROM events WHERE id = m.event_id) trip, (SELECT COUNT(*) FROM hearts h WHERE h.media_id = m.id) hearts FROM media m JOIN guests g ON g.id = m.guest_id`;
 const view = (m) => ({
@@ -906,7 +906,14 @@ function program(ev) {
   if (opt.qr && url.startsWith('http')) cards.push({ title: t('Mach mit!'), rows: [t('Scanne den Code und knipse los.')], qr: url });
   if (opt.ranking && rang.length) cards.push({ title: t('Rangliste'), rows: rang.map((r, i) => `${i + 1}.  ${r.name}, ${r.points} ${t('Punkte')}`) });
   const c = opt.takeover && challenges(now, false).find((x) => x.starts && x.starts <= Date.now() && x.ends + opt.score * 1000 > Date.now()), over = c && c.ends < Date.now(), pics = c ? media.filter((m) => m.challenge_id === c.id) : [];
-  return { opt, media, cards, color: COLORS[now.color] || COLORS.gelb, empty: { title: now.name, rows: [t('Noch keine Bilder.')], qr: url.startsWith('http') ? url : null },
+  const list = challenges(now, false);
+  const board = (kind, id) => {
+    if (kind === 'ranking') return { title: t('Rangliste'), rows: rang.length ? rang.map((r, i) => `${i + 1}.  ${r.name}, ${r.points} ${t('Punkte')}`) : [t('Noch keine Punkte.')] };
+    if (kind === 'challenges') { const l = list.filter((x) => x.state === 'active').slice(0, 5); return { title: t('Challenges'), rows: l.length ? l.map((x) => `${x.title}, ${x.points} ${t('Punkte')}`) : [t('Gerade läuft keine Challenge.')] }; }
+    const x = list.find((y) => String(y.id) === String(id)); if (!x) return null; const names = [...new Set(media.filter((m) => m.challenge_id === x.id).sort((a, b) => a.created - b.created).map((m) => m.name))].slice(0, 5);
+    return { small: t('Ergebnis'), title: x.title, rows: names.length ? names.map((n, i) => `${i + 1}.  ${n}`) : [t('Noch keine Bilder.')] };
+  };
+  return { board, opt, media, cards, color: COLORS[now.color] || COLORS.gelb, empty: { title: now.name, rows: [t('Noch keine Bilder.')], qr: url.startsWith('http') ? url : null },
     now: c ? { small: over ? t('Ergebnis') : t('Bis {0} Uhr', clock(c.ends)), title: c.title, rows: over ? [...new Set(pics.map((m) => m.name))].slice(0, 5) : [c.info].filter(Boolean), media: pics } : null };
 }
 app.post('/api/admin/events/:eid/strom', (req, res) => {
@@ -1612,7 +1619,8 @@ function sendTo(ev, id, here = PUBLIC_URL) {
 }
 const screenList = (req, ev) => ({ boss: isBoss(req), airplay: airplayReady(), list: schirm.screens(ev.id) });
 schirm.setOnBoot((id, evId) => { const ev = evById(evId); if (ev) sendTo(ev, id); });
-schirm.setOnScreens((id) => send(id, 'schirme', {}, (c) => c.role === 'admin'));
+schirm.setOnScreens((id) => { send(id, 'schirme', {}, (c) => c.role === 'admin'); send(id, 'tv', { count: tvCount(id) + schirm.count(id) }, (c) => c.role === 'admin'); });
+setExtraScreens(schirm.count);
 const nearby = (req) => { const l = [homeNow(), ha.home(), PUBLIC_URL].map((u) => { try { return new URL(u).hostname; } catch { return ''; } }); if (!foreign(req)) l.push(String(clientIp(req)).replace(/^::ffff:/, '')); for (const [n, a] of Object.entries(os.networkInterfaces())) if (!/^(docker|br-|veth|hassio|tailscale|utun)/.test(n)) l.push(...a.filter((x) => !x.internal && !x.address.startsWith('172.')).map((x) => x.address)); return [...new Set(l)].filter(schirm.homeIp); };
 app.get('/api/admin/events/:eid/schirme', (req, res) => { res.json(screenList(req, req.ev)); });
 app.post('/api/admin/events/:eid/schirme/suche', boss, async (req, res) => {
@@ -1640,7 +1648,8 @@ app.post('/api/admin/events/:eid/schirme/:id/ende', (req, res) => { const id = s
 app.post('/api/admin/events/:eid/remote', (req, res) => {
   if (!['next', 'prev', 'pause', 'play', 'ranking', 'challenges', 'show', 'score'].includes(req.body?.cmd)) throw new Err(400, 'Unbekannter Befehl');
   send(req.ev.id, 'remote', { cmd: req.body.cmd, id: req.body.id }, (c) => c.role === 'tv');
-  res.json({ tvs: tvCount(req.ev.id) });
+  const own = tvCount(req.ev.id), sent = schirm.count(req.ev.id); if (sent) steer(req.ev.id, req.body.cmd, String(req.body.id ?? ''));
+  res.json({ tvs: own + sent, soon: sent > 0 && !own });
 });
 
 app.get('/api/admin/events/:eid/box', async (req, res) => res.json(await boxView(req, req.ev)));

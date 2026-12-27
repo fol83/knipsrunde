@@ -10,7 +10,7 @@ import { backdrop, caption, esc, FONT } from './film.js';
 import { ffmpeg, fileOf, probe } from './media.js';
 import { note, timed } from './protokoll.js';
 
-const W = 1920, H = 1080, FPS = 25, STEP = 2, AHEAD = 14, WINDOW = 14, REST = 60e3;
+const W = 1920, H = 1080, FPS = 25, STEP = 2, AHEAD = 14, LEAD = 8, WINDOW = 14, REST = 60e3;
 const enc = ['-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-crf', '21', '-maxrate', '8M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-g', String(FPS * STEP), '-keyint_min', String(FPS * STEP), '-sc_threshold', '0', '-bf', '0', '-video_track_timescale', '90000',
   '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-map_metadata', '-1', '-f', 'mp4'];
 const even = (n) => Math.max(4, Math.round(n / STEP) * STEP), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -18,8 +18,8 @@ const senders = new Map();
 export const DIR = path.join(TMP, 'strom');
 await fsp.rm(DIR, { recursive: true, force: true }).catch(() => {}); // Reste vom letzten Lauf
 
-async function still(jpg, secs, out) {
-  await ffmpeg(['-loop', '1', '-framerate', String(FPS), '-t', String(secs), '-i', jpg, '-f', 'lavfi', '-t', String(secs), '-i', 'anullsrc=r=48000:cl=stereo', '-vf', `fade=t=in:d=0.4,fade=t=out:st=${secs - 0.4}:d=0.4,format=yuv420p`, '-map', '0:v', '-map', '1:a', '-preset', 'superfast', '-tune', 'stillimage', ...enc, `${out}.neu`]);
+async function still(jpg, secs, out, blend = true) {
+  await ffmpeg(['-loop', '1', '-framerate', String(FPS), '-t', String(secs), '-i', jpg, '-f', 'lavfi', '-t', String(secs), '-i', 'anullsrc=r=48000:cl=stereo', '-vf', `${blend ? `fade=t=in:d=0.4,fade=t=out:st=${secs - 0.4}:d=0.4,` : ''}format=yuv420p`, '-map', '0:v', '-map', '1:a', '-preset', 'superfast', '-tune', 'stillimage', ...enc, `${out}.neu`]);
   await fsp.rename(`${out}.neu`, out); return secs;
 }
 async function photo(m, o, out) {
@@ -49,7 +49,7 @@ async function card(c, color, out) {
 }
 
 class Sender {
-  constructor(id, source) { this.id = id; this.source = source; this.dir = path.join(DIR, String(id)); this.parts = []; this.n = 0; this.end = 0; this.seq = 0; this.shown = new Map(); this.ready = new Map(); this.busy = new Set(); this.since = Date.now(); this.last = Date.now(); this.count = 0; this.run().catch((e) => { console.error('Videostrom:', e.message); }).finally(() => this.stop()); }
+  constructor(id, source) { this.id = id; this.source = source; this.dir = path.join(DIR, String(id)); this.parts = []; this.n = 0; this.end = 0; this.seq = 0; this.what = new Map(); this.shown = new Map(); this.ready = new Map(); this.busy = new Set(); this.since = Date.now(); this.last = Date.now(); this.count = 0; this.run().catch((e) => { console.error('Videostrom:', e.message); }).finally(() => this.stop()); }
   async stop() { if (this.over) return; this.over = true; if (senders.get(this.id) === this) senders.delete(this.id); note('strom', { szenen: this.count, minuten: Math.round((Date.now() - this.since) / 6e4) }); await wait(1500); if (!senders.has(this.id)) await fsp.rm(this.dir, { recursive: true, force: true }).catch(() => {}); }
   key(m, o) { return path.join(this.dir, `${m.id}-${m.type === 'photo' ? even(o.duration) : `${o.videoMax}${o.sound ? 't' : ''}`}-${o.names ? 1 : 0}${o.captions ? 1 : 0}-${m.caption.length}.mp4`); }
   /** Videos rechnet er im Hintergrund vor. Bis sie fertig sind, laufen Fotos weiter. */
@@ -59,22 +59,43 @@ class Sender {
     const times = (m) => this.shown.get(m.id) || 0, fresh = can.filter((m) => m.created > this.since && !times(m)).at(0); if (fresh) return fresh;
     const low = Math.min(...can.map(times)), row = can.filter((m) => times(m) === low); return o.order === 'mix' ? row[Math.floor(Math.random() * row.length)] : o.order === 'new' ? row.at(-1) : row[0];
   }
+  /** Bis hierher ist der Strom schon veröffentlicht. Was danach kommt, lässt sich noch austauschen. */
+  edge() { return this.t0 ? Math.min(this.n, Math.max(3, Math.ceil(((Date.now() - this.t0) / 1000 + LEAD) / STEP))) : this.n; }
+  trim() {
+    const e = this.edge(); if (e >= this.n) return; this.parts = this.parts.filter((x) => x < e); this.n = e; this.end = e * STEP; this.log = this.log.filter((x) => x.from < e); this.cc = new Map(this.what.get(e - 1)?.cc);
+  }
+  /** Fernbedienung: wirkt, sobald die veröffentlichten Sekunden abgespielt sind */
+  async order({ cmd, id }) {
+    if (cmd !== 'prev') this.pos = null; if (cmd === 'pause') { if (this.held) return; const jpg = path.join(this.dir, 'halt.jpg'); await ffmpeg(['-i', path.join(this.dir, `${this.n - 1}.ts`), '-ss', '1', '-frames:v', '1', '-q:v', '2', jpg]); const f = path.join(this.dir, 'halt.mp4'); this.held = { f, secs: await still(jpg, 4, f, false) }; return; }
+    this.held = null; if (cmd === 'prev') { this.pos = Math.max(0, (this.pos ?? this.log.length - (this.what.get(this.n - 1)?.m ? 1 : 0)) - 1); if (this.log[this.pos]) this.wish = { m: this.log[this.pos].m, again: true }; } else if (cmd === 'show') this.wish = { m: id }; else if (['ranking', 'challenges', 'score'].includes(cmd)) this.wish = { board: cmd, id };
+  }
+  log = []; // gezeigte Bilder mit dem Stück, ab dem sie laufen
   async scene() {
-    const s = this.source(), o = s.opt; let c = s.now && this.count % 2 === 0 ? s.now : null;
+    if (this.held) return this.held;
+    const s = this.source(), o = s.opt, w = this.wish; this.wish = null;
+    if (w?.board) { const b = s.board(w.board, w.id); if (b) { const f = path.join(this.dir, 'karte.mp4'); return { f, secs: await card({ ...b, secs: 10 }, s.color, f) }; } }
+    const want = w?.m && s.media.find((x) => x.id === w.m); if (want && (want.type === 'photo' || this.ready.get(this.key(want, o)) > 0)) return this.show(want, o, w.again);
+    let c = s.now && this.count % 2 === 0 ? s.now : null;
     if (!c && !s.now && o.every && this.count % (o.every + 1) === o.every) c = s.cards[this.turn = ((this.turn ?? -1) + 1) % Math.max(1, s.cards.length)];
     const m = !c && this.choose(s.now?.media?.length ? s.now.media : s.media, o); this.count++;
-    if (m) { const f = this.key(m, o); this.shown.set(m.id, (this.shown.get(m.id) || 0) + 1); if (!this.ready.has(f)) { try { this.ready.set(f, await timed('AirPlay-Szene', () => photo(m, o, f))); } catch (e) { console.error(`Videostrom, ${m.id}:`, e.message); this.ready.set(f, 0); return null; } } return { f, secs: this.ready.get(f) }; }
+    if (m) return this.show(m, o);
     const f = path.join(this.dir, 'karte.mp4'); return { f, secs: await card(c || s.empty, s.color, f) };
+  }
+  async show(m, o, again) {
+    const f = this.key(m, o); this.shown.set(m.id, (this.shown.get(m.id) || 0) + 1);
+    if (!this.ready.has(f)) { try { this.ready.set(f, await timed('AirPlay-Szene', () => photo(m, o, f))); } catch (e) { console.error(`Videostrom, ${m.id}:`, e.message); this.ready.set(f, 0); return null; } }
+    return { f, secs: this.ready.get(f), m: m.id, again };
   }
   async run() {
     await fsp.mkdir(this.dir, { recursive: true }); let fails = 0;
     while (Date.now() - this.last < REST) {
-      if (this.t0 && this.end - (Date.now() - this.t0) / 1000 > AHEAD) { await wait(400); continue; }
-      const x = await this.scene(); if (!x?.secs) { if (++fails > 20) throw new Error('Keine Szene lässt sich erstellen'); continue; } fails = 0;
+      if (this.cmd) { const c = this.cmd; this.cmd = null; this.trim(); await this.order(c).catch((e) => console.error('Videostrom:', e.message)); }
+      if (this.t0 && this.end - (Date.now() - this.t0) / 1000 > AHEAD) { await wait(150); continue; }
+      const x = await this.scene(); if (!x?.secs) { if (++fails > 20) throw new Error('Keine Szene lässt sich erstellen'); continue; } fails = 0; if (this.cmd) continue; // inzwischen überholt
       // Zeitstempel laufen ohne Lücke weiter, dadurch braucht der Fernseher zwischen zwei Bildern nicht neu anzusetzen
       const from = this.n; await ffmpeg(['-i', x.f, '-map', '0', '-c', 'copy', '-bsf:v', 'h264_mp4toannexb', '-f', 'segment', '-segment_time', String(STEP), '-segment_time_delta', '0.05', '-segment_format', 'mpegts', '-initial_offset', String(this.end + 10), '-segment_start_number', String(from), path.join(this.dir, '%d.ts')]);
-      const made = Math.round(x.secs / STEP); for (let i = 0; i < made; i++) { await this.count4(path.join(this.dir, `${from + i}.ts`)); this.parts.push(from + i); }
-      this.n += made; this.end += x.secs; if (!this.t0 && this.n >= 3) this.t0 = Date.now();
+      const made = Math.round(x.secs / STEP); for (let i = 0; i < made; i++) { await this.count4(path.join(this.dir, `${from + i}.ts`)); this.parts.push(from + i); this.what.set(from + i, { m: x.m, cc: new Map(this.cc) }); this.what.delete(from + i - 40); }
+      if (x.m && !x.again) this.log = [...this.log, { m: x.m, from }].slice(-30); this.n += made; this.end += x.secs; if (!this.t0 && this.n >= 3) this.t0 = Date.now();
       while (this.parts.length > WINDOW + Math.ceil(AHEAD / STEP)) { const old = this.parts.shift(); this.seq = old + 1; fsp.rm(path.join(this.dir, `${old - 20}.ts`), { force: true }).catch(() => {}); }
     }
   }
@@ -84,7 +105,7 @@ class Sender {
     for (let i = 0; i + 188 <= b.length; i += 188) { const pid = ((b[i + 1] & 31) << 8) | b[i + 2]; let n = at.get(pid) ?? 15; if (b[i + 3] & 16) n = (n + 1) & 15; at.set(pid, n); b[i + 3] = (b[i + 3] & 0xf0) | n; }
     await fsp.writeFile(file, b);
   }
-  playlist() { const l = this.parts; return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-TARGETDURATION:${STEP}\n#EXT-X-MEDIA-SEQUENCE:${l[0]}\n${l.map((n) => `#EXTINF:${STEP}.000,\n${n}.ts`).join('\n')}\n`; }
+  playlist() { const e = this.edge(), l = this.parts.filter((x) => x < e); return `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-TARGETDURATION:${STEP}\n#EXT-X-MEDIA-SEQUENCE:${l[0]}\n${l.map((n) => `#EXTINF:${STEP}.000,\n${n}.ts`).join('\n')}\n`; }
 }
 export const MASTER = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=8500000,AVERAGE-BANDWIDTH=2500000,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=${W}x${H},FRAME-RATE=${FPS}.000\nbild.m3u8\n`;
 /** Startet den Strom bei Bedarf und wartet, bis die ersten Sekunden da sind */
@@ -94,6 +115,8 @@ export async function playlist(id, source) {
 }
 export function piece(id, n) { const s = senders.get(id); if (!s) return null; s.last = Date.now(); return path.join(s.dir, `${n}.ts`); }
 export const streaming = (id) => senders.has(id);
+/** Befehl der Fernbedienung für alle Geräte, an die der Server selbst sendet */
+export const steer = (id, cmd, target) => { const s = senders.get(id); if (s) s.cmd = { cmd, id: target }; return Boolean(s); };
 
 /** Derselbe Strom als ein Film ohne Ende, für Fernseher, die mit Stücken nichts anfangen können */
 export async function endless(id, source, req, res, onData = () => {}) {
@@ -102,9 +125,9 @@ export async function endless(id, source, req, res, onData = () => {}) {
   res.on('close', end); res.on('error', end); p.on('error', end); p.on('close', end); p.stdin.on('error', end); p.stdout.on('data', onData);
   res.set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'no-store', 'Accept-Ranges': 'none' }); if (req.method === 'HEAD') return end(); p.stdout.pipe(res);
   // Drei Stücke Vorlauf genügen, sonst hinkt der Fernseher unnötig hinterher
-  let next = own.parts.at(-3) ?? own.parts[0];
+  let next = own.parts.filter((x) => x < own.edge()).at(-3) ?? own.parts[0];
   while (!off && !own.over) {
-    own.last = Date.now(); if (next >= own.n) { await wait(200); continue; }
+    own.last = Date.now(); if (next >= own.edge()) { await wait(200); continue; }
     const b = await fsp.readFile(path.join(own.dir, `${next}.ts`)).catch(() => null); if (!b) { next = Math.max(next + 1, own.parts[0] ?? next + 1); continue; } // zu langsam, Stück ist schon weg
     next++; if (!p.stdin.write(b)) await new Promise((ok) => { p.stdin.once('drain', ok); p.once('close', ok); });
   }

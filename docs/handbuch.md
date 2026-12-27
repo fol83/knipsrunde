@@ -588,7 +588,7 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 2. Apple TV und AirPlay-Geräte koppelst du einmal: Tippe auf „Koppeln und senden“ und gib die PIN ein, die auf dem Bildschirm steht.
 3. Danach genügt „Senden“. Nach höchstens einer halben Minute läuft es. „Stoppen“ beendet es wieder.
 
-Countdown und Fotowand gibt es dabei nicht, die Bilder wechseln mit einer weichen Blende. Steht der Fernseher in einem anderen Netz als der Server, muss die Firewall Verbindungen in beide Richtungen erlauben.
+Die Fernbedienung wirkt auch hier, nur etwa 15 Sekunden später. Mehrere Geräte zugleich sind kein Problem. Den laufenden Countdown und die Fotowand gibt es nicht, die Bilder wechseln mit einer weichen Blende. Steht der Fernseher in einem anderen Netz als der Server, muss die Firewall Verbindungen in beide Richtungen erlauben.
 
 **Aus Safari:** Auf iPhone, iPad und Mac kannst du auch ohne Koppeln senden. Der Link „Über dieses Gerät per AirPlay senden“ steht unter der Liste. Gerät und Fernseher müssen dafür im selben Netz sein.
 

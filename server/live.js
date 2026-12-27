@@ -11,7 +11,7 @@ export function subscribe(eventId, req, res, who) {
   if (!rooms.has(eventId)) rooms.set(eventId, new Set());
   rooms.get(eventId).add(client);
   if (who.role === 'box') send(eventId, 'boxen', { count: boxCount(eventId) }, (c) => c.role === 'admin');
-  if (who.role === 'tv') send(eventId, 'tv', { count: tvCount(eventId) }, (c) => c.role === 'admin');
+  if (who.role === 'tv') send(eventId, 'tv', { count: tvCount(eventId) + extra(eventId) }, (c) => c.role === 'admin');
   const beat = setInterval(() => res.write(': ping\n\n'), 20000);
   res.on('error', () => {});
   req.on('close', () => {
@@ -19,7 +19,7 @@ export function subscribe(eventId, req, res, who) {
     rooms.get(eventId)?.delete(client);
     if (who.role === 'box') send(eventId, 'boxen', { count: boxCount(eventId) }, (c) => c.role === 'admin');
     if (who.role === 'tv') {
-      send(eventId, 'tv', { count: tvCount(eventId) }, (c) => c.role === 'admin');
+      send(eventId, 'tv', { count: tvCount(eventId) + extra(eventId) }, (c) => c.role === 'admin');
       if (!tvCount(eventId)) { playing.delete(eventId); send(eventId, 'now', null, (c) => c.role === 'show'); }
     }
   });
@@ -44,6 +44,9 @@ export function nowPlaying(eventId) {
   const p = playing.get(eventId);
   return p && tvCount(eventId) && (p.now.paused || !stale(p)) ? p.now : null;
 }
+let extra = () => 0;
+/** Zählt Fernseher mit, an die der Server selbst sendet */
+export const setExtraScreens = (fn) => { extra = fn; };
 export const tvCount = (id) => [...(rooms.get(id) || [])].filter((c) => c.role === 'tv').length;
 export const boxCount = (id) => [...(rooms.get(id) || [])].filter((c) => c.role === 'box').length;
 export const countAll = () => { const n = {}; for (const r of rooms.values()) for (const c of r) { const k = { guest: 'gast', admin: 'verwaltung', tv: 'bildschirm', show: 'mitlaufend', box: 'fotobox' }[c.role] || c.role; n[k] = (n[k] || 0) + 1; } return n; };

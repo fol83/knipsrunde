@@ -1,3 +1,8 @@
+# 3.1.9
+
+- Neu: Die Fernbedienung wirkt auch auf Chromecast, Apple TV und AirPlay-Fernseher: blättern, anhalten, Rangliste, Challenges und einzelne Bilder zeigen
+- Direkt angesteuerte Geräte zählen als verbundene Bildschirme
+
 # 3.1.8
 
 - Behoben: Manche Apple TVs hielten die Slideshow direkt nach dem Start an

@@ -2205,5 +2205,8 @@
  "Dieses Gerät muss einmal gekoppelt werden.": "This device needs to be paired once.",
  "Noch nicht gekoppelt": "Not paired yet",
  "Fire TV Stick: ": "Fire TV Stick: ",
- "den Silk-Browser aus dem App-Store öffnen, die Adresse oben eintippen und den Code hier eingeben. AirPlay und Chromecast können die Sticks nicht.": "open the Silk browser from the app store, type in the address above and enter the code here. The sticks support neither AirPlay nor Chromecast."
+ "den Silk-Browser aus dem App-Store öffnen, die Adresse oben eintippen und den Code hier eingeben. AirPlay und Chromecast können die Sticks nicht.": "open the Silk browser from the app store, type in the address above and enter the code here. The sticks support neither AirPlay nor Chromecast.",
+ "Kommt in etwa 15 Sekunden auf den Bildschirm.": "Will be on the screen in about 15 seconds.",
+ "Noch keine Punkte.": "No points yet.",
+ "Gerade läuft keine Challenge.": "No challenge is running right now."
 }

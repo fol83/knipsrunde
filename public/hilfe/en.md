@@ -400,7 +400,7 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 2. Pair Apple TV and AirPlay devices once: tap “Pair and send” and enter the PIN shown on the screen.
 3. After that, “Send” is enough. It runs within half a minute. “Stop” ends it again.
 
-Countdown and photo wall are not included, and pictures change with a soft fade. If the TV is on a different network from the server, the firewall must allow connections in both directions.
+The remote control works here too, just about 15 seconds later. Several devices at once are no problem. The running countdown and the photo wall are not included, and pictures change with a soft fade. If the TV is on a different network from the server, the firewall must allow connections in both directions.
 
 **From Safari:** On iPhone, iPad and Mac you can also send without pairing. The link “Send via AirPlay from this device” is below the list. Device and TV must be on the same network.
 

@@ -60,6 +60,7 @@ export function stop(id, why) {
   if (s.c) { const c = s.c; c.onEnd = () => {}; (async () => { if (!c.s?.destroyed) await c.stop(); })().catch(() => {}).finally(() => c.close()); }
   if (why) fails.set(id, why); notify(s.ev);
 }
+export const count = (ev) => { let n = 0; for (const s of live.values()) if (s.ev === ev && s.state === 'laeuft') n++; return n; };
 export const stopEvent = (ev) => { for (const [id, s] of live) if (s.ev === ev) stop(id); };
 /** links: Adressen für den Strom, die beste zuerst. Klappt die Heimadresse nicht, probiert er die öffentliche. */
 /** Laufende Sendungen übersteht ein Neustart oder Update: Sie beginnen danach von selbst wieder. */
