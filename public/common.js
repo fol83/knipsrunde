@@ -203,3 +203,6 @@ export async function copy(text, said = T`Link kopiert`) {
   toast(said);
 }
 export const shareLink = (title, url) => (navigator.share ? navigator.share({ title, url }).catch(() => {}) : copy(url));
+
+/** Großer Anfangsbuchstabe, weil dasselbe Wort in anderen Sprachen mitten im Satz klein steht */
+export const cap = (s) => s[0].toUpperCase() + s.slice(1);

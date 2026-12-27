@@ -151,11 +151,22 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 2. Saisis ton nom et, si nécessaire, le mot de code.
 3. Prends des photos dans l’application ou choisis-en dans ta galerie.
 
+**Notifications ?** La première fois, l’application demande si elle peut te prévenir des défis et de la fête. Tu peux changer cela à tout moment dans le menu. Sur iPhone, la page doit d’abord être sur l’écran d’accueil.
+
 **La page ne s’ouvre pas ?** Demande le Wi-Fi de la fête et coupe un instant les données mobiles.
+
+<p>
+<a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Rejoindre avec nom et mot de code" title="Rejoindre avec nom et mot de code" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="La galerie commune" title="La galerie commune" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Ajouter un texte et partager" title="Ajouter un texte et partager" width="230"></a>
+</p>
+
 
 <a name="gast-bilder"></a>
 ### Tes images
 Ne photographie que des personnes d’accord, et demande aux parents pour les enfants. Tous les invités voient tes images une fois validées, aussi sur l’écran. Tu peux supprimer tes propres images à tout moment dans la grande vue.
+
+**Données mobiles :** sans Wi-Fi, l’application t’avertit et demande ton accord avant un envoi de plus de 50 Mo.
 
 Tu es sur une image et tu ne le souhaites pas ? Dis-le directement ou demande à l’hôte de la supprimer.
 

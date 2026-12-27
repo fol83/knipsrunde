@@ -48,10 +48,18 @@ Los componentes de otros autores conservan sus propias licencias. La lista compl
 2. Escribe tu nombre y, si hace falta, la palabra clave.
 3. Haz fotos en la aplicación o elige algunas de tu galería.
 
+**¿Notificaciones?** La primera vez, la aplicación pregunta si puede avisarte de los retos y de la fiesta. Puedes cambiarlo en cualquier momento en el menú. En el iPhone, la página tiene que estar antes en la pantalla de inicio.
+
 **¿No se abre la página?** Pregunta por el wifi de la fiesta y desactiva un momento los datos móviles.
+
+![Participar con nombre y palabra clave](bilder/en/g-mitmachen.webp)
+![La galería común](bilder/en/g-galerie.webp)
+![Añadir un texto y compartir](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Tus imágenes
 Fotografía solo a quien esté de acuerdo y pregunta a los padres en el caso de los niños. Todos los invitados ven tus imágenes cuando están aprobadas, también en la pantalla. Puedes borrar tus propias imágenes en cualquier momento en la vista grande.
+
+**Datos móviles:** sin wifi, la aplicación te avisa y pregunta antes de subir más de 50 MB.
 
 ¿Sales en una imagen y no quieres? Dilo directamente o pide al anfitrión que la borre.
 

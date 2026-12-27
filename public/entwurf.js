@@ -1,14 +1,14 @@
 // Eigene Entwürfe: ein Blatt mit frei platzierten Elementen. Karte, Kärtchen, Aushang, Fotobuch und Fotobox-Rahmen nutzen dasselbe.
 // Alle Maße in Tausendsteln der Blattbreite. Gezeichnet wird auf ein Canvas, damit Vorschau, Bild, PDF und Ausdruck gleich aussehen.
 import { T } from './i18n.js';
-import { at } from './common.js';
+import { at, cap } from './common.js';
 
 export const FACES = {
   anybody: [T`Knipsrunde`, 'Anybody, system-ui, sans-serif', [300, 900]], normal: [T`Schlicht`, "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", [400, 700]], fraunces: [T`Klassisch`, 'Fraunces, Georgia, serif', [300, 900]],
   oswald: [T`Plakat`, 'Oswald, Impact, sans-serif', [300, 700]], caveat: [T`Handschrift`, 'Caveat, cursive', [400, 700]], vibes: [T`Festlich`, "'Great Vibes', cursive", [400, 400]], pacifico: [T`Pinsel`, 'Pacifico, cursive', [400, 400]],
 };
 export const SHAPES = { eck: T`Rechteck`, rund: T`Abgerundet`, kreis: T`Kreis oder Oval`, bogen: T`Torbogen`, herz: T`Herz`, stern: T`Stern`, blume: T`Blume`, sechseck: T`Sechseck`, dreieck: T`Dreieck`, blase: T`Sprechblase`, band: T`Banderole`, linie: T`Linie` };
-export const PATTERNS = { '': T`Ohne Muster`, punkte: T`Punkte`, streifen: T`Streifen`, karo: T`Karo`, konfetti: T`Konfetti`, herzen: T`Herzen`, sterne: T`Sterne`, wellen: T`Wellen` };
+export const PATTERNS = { '': T`Ohne Muster`, punkte: T`Punkte`, streifen: T`Streifen`, karo: T`Karo`, konfetti: T`Konfetti`, herzen: cap(T`Herzen`), sterne: T`Sterne`, wellen: T`Wellen` };
 const need = { anybody: (w) => `${w} ${w >= 700 ? 'expanded ' : ''}20px Anybody`, fraunces: (w) => `${w} 20px Fraunces`, oswald: (w) => `${w} 20px Oswald`, caveat: (w) => `${w} 20px Caveat`, vibes: () => "400 20px 'Great Vibes'", pacifico: () => '400 20px Pacifico' };
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 let nr = 0; export const uid = () => `${Date.now().toString(36)}${(nr++).toString(36)}`;

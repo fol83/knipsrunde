@@ -18,24 +18,134 @@ Holidays have their own section, see “Trip with diary”.
 The question mark at the top right helps you on every page: it shows you around in a short tour or opens the matching chapter of this manual.
 
 ## [funktionen] All features at a glance
+**For guests**
+
 | Feature | What it does |
 |---|---|
-| QR code and link | guests join without an app or account, with a code word if you like |
-| Invitation cards | 27 layouts plus an editor for your own designs, from QR cards to A3 |
-| Shared gallery | photos and videos by time taken, with hearts, names and captions |
-| Slideshow | new pictures right away on a TV, projector or monitor, twelve transitions, also directly via AirPlay |
-| Challenges | photo tasks with points, optionally at a set time with a countdown |
-| Photo booth | tablet with countdown, eight frames or your own, seven filters and printing |
-| Memory film | a finished film from all pictures |
+| Join in | QR code or link, no app or account, with a code word if you like |
+| Snap and upload | photos and videos straight from the camera or from the library, with a caption |
+| Shared gallery | sorted by time taken, with hearts, names and a “Popular” filter |
+| Ranking | points for pictures and challenges, a crown for the most pictures |
+| Slideshow on the phone | the same pictures as on the big screen |
+| Download | single pictures, a selection or everything as a ZIP, if you allow it |
+| Notifications | push messages about challenges and the party, every guest decides |
+| Data allowance | a hint on mobile data and a question before large uploads |
+| Keep as an app | on the home screen of iPhone and Android |
+| Come back later | recognised on the same phone, personal link for other devices |
+| Languages | eight languages, following the device or chosen by hand |
+
+**Invite and design**
+
+| Feature | What it does |
+|---|---|
+| Occasions | 51 for parties and 10 for trips, with a matching look and tasks |
+| Invitation cards | 27 layouts with suggested texts |
+| Editor | design your own cards, photo books and photo booth frames |
+| Send | share menu, WhatsApp, email, text message, Telegram |
+| Print | from QR cards to A3, also double-sided, as table tents and stands |
+| Wi-Fi code | connects phones without typing, on the back of the card |
+| Photo notice | on the card and as a poster: pictures are being taken here |
+
+**On the night**
+
+| Feature | What it does |
+|---|---|
+| Slideshow | new pictures right away on a TV, projector or monitor, twelve transitions |
+| AirPlay | straight to TVs and Apple TV without mirroring the phone |
+| Remote control | skip, pause, show the ranking, send a certain picture |
+| Challenges | photo tasks with points, also as a flash challenge against the clock |
+| Schedule | challenges at a set time with countdown, extra points and a result |
+| Photo booth | tablet with countdown, eight frames or your own, seven filters |
+| Photo printer | prints automatically or on request |
+
+**Afterwards**
+
+| Feature | What it does |
+|---|---|
+| Memory film | a finished film from all pictures or just the favourites |
 | Photo book | automatic draft or your own design, as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
-| Protection | nudity filter, approval, age rating, deletion dates |
-| Notifications | push messages about challenges and the party, every guest decides |
-| Access from outside | only open while an event needs it |
+| Archive | originals neatly sorted by year and event on your server |
+
+**Manage and protect**
+
+| Feature | What it does |
+|---|---|
+| Join yourself | one tap and you are a guest too |
+| Several admins | each one sees only their own event, make guests admins with a switch |
+| Guest list | correct names and ages, remove guests, confirm requests |
+| Connections | who is on Wi-Fi or on the move and how much data flows |
+| Picture filter | detects nudity on your own server |
+| Approval | if you like, a picture appears only after your okay |
+| Duplicate and blurry pictures | are detected, similar ones are stacked |
+| Age rating | for the whole party or single pictures |
+| Limits and deadlines | storage, pictures per guest, end of the gallery, automatic deletion |
+| Sign-in | username and password or passkey, list of all devices |
+| Legal notice and privacy | created from a few questions |
+
+**Server**
+
+| Feature | What it does |
+|---|---|
+| Setup assistant | six short steps, each can be skipped |
+| Access from outside | Tailscale built in or your own address, only open while an event needs it |
+| Switches by itself | between Wi-Fi and internet address |
+| Runs on | Docker, NAS, Home Assistant, Raspberry Pi 5, Mac and Windows with Docker Desktop |
 | Raspberry Pi 5 | ready-made files for display, server or both |
-| Several admins | each one sees only their own event and joins as a guest with one tap |
-| Sign-in | username and password, or passkey |
-| Languages | guests in eight languages, admin area in German and English |
+| Log and diagnostics | find errors and slow spots, without names or pictures |
+| Tours and help | show you right in the admin area where to find things |
+
+## [neu] New in version 3
+**Design**
+
+- **Editor:** your own invitation cards, reverse sides, QR cards, posters, photo books and photo booth frames. With texts, photos, shapes, 61 motifs, seven fonts, patterns and a QR code. Any template can be the starting point.
+- **Transitions:** twelve for the slideshow and the memory film, plus “Random”.
+
+**Screen**
+
+- **AirPlay:** The slideshow goes straight to AirPlay TVs and Apple TV, your phone stays free.
+- **Raspberry Pi 5:** as display, server or both, with ready-made files from the app.
+- **The screen remembers its party** and carries on after a power cut without a new code.
+
+**Guests**
+
+- **Notifications:** push messages before and at the start of challenges, when the party begins, when the film is ready and before the gallery closes. Guests are asked when they first join.
+- **Data allowance:** On mobile data the app says so and asks before uploads over 50 MB.
+- **Switches by itself** between Wi-Fi and internet address, even if the internet fails.
+- **Direct connection on the party’s Wi-Fi,** if you switch it on.
+
+**Admin area**
+
+- **Make guests admins** with a switch, no password needed.
+- **Correct ages and names** in the guest list, for example for children and teenagers.
+- **Connections:** who is connected how and how much data was transferred.
+- **Log and diagnostics** to download, without names or pictures.
+
+**Security**
+
+- **Access only when needed:** From outside, Knipsrunde is only open while an event is coming up or running, and for 30 days afterwards.
+- **Sign out of Tailscale,** at the tap of a button or by itself after the last event.
+- **Admin access on the move** can be blocked.
+
+**Speed**
+
+- Loading the app takes only about an eighth of the data, and preview pictures are ready around nine times as fast.
+
+**Help**
+
+- Manual with screenshots, an illustrated walkthrough and the full list of features (since 3.0.1).
+
+**Added shortly before**
+
+| Version | New |
+|---|---|
+| 2.9 | Join as a guest yourself with one tap |
+| 2.8 | guided tours, help in eight languages, username instead of email address, password strength, choose the language |
+| 2.7 | challenges with a set time, extra points and result, frames and filters for the photo booth, photo book as PDF |
+| 2.6 | “Trips” section, more invitation cards, sending by messenger, printing from A6 to A3, photo notice |
+| 2.5 | setup assistant, legal notice and privacy text, passkey by QR code |
+
+All changes are listed in the changelog on GitHub.
 
 ## [einrichtung] First setup
 1. Open `http://<server-ip>:8430/admin` on your home network and set a username and password. In Home Assistant, open Knipsrunde in the sidebar and you are signed in right away.
@@ -45,6 +155,65 @@ The question mark at the top right helps you on every page: it shows you around 
 You will find the assistant later under “Server”. The guided tours show you what comes next.
 
 > Set the password before you make Knipsrunde reachable from the internet. The first password can’t be set from the internet.
+
+## [rundgang] How a party works, in pictures
+Using Mia’s 30th birthday as an example. Names, address and pictures are made up.
+
+**1. Set up.** When you first open the app on your home network, you choose a username and password. The assistant then guides you through the rest.
+
+![Choose a username and password](bilder/en/a-erststart.webp)
+![The assistant with its six steps](bilder/en/a-assistent.webp)
+
+**2. Plan.** Name, day and length are enough. The app recognises the occasion from the name.
+
+![Plan a new event](bilder/en/a-planen.webp)
+![The overview shows what comes next](bilder/en/a-uebersicht.webp)
+
+**3. Invite.** Send the link and a message, or design a card to send and print.
+
+![QR code, link and code word](bilder/en/a-einladen.webp)
+![Cards to match the occasion](bilder/en/a-karte.webp)
+![Design the card yourself in the editor](bilder/en/a-editor.webp)
+
+**4. Guests join in.** Scan the code, enter the code word and a name, done. Then the app asks whether it may send notifications.
+
+![Join with name and code word](bilder/en/g-mitmachen.webp)
+![The question about notifications](bilder/en/g-push.webp)
+![The shared gallery](bilder/en/g-galerie.webp)
+
+**5. Snap and share.** The picture is already uploading while the guest writes a caption. Others only see it once it is shared.
+
+![Add a caption and choose a challenge](bilder/en/g-teilen.webp)
+![A picture in large, with hearts](bilder/en/g-bild.webp)
+![The challenges](bilder/en/g-challenges.webp)
+
+**6. Connect the screen.** Open the address with `/tv` there and enter the code under “Slideshow” in the admin area. New pictures appear by themselves.
+
+![The screen shows its code](bilder/en/tv-code.webp)
+![The slideshow is running](bilder/en/tv-slideshow.webp)
+![Remote control and schedule in the admin area](bilder/en/a-slideshow.webp)
+
+**7. Start challenges.** By hand or at the planned time. The countdown runs on the screen and on every phone.
+
+![A challenge with countdown on the screen](bilder/en/tv-challenge.webp)
+![The same countdown on the phone](bilder/en/g-countdown.webp)
+![Schedule and tasks](bilder/en/a-challenges.webp)
+
+**8. Set up the photo booth.** Scan the QR code under “Photo booth” with the tablet and start.
+
+![The photo booth with a frame](bilder/en/box-live.webp)
+![Choose frames and filters](bilder/en/a-fotobox.webp)
+
+**9. Keep an eye on things.** Approve or hide flagged pictures, mark favourites with the star.
+
+![Gallery in the admin area](bilder/en/a-galerie.webp)
+![Guest list with points and connections](bilder/en/a-gaeste.webp)
+
+**10. Afterwards.** Create the film, design the photo book, save everything as a ZIP. Guests get back to the pictures with the same link.
+
+![Create the memory film](bilder/en/a-film.webp)
+![Choose pictures for the photo book](bilder/en/a-fotobuch.webp)
+![The book in the editor](bilder/en/a-buch.webp)
 
 ## [ablauf] Party checklist
 **One week before**
@@ -158,6 +327,9 @@ The pencil next to a name opens a guest’s settings:
 
 **Connections:** Below the list you see who is connected right now, whether on Wi-Fi or from outside, and how much each guest has uploaded and downloaded. Only totals per guest are stored, no IP addresses.
 
+![Name, age and admin rights of a guest](bilder/en/a-gast.webp)
+![Connections and data](bilder/en/a-verbindungen.webp)
+
 ## [push] Notifications
 Guests get a push notification when something is coming up. The app asks when they first join. They can change it or switch it off any time in the menu at the top right, also one by one:
 
@@ -168,12 +340,17 @@ Guests get a push notification when something is coming up. The app asks when th
 
 **Privacy:** Delivery goes through Apple, Google, Mozilla or Microsoft, depending on the browser. The content is encrypted and they cannot read it.
 
+![The question when joining for the first time](bilder/en/g-push.webp)
+![Change it at any time in the menu](bilder/en/g-menue.webp)
+
 ## [einstellungen] Event settings
 - **Uploads:** automatic by date, always open or closed
 - **Gallery open until:** after that guests see nothing, you still do
 - **Downloads:** allow or forbid for guests
 - **Storage limit** and **pictures per guest:** limit new pictures
 - **Delete automatically on:** deletes the whole event with all originals on that day. Only the main administrator can set it, at the earliest seven days after the end. If you move the event to a later date, the deadline moves too.
+
+![Event settings](bilder/en/a-einstellungen.webp)
 
 # Pictures and program
 
@@ -236,7 +413,7 @@ Small photo tasks with points, for example “Selfie with the host”. Use a tem
 - **Secret until then:** Before that, guests only see “Surprise” and the time.
 - **Ideas with a time:** Suggestions to match the occasion, with times you can adjust.
 
-If you move a planned event, the schedule moves with it. The app does not send notifications to locked phones. A screen or a short announcement helps everyone notice.
+If you move a planned event, the schedule moves with it. Guests who switched on notifications get a message five minutes before and at the start, even on a locked phone. A screen or a short announcement reaches everyone else.
 
 ## [fotobox] Photo booth
 A tablet becomes a photo booth with a countdown. Scan the QR code under “Photo booth” with the tablet, or open `/box` there and enter code and PIN. Leaving requires the PIN.
@@ -284,6 +461,8 @@ The Raspberry Pi becomes a display, a server or both. Under “Server”, “Ras
 
 **If nothing appears:** Use the HDMI socket next to the power connector. Check the Wi-Fi name and password. If your network only uses 5 GHz on high channels, try a cable. During the first start the screen shows what is being installed.
 
+![Choose the role and enter the Wi-Fi](bilder/en/a-raspi.webp)
+
 ## [film] Memory film and download
 The film joins photos and videos in the right order. You choose the time per picture and whether to use favourites only. Guests only see it once you share it.
 
@@ -325,6 +504,9 @@ If you created a trip as an event by mistake, turn on “Run as a trip with a di
 
 > On a trip, everyone taking part can see where photos were taken. At other events guests see no locations.
 
+![A trip in the admin area](bilder/en/a-reise.webp)
+![The diary for your fellow travellers](bilder/en/g-reise.webp)
+
 # Access and network
 
 ## [zugang] Reachable from anywhere
@@ -361,6 +543,9 @@ Tailscale’s free plan is for non-commercial use only. Turn on “Disable key e
 **Getting rid of Tailscale:** “Sign out of Tailscale” ends access and deletes the registration in Knipsrunde. “Sign out of Tailscale afterwards” does this by itself once nothing is planned any more. In the device list at Tailscale the entry “knipsrunde” remains until you remove it there with the three dots and “Remove”. Knipsrunde reminds you.
 
 **Internet down?** On your home network, add `?lokal=1` once, for example `http://<server-ip>:8430/admin?lokal=1`.
+
+![The server page](bilder/en/a-server.webp)
+![When access is open](bilder/en/a-zugang.webp)
 
 ## [netzwerk] Wi-Fi, guest Wi-Fi, VLAN and firewall
 If you celebrate without an internet address, your guests must be on the same network as the server. Mobile data is not enough.
@@ -421,6 +606,8 @@ If you celebrate without an internet address, your guests must be on the same ne
 
 In Home Assistant, all Home Assistant admins are main administrators here. Users without admin rights don’t see the admin area.
 
+![Make guests admins with a switch](bilder/en/a-admins.webp)
+
 ## [schutz] How the app protects your pictures
 - Only signed-in guests, admins and connected screens get pictures. Knowing a picture’s address is not enough.
 - Downloads and AirPlay use signed links. They are valid for two days at most, seven days for the photo booth QR code.
@@ -438,6 +625,8 @@ The bar below the password estimates how easy it is to guess. Knipsrunde rejects
 **Passkey:** It needs the https address. The assistant shows a QR code for your phone. Your password manager decides where the passkey is stored: in Apple Passwords, Google, 1Password or Bitwarden it works on all your devices, with Windows Hello usually only on that PC.
 
 “Passkey only over the internet” blocks the password from outside.
+
+![Username, passkeys and devices](bilder/en/a-anmeldung.webp)
 
 ## [notfall] If something happened
 **Phone or laptop lost:** Under “Sign-in”, sign out the device, delete its passkey and change the password. That signs out all other devices.
@@ -475,7 +664,21 @@ Anyone who may open the folder sees all pictures, including held-back ones. Don�
 To restore, put the folder back in the same place. Once a day the app also saves its database in the subfolder `sicherung`. That does not replace a backup of the pictures.
 
 ## [update] Update
-Docker: `docker compose pull && docker compose up -d`, or “Update” in your NAS’s Docker app. Home Assistant: tap “Update”. Back up your data first.
+Knipsrunde comes as one piece. All components such as the picture filter, video tools and Tailscale are built in and arrive with each new version. You cannot and need not update them one by one.
+
+| You use | How to do it |
+|---|---|
+| Docker | `docker compose pull && docker compose up -d` in the folder with the compose file |
+| NAS | load the new image in the Docker app and restart the project |
+| Home Assistant | tap “Update” in the app, or switch on “Auto update” if you like |
+| Raspberry Pi as a display | nothing, it always shows the server’s version |
+| Raspberry Pi as a server | there is no button for this yet |
+
+1. Read the changelog and back up the data folder.
+2. Don’t update on the day of the party. The app is gone for a moment while it restarts.
+3. Then check under “Server” that everything works. Pictures, guests and QR codes are kept.
+
+> An older version may not be able to read newer data. The only way back is the backup you made before.
 
 ## [probleme] Troubleshooting
 | Problem | Solution |
@@ -486,6 +689,10 @@ Docker: `docker compose pull && docker compose up -d`, or “Update” in your N
 | Video says “being prepared” | Videos are converted one by one, which takes time depending on the device |
 | Storage full | Below 5 GB of free space the app accepts nothing more. Back up and delete old events |
 | Printer doesn’t answer | Switched on, on the network, fixed IP address? Print a test page under “Server” |
+| No notifications | Needs https and internet on the server. On an iPhone, first add the page to the home screen and open it there. Not in the browser of WhatsApp or Instagram |
+| Can’t be reached from outside | No event is coming up or the gallery is closed. Change it under “Server” in the access settings |
+| TV missing in AirPlay | Phone and TV must be on the same Wi-Fi, and the page must be open in Safari |
+| Uploads are slow | It is faster on the party’s Wi-Fi. On the move, the upload speed of your home connection counts |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 
 **Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests of the last seven days and offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days.
@@ -523,10 +730,18 @@ Trademarks belong to their owners. There is no connection to them.
 2. Enter your name and, if needed, the code word.
 3. Take pictures in the app or choose some from your library.
 
+**Notifications?** The first time, the app asks whether it may tell you about challenges and the party. You can change this at any time in the menu at the top right. On an iPhone it only works once the page is on the home screen.
+
 **Page doesn’t open?** Ask for the party’s Wi-Fi and turn off mobile data for a moment.
+
+![Enter your name and the code word](bilder/en/g-mitmachen.webp)
+![The gallery, with the camera button at the bottom](bilder/en/g-galerie.webp)
+![Add a caption and share](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Your pictures
 Only take pictures of people who agree, and ask the parents of children. All guests see your pictures once approved, also on the screen. You can delete your own pictures in the large view at any time. If it says “Waiting for approval”, a person will look at it.
+
+**Data allowance:** Without Wi-Fi the app shows a hint and asks before uploads over 50 MB. Large videos are best uploaded on Wi-Fi. You can still do that after the party, as long as the host keeps uploads open.
 
 If you are in a picture and don’t want that, say so directly or ask the host or an admin to delete it.
 

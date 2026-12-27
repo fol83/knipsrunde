@@ -1,3 +1,11 @@
+# 3.0.1
+
+- Handbuch mit Bildschirmfotos, auf Deutsch und Englisch. Antippen vergrößert sie
+- Neu im Handbuch: „So läuft eine Feier ab“ in zehn Schritten mit Bildern, alles Neue in Version 3 und eine vollständige Liste aller Funktionen
+- Mehr Hilfe zu Aktualisierung, Benachrichtigungen, AirPlay und langsamen Uploads
+- Die kurzen Anleitungen in sechs weiteren Sprachen erklären Benachrichtigungen und Datenvolumen, ebenfalls mit Bildern
+- Behoben: Falsch übersetzte und klein geschriebene Überschriften in der englischen Verwaltung
+
 # 3.0.0
 
 - Neu: Editor für eigene Einladungskarten, QR-Kärtchen, Aushänge, Fotobücher und Fotobox-Rahmen. Texte, Fotos, Formen, 61 Motive, sieben Schriften und Muster, mit Finger, Maus und Tastatur. Jede Vorlage lässt sich als Start nehmen

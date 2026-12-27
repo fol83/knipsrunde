@@ -151,11 +151,22 @@ Başkalarına ait bileşenler kendi lisanslarını korur. Tam liste, Knipsrunde 
 2. Adını ve gerekiyorsa parola sözcüğünü yaz.
 3. Uygulamada fotoğraf çek veya galerinden görüntü seç.
 
+**Bildirimler?** Uygulama ilk seferde görevler ve kutlama hakkında sana haber verip veremeyeceğini sorar. Bunu menüden istediğin zaman değiştirebilirsin. iPhone’da sayfanın önce ana ekranda olması gerekir.
+
 **Sayfa açılmıyor mu?** Kutlamanın Wi-Fi ağını sor ve mobil veriyi kısa süre kapat.
+
+<p>
+<a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Ad ve parola sözcüğüyle katılma" title="Ad ve parola sözcüğüyle katılma" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="Ortak galeri" title="Ortak galeri" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Metin ekle ve paylaş" title="Metin ekle ve paylaş" width="230"></a>
+</p>
+
 
 <a name="gast-bilder"></a>
 ### Görüntülerin
 Yalnızca izin veren kişileri çek, çocuklarda ebeveynlere sor. Onaylanan görüntülerini tüm misafirler görür, ekranda da. Kendi görüntülerini büyük görünümde istediğin zaman silebilirsin.
+
+**Mobil veri:** Wi-Fi yoksa uygulama seni uyarır ve 50 MB’tan büyük yüklemelerden önce sorar.
 
 Bir görüntüde varsın ve bunu istemiyor musun? Doğrudan söyle veya ev sahibinden silmesini iste.
 

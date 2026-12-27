@@ -151,11 +151,22 @@ I componenti di altri autori mantengono le loro licenze. L’elenco completo si 
 2. Scrivi il tuo nome e, se serve, la parola d’ordine.
 3. Scatta nell’app o scegli immagini dalla tua galleria.
 
+**Notifiche?** La prima volta l’app chiede se può avvisarti delle sfide e della festa. Puoi cambiarlo in qualsiasi momento nel menu. Su iPhone la pagina deve prima essere sulla schermata Home.
+
 **La pagina non si apre?** Chiedi il Wi-Fi della festa e disattiva per un momento i dati mobili.
+
+<p>
+<a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Partecipare con nome e parola d’ordine" title="Partecipare con nome e parola d’ordine" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="La galleria comune" title="La galleria comune" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Aggiungere un testo e condividere" title="Aggiungere un testo e condividere" width="230"></a>
+</p>
+
 
 <a name="gast-bilder"></a>
 ### Le tue immagini
 Fotografa solo chi è d’accordo e, per i bambini, chiedi ai genitori. Tutti gli ospiti vedono le tue immagini quando sono approvate, anche sullo schermo. Puoi eliminare le tue immagini in qualsiasi momento nella vista grande.
+
+**Dati mobili:** senza Wi-Fi l’app ti avvisa e chiede conferma prima di caricare più di 50 MB.
 
 Sei in un’immagine e non lo vuoi? Dillo direttamente o chiedi a chi ospita di eliminarla.
 

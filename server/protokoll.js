@@ -60,7 +60,7 @@ export function watch(req, res, next) {
 
 /* ---------- Übersicht und Diagnosedatei ---------- */
 const read = (days) => { flush(); let l = []; try { l = fs.readdirSync(DIR).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort().slice(-days).flatMap((f) => fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')).filter(Boolean); } catch { /* noch leer */ } return l; };
-export const machine = () => ({ system: `${os.type()} ${os.release()}`, prozessor: `${os.cpus()[0]?.model || os.arch()} (${os.cpus().length} Kerne, ${os.arch()})`, speicherGB: r1(os.totalmem() / 1024 ** 3), node: process.version, laeuftSeitStunden: r1(process.uptime() / 3600) });
+export const machine = () => ({ system: `${os.type()} ${os.release()}`, prozessor: `${os.cpus()[0]?.model || os.arch()} (${os.cpus().length} CPU, ${os.arch()})`, speicherGB: r1(os.totalmem() / 1024 ** 3), node: process.version, laeuftSeitStunden: r1(process.uptime() / 3600) });
 /** Das Wichtigste der letzten sieben Tage für die Verwaltung */
 export function digest() {
   const l = read(7).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean), m = l.filter((x) => x.art === 'messung'), top = new Map();

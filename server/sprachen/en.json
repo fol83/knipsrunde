@@ -152,7 +152,7 @@
  "Scannt den Code und schickt das erste Bild auf den Bildschirm.": "Scan the code and send the first photo to the screen.",
  "QR-Code zum Mitmachen": "QR code to join in",
  "Mitknipsen": "Join in",
- "Pause": "Paused",
+ "Pause": "Pause",
  "Dreh dein Handy quer, dann werden die Bilder größer.": "Turn your phone sideways for bigger pictures.",
  " Schalte an diesem Gerät die automatische Bildschirmsperre aus.": " Turn off the automatic screen lock on this device.",
  "Tippen oder klicken für Vollbild.{0}": "Tap or click for full screen.{0}",
@@ -1794,7 +1794,7 @@
  "Browser": "Browser",
  "Protokoll und Diagnose": "Log and diagnostics",
  "Letzte sieben Tage, auf {0}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.": "Last seven days, on {0}. The log contains no names, pictures or logins and stays on your server.",
- "{0} Fehler, {1} langsame Anfragen": "{0} errors, {1} slow requests",
+ "Fehler: {0}, langsame Anfragen: {1}": "Errors: {0}, slow requests: {1}",
  "{0} Fotos vorbereitet, im Schnitt {1} Sekunden je Foto": "{0} photos prepared, {1} seconds per photo on average",
  "Auffälliges ansehen": "View findings",
  "Diagnose herunterladen": "Download diagnostics",
@@ -2167,5 +2167,6 @@
  "Morgen ist es so weit. Lade dein Handy auf!": "It’s tomorrow. Charge your phone!",
  "Es geht los. Knips mit!": "Here we go. Join in and snap!",
  "Die Galerie schließt in drei Tagen. Lade deine Lieblingsbilder herunter.": "The gallery closes in three days. Download your favourite pictures.",
- "Der Film eurer Feier ist fertig. Schau rein!": "The film of your party is ready. Take a look!"
+ "Der Film eurer Feier ist fertig. Schau rein!": "The film of your party is ready. Take a look!",
+ "{0}, vergrößern": "{0}, enlarge"
 }

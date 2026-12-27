@@ -1,6 +1,6 @@
 # Knipsrunde
 
-**Alle knipsen, alle sehen es.** Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einer gemeinsamen Galerie bei dir zu Hause, auf Wunsch live auf dem Fernseher.
+**Alle knipsen, alle sehen es.** Gäste scannen einen QR-Code, tragen ihren Namen ein und knipsen. Alle Bilder landen in einer gemeinsamen Galerie bei dir zu Hause, auf Wunsch live auf dem Bildschirm.
 
 > **Privates Hobbyprojekt (Vibecoding):** Der größte Teil dieser App stammt von einer KI. Es gibt keine Firma dahinter, keinen Kundendienst und keine Gewähr. [Was das für dich heißt](#hinweise)
 
@@ -18,23 +18,94 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 
 ## Was sie kann
 
+<p>
+<img src="public/hilfe/bilder/de/g-galerie.webp" alt="Galerie auf dem Handy" title="Galerie auf dem Handy" width="190">
+<img src="public/hilfe/bilder/de/g-mitmachen.webp" alt="Mitmachen" title="Mitmachen" width="190">
+<img src="public/hilfe/bilder/de/g-countdown.webp" alt="Challenge mit Countdown" title="Challenge mit Countdown" width="190">
+<img src="public/hilfe/bilder/de/a-uebersicht.webp" alt="Verwaltung" title="Verwaltung" width="400">
+<img src="public/hilfe/bilder/de/a-editor.webp" alt="Editor für Karten" title="Editor für Karten" width="400">
+<img src="public/hilfe/bilder/de/tv-challenge.webp" alt="Challenge auf dem Bildschirm" title="Challenge auf dem Bildschirm" width="400">
+<img src="public/hilfe/bilder/de/box-live.webp" alt="Fotobox" title="Fotobox" width="400">
+</p>
+
+**Für Gäste**
+
 | Funktion | Was sie macht |
 |---|---|
-| QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
-| Einladungskarten | 27 Layouts und ein Editor für eigene Karten, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
-| Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
-| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge, auch direkt per AirPlay |
-| Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
-| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern und Ausdruck |
-| Erinnerungsfilm | fertiger Film aus allen Bildern |
+| Mitmachen | QR-Code oder Link, ohne App und Konto, auf Wunsch mit Codewort |
+| Knipsen und Hochladen | Fotos und Videos direkt aus der Kamera oder aus der Mediathek, mit Bildtext |
+| Gemeinsame Galerie | nach Aufnahmezeit sortiert, mit Herzen, Namen und Filter „Beliebt“ |
+| Rangliste | Punkte für Bilder und Challenges, eine Krone für die meisten Bilder |
+| Slideshow auf dem Handy | dieselben Bilder wie auf dem großen Bildschirm |
+| Herunterladen | einzelne Bilder, eine Auswahl oder alles als ZIP, wenn du es erlaubst |
+| Benachrichtigungen | Push-Meldungen zu Challenges und Feier, jeder Gast entscheidet selbst |
+| Datenvolumen | Hinweis unterwegs und Nachfrage vor großen Uploads |
+| Als App behalten | auf dem Home-Bildschirm von iPhone und Android |
+| Später wiederkommen | Wiedererkennung auf demselben Handy, persönlicher Link für andere Geräte |
+| Sprachen | acht Sprachen, passend zum Gerät oder selbst gewählt |
+
+**Einladen und gestalten**
+
+| Funktion | Was sie macht |
+|---|---|
+| Anlässe | 51 für Feste und 10 für Reisen, mit passendem Aussehen und Aufgaben |
+| Einladungskarten | 27 Layouts mit Textvorschlägen |
+| Editor | eigene Karten, Fotobücher und Fotobox-Rahmen gestalten |
+| Verschicken | Teilen-Menü, WhatsApp, E-Mail, SMS, Telegram |
+| Drucken | von QR-Kärtchen bis A3, auch beidseitig, als Tischzelt und Aufsteller |
+| WLAN-Code | verbindet Handys ohne Tippen, auf der Rückseite der Karte |
+| Foto-Hinweis | auf Karte und Aushang: Hier wird fotografiert |
+
+**Programm am Abend**
+
+| Funktion | Was sie macht |
+|---|---|
+| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge |
+| AirPlay | direkt an Fernseher und Apple TV, ohne das Handy zu spiegeln |
+| Fernbedienung | blättern, pausieren, Rangliste zeigen, ein bestimmtes Bild schicken |
+| Challenges | Fotoaufgaben mit Punkten, auch als Blitz-Challenge gegen die Uhr |
+| Zeitplan | Challenges zu fester Uhrzeit mit Countdown, Extrapunkten und Ergebnis |
+| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern |
+| Fotodrucker | Ausdruck automatisch oder auf Knopfdruck |
+
+**Danach**
+
+| Funktion | Was sie macht |
+|---|---|
+| Erinnerungsfilm | fertiger Film aus allen Bildern oder nur den Favoriten |
 | Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
-| Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
-| Zugang von außen | nur offen, solange eine Veranstaltung ihn braucht |
+| Archiv | Originale übersichtlich nach Jahr und Veranstaltung auf deinem Server |
+
+**Verwalten und schützen**
+
+| Funktion | Was sie macht |
+|---|---|
+| Selbst mitfeiern | mit einem Tipp als Gast dabei |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung, Gäste per Schalter zum Admin machen |
+| Gästeliste | Namen und Alter berichtigen, Gäste entfernen, Anfragen bestätigen |
+| Verbindungen | wer im WLAN oder unterwegs ist und wie viele Daten fließen |
+| Bilderfilter | erkennt Nacktaufnahmen auf deinem Server |
+| Freigabe | auf Wunsch erscheint ein Bild erst nach deinem Okay |
+| Doppelte und unscharfe Bilder | werden erkannt, ähnliche liegen als Stapel |
+| Altersfreigabe | für die ganze Feier oder einzelne Bilder |
+| Grenzen und Fristen | Speicher, Bilder je Gast, Ende der Galerie, automatisches Löschen |
+| Anmeldung | Benutzername und Passwort oder Passkey, Liste aller Geräte |
+| Impressum und Datenschutz | entstehen aus ein paar Fragen |
+
+**Server**
+
+| Funktion | Was sie macht |
+|---|---|
+| Einrichtungs-Assistent | sechs kurze Schritte, jeder lässt sich überspringen |
+| Zugang von außen | Tailscale eingebaut oder eigene Adresse, nur offen, solange eine Veranstaltung ihn braucht |
+| Von selbst umschalten | zwischen WLAN und Internetadresse |
+| Läuft auf | Docker, NAS, Home Assistant, Raspberry Pi 5, Mac und Windows mit Docker Desktop |
 | Raspberry Pi 5 | fertige Dateien für Anzeige, Server oder beides |
-| Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
-| Anmeldung | Benutzername und Passwort oder Passkey |
-| Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
+| Protokoll und Diagnose | Fehler und langsame Stellen finden, ohne Namen und Bilder |
+| Touren und Hilfe | zeigen dir direkt in der Verwaltung, wo du was findest |
+
+Der ganze Ablauf in Bildern steht im [Handbuch](docs/handbuch.md#rundgang), dazu alles, was [neu in Version 3](docs/handbuch.md#neu) ist.
 
 Wie alles funktioniert, steht im [Handbuch](docs/handbuch.md). Die App folgt der Sprache des Geräts, unter „Anmeldung“ oder in der Hilfe lässt sie sich umstellen. In der App zeigen dir geführte Touren Schritt für Schritt, wo du was findest.
 
@@ -174,7 +245,19 @@ Genannte Marken wie Apple, AirPlay, Home Assistant oder Docker gehören ihren In
 <a name="english"></a>
 ## English
 
-Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared gallery on your own server, live on your TV if you like.
+Guests scan a QR code, enter their name and take pictures. Everything ends up in one shared gallery on your own server, live on a screen if you like.
+
+<p>
+<img src="public/hilfe/bilder/en/g-galerie.webp" alt="Gallery on the phone" title="Gallery on the phone" width="190">
+<img src="public/hilfe/bilder/en/g-mitmachen.webp" alt="Join in" title="Join in" width="190">
+<img src="public/hilfe/bilder/en/g-countdown.webp" alt="Challenge with countdown" title="Challenge with countdown" width="190">
+<img src="public/hilfe/bilder/en/a-uebersicht.webp" alt="Admin area" title="Admin area" width="400">
+<img src="public/hilfe/bilder/en/a-editor.webp" alt="Card editor" title="Card editor" width="400">
+<img src="public/hilfe/bilder/en/tv-challenge.webp" alt="Challenge on the screen" title="Challenge on the screen" width="400">
+<img src="public/hilfe/bilder/en/box-live.webp" alt="Photo booth" title="Photo booth" width="400">
+</p>
+
+The [manual](docs/manual.md) shows [a party in pictures](docs/manual.md#rundgang), [all features](docs/manual.md#funktionen) and [what is new in version 3](docs/manual.md#neu).
 
 ### How it came about
 

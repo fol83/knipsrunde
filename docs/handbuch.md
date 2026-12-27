@@ -5,7 +5,9 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
 - **Loslegen**
   - [Was die Knipsrunde macht](#ueberblick)
   - [Alle Funktionen auf einen Blick](#funktionen)
+  - [Neu in Version 3](#neu)
   - [Erste Einrichtung](#einrichtung)
+  - [So läuft eine Feier ab, in Bildern](#rundgang)
   - [Checkliste für die Feier](#ablauf)
 - **Schritt für Schritt erklärt**
   - [Knipsrunde einrichten](#tour-einrichtung)
@@ -88,24 +90,135 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 
 <a name="funktionen"></a>
 ### Alle Funktionen auf einen Blick
+**Für Gäste**
+
 | Funktion | Was sie macht |
 |---|---|
-| QR-Code und Link | Gäste machen ohne App und Konto mit, auf Wunsch mit Codewort |
-| Einladungskarten | 27 Layouts und ein Editor für eigene Karten, zum Verschicken und Drucken von QR-Kärtchen bis A3 |
-| Gemeinsame Galerie | Fotos und Videos nach Aufnahmezeit, mit Herzen, Namen und Bildtexten |
-| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge, auch direkt per AirPlay |
-| Challenges | Fotoaufgaben mit Punkten, auf Wunsch zu einer festen Uhrzeit mit Countdown |
-| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern und Ausdruck |
-| Erinnerungsfilm | fertiger Film aus allen Bildern |
+| Mitmachen | QR-Code oder Link, ohne App und Konto, auf Wunsch mit Codewort |
+| Knipsen und Hochladen | Fotos und Videos direkt aus der Kamera oder aus der Mediathek, mit Bildtext |
+| Gemeinsame Galerie | nach Aufnahmezeit sortiert, mit Herzen, Namen und Filter „Beliebt“ |
+| Rangliste | Punkte für Bilder und Challenges, eine Krone für die meisten Bilder |
+| Slideshow auf dem Handy | dieselben Bilder wie auf dem großen Bildschirm |
+| Herunterladen | einzelne Bilder, eine Auswahl oder alles als ZIP, wenn du es erlaubst |
+| Benachrichtigungen | Push-Meldungen zu Challenges und Feier, jeder Gast entscheidet selbst |
+| Datenvolumen | Hinweis unterwegs und Nachfrage vor großen Uploads |
+| Als App behalten | auf dem Home-Bildschirm von iPhone und Android |
+| Später wiederkommen | Wiedererkennung auf demselben Handy, persönlicher Link für andere Geräte |
+| Sprachen | acht Sprachen, passend zum Gerät oder selbst gewählt |
+
+**Einladen und gestalten**
+
+| Funktion | Was sie macht |
+|---|---|
+| Anlässe | 51 für Feste und 10 für Reisen, mit passendem Aussehen und Aufgaben |
+| Einladungskarten | 27 Layouts mit Textvorschlägen |
+| Editor | eigene Karten, Fotobücher und Fotobox-Rahmen gestalten |
+| Verschicken | Teilen-Menü, WhatsApp, E-Mail, SMS, Telegram |
+| Drucken | von QR-Kärtchen bis A3, auch beidseitig, als Tischzelt und Aufsteller |
+| WLAN-Code | verbindet Handys ohne Tippen, auf der Rückseite der Karte |
+| Foto-Hinweis | auf Karte und Aushang: Hier wird fotografiert |
+
+**Programm am Abend**
+
+| Funktion | Was sie macht |
+|---|---|
+| Slideshow | neue Bilder sofort auf Fernseher, Beamer oder Monitor, zwölf Übergänge |
+| AirPlay | direkt an Fernseher und Apple TV, ohne das Handy zu spiegeln |
+| Fernbedienung | blättern, pausieren, Rangliste zeigen, ein bestimmtes Bild schicken |
+| Challenges | Fotoaufgaben mit Punkten, auch als Blitz-Challenge gegen die Uhr |
+| Zeitplan | Challenges zu fester Uhrzeit mit Countdown, Extrapunkten und Ergebnis |
+| Fotobox | Tablet mit Countdown, acht Rahmen oder eigenem Rahmen, sieben Filtern |
+| Fotodrucker | Ausdruck automatisch oder auf Knopfdruck |
+
+**Danach**
+
+| Funktion | Was sie macht |
+|---|---|
+| Erinnerungsfilm | fertiger Film aus allen Bildern oder nur den Favoriten |
 | Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
-| Schutz | Filter für Nacktaufnahmen, Freigabe, Altersfreigabe, Löschfristen |
-| Benachrichtigungen | Push-Meldungen zu Challenges und Feier, jeder Gast entscheidet selbst |
-| Zugang von außen | nur offen, solange eine Veranstaltung ihn braucht |
+| Archiv | Originale übersichtlich nach Jahr und Veranstaltung auf deinem Server |
+
+**Verwalten und schützen**
+
+| Funktion | Was sie macht |
+|---|---|
+| Selbst mitfeiern | mit einem Tipp als Gast dabei |
+| Mehrere Admins | jeder sieht nur seine Veranstaltung, Gäste per Schalter zum Admin machen |
+| Gästeliste | Namen und Alter berichtigen, Gäste entfernen, Anfragen bestätigen |
+| Verbindungen | wer im WLAN oder unterwegs ist und wie viele Daten fließen |
+| Bilderfilter | erkennt Nacktaufnahmen auf deinem Server |
+| Freigabe | auf Wunsch erscheint ein Bild erst nach deinem Okay |
+| Doppelte und unscharfe Bilder | werden erkannt, ähnliche liegen als Stapel |
+| Altersfreigabe | für die ganze Feier oder einzelne Bilder |
+| Grenzen und Fristen | Speicher, Bilder je Gast, Ende der Galerie, automatisches Löschen |
+| Anmeldung | Benutzername und Passwort oder Passkey, Liste aller Geräte |
+| Impressum und Datenschutz | entstehen aus ein paar Fragen |
+
+**Server**
+
+| Funktion | Was sie macht |
+|---|---|
+| Einrichtungs-Assistent | sechs kurze Schritte, jeder lässt sich überspringen |
+| Zugang von außen | Tailscale eingebaut oder eigene Adresse, nur offen, solange eine Veranstaltung ihn braucht |
+| Von selbst umschalten | zwischen WLAN und Internetadresse |
+| Läuft auf | Docker, NAS, Home Assistant, Raspberry Pi 5, Mac und Windows mit Docker Desktop |
 | Raspberry Pi 5 | fertige Dateien für Anzeige, Server oder beides |
-| Mehrere Admins | jeder sieht nur seine Veranstaltung und feiert mit einem Tipp selbst mit |
-| Anmeldung | Benutzername und Passwort oder Passkey |
-| Sprachen | Gäste in acht Sprachen, Verwaltung auf Deutsch und Englisch |
+| Protokoll und Diagnose | Fehler und langsame Stellen finden, ohne Namen und Bilder |
+| Touren und Hilfe | zeigen dir direkt in der Verwaltung, wo du was findest |
+
+<a name="neu"></a>
+### Neu in Version 3
+**Gestalten**
+
+- **Editor:** eigene Einladungskarten, Rückseiten, QR-Kärtchen, Aushänge, Fotobücher und Fotobox-Rahmen. Mit Texten, Fotos, Formen, 61 Motiven, sieben Schriften, Mustern und QR-Code. Jede Vorlage kann der Start sein.
+- **Übergänge:** zwölf für Slideshow und Erinnerungsfilm, dazu „Zufällig“.
+
+**Bildschirm**
+
+- **AirPlay:** Die Slideshow geht direkt an AirPlay-Fernseher und Apple TV, dein Handy bleibt frei.
+- **Raspberry Pi 5:** als Anzeige, Server oder beides, mit fertigen Dateien aus der App.
+- **Der Bildschirm merkt sich seine Feier** und macht nach einem Stromausfall ohne neuen Code weiter.
+
+**Gäste**
+
+- **Benachrichtigungen:** Push-Meldungen vor und zu Challenges, zum Beginn, zum fertigen Film und vor dem Ende der Galerie. Gefragt wird beim ersten Beitritt.
+- **Datenvolumen:** Unterwegs weist die App darauf hin und fragt vor Uploads über 50 MB.
+- **Von selbst umschalten:** zwischen WLAN und Internetadresse, auch wenn das Internet ausfällt.
+- **Direkt verbinden im WLAN der Feier,** wenn du es einschaltest.
+
+**Verwaltung**
+
+- **Gäste zum Admin machen:** per Schalter, ohne Passwort.
+- **Alter und Namen berichtigen** in der Gästeliste, zum Beispiel bei Kindern und Jugendlichen.
+- **Verbindungen:** wer wie verbunden ist und wie viele Daten übertragen wurden.
+- **Protokoll und Diagnose** zum Herunterladen, ohne Namen und Bilder.
+
+**Sicherheit**
+
+- **Zugang nur bei Bedarf:** Von außen ist die Knipsrunde nur offen, solange eine Veranstaltung ansteht oder läuft, und noch 30 Tage danach.
+- **Bei Tailscale abmelden,** auf Knopfdruck oder von selbst nach der letzten Veranstaltung.
+- **Verwaltung von unterwegs** lässt sich sperren.
+
+**Tempo**
+
+- Beim Laden der App fließt nur noch etwa ein Achtel der Datenmenge, Ansichtsbilder sind rund neunmal so schnell berechnet.
+
+**Hilfe**
+
+- Handbuch mit Bildschirmfotos, bebildertem Ablauf und vollständiger Funktionsliste (seit 3.0.1).
+
+**Kurz davor dazugekommen**
+
+| Version | Neu |
+|---|---|
+| 2.9 | Selbst mitfeiern mit einem Tipp |
+| 2.8 | geführte Touren, Hilfe in acht Sprachen, Benutzername statt E-Mail-Adresse, Passwort-Anzeige, Sprache selbst wählen |
+| 2.7 | Challenges mit Uhrzeit, Extrapunkten und Ergebnis, Rahmen und Filter für die Fotobox, Fotobuch als PDF |
+| 2.6 | Bereich „Reisen“, mehr Einladungskarten, Verschicken per Messenger, Druck von A6 bis A3, Foto-Hinweis |
+| 2.5 | Einrichtungs-Assistent, Impressum und Datenschutzhinweise, Passkey per QR-Code |
+
+Alle Änderungen stehen im Änderungsprotokoll auf GitHub.
 
 <a name="einrichtung"></a>
 ### Erste Einrichtung
@@ -116,6 +229,87 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 Den Assistenten findest du später unter „Server“. Wie es danach weitergeht, zeigen dir die geführten Touren.
 
 > Lege das Passwort fest, bevor du die Knipsrunde aus dem Internet erreichbar machst. Aus dem Internet lässt sich kein erstes Passwort festlegen.
+
+<a name="rundgang"></a>
+### So läuft eine Feier ab, in Bildern
+Am Beispiel von Mias 30. Geburtstag. Namen, Adresse und Bilder sind erfunden.
+
+**1. Einrichten.** Beim ersten Öffnen im Heimnetz legst du Benutzername und Passwort fest. Danach führt dich der Assistent durch den Rest.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-erststart.webp"><img src="../public/hilfe/bilder/de/a-erststart.webp" alt="Benutzername und Passwort festlegen" title="Benutzername und Passwort festlegen" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-assistent.webp"><img src="../public/hilfe/bilder/de/a-assistent.webp" alt="Der Assistent mit sechs Schritten" title="Der Assistent mit sechs Schritten" width="400"></a>
+</p>
+
+**2. Planen.** Name, Tag und Dauer genügen. Den Anlass erkennt die App am Namen.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-planen.webp"><img src="../public/hilfe/bilder/de/a-planen.webp" alt="Neue Veranstaltung planen" title="Neue Veranstaltung planen" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-uebersicht.webp"><img src="../public/hilfe/bilder/de/a-uebersicht.webp" alt="Die Übersicht zeigt, was als Nächstes ansteht" title="Die Übersicht zeigt, was als Nächstes ansteht" width="400"></a>
+</p>
+
+**3. Einladen.** Verschicke Link und Nachricht oder gestalte eine Karte zum Verschicken und Drucken.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-einladen.webp"><img src="../public/hilfe/bilder/de/a-einladen.webp" alt="QR-Code, Link und Codewort" title="QR-Code, Link und Codewort" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-karte.webp"><img src="../public/hilfe/bilder/de/a-karte.webp" alt="Karten passend zum Anlass" title="Karten passend zum Anlass" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-editor.webp"><img src="../public/hilfe/bilder/de/a-editor.webp" alt="Im Editor gestaltest du die Karte selbst" title="Im Editor gestaltest du die Karte selbst" width="400"></a>
+</p>
+
+**4. Gäste machen mit.** Code scannen, Codewort und Namen eintragen, fertig. Danach fragt die App, ob sie Bescheid sagen darf.
+
+<p>
+<a href="../public/hilfe/bilder/de/g-mitmachen.webp"><img src="../public/hilfe/bilder/de/g-mitmachen.webp" alt="Mitmachen mit Name und Codewort" title="Mitmachen mit Name und Codewort" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-push.webp"><img src="../public/hilfe/bilder/de/g-push.webp" alt="Nachfrage zu Benachrichtigungen" title="Nachfrage zu Benachrichtigungen" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-galerie.webp"><img src="../public/hilfe/bilder/de/g-galerie.webp" alt="Die gemeinsame Galerie" title="Die gemeinsame Galerie" width="230"></a>
+</p>
+
+**5. Knipsen und teilen.** Das Bild lädt schon hoch, während der Gast noch einen Text schreibt. Zu sehen ist es erst nach „Mit allen teilen“.
+
+<p>
+<a href="../public/hilfe/bilder/de/g-teilen.webp"><img src="../public/hilfe/bilder/de/g-teilen.webp" alt="Bildtext und Challenge auswählen" title="Bildtext und Challenge auswählen" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-bild.webp"><img src="../public/hilfe/bilder/de/g-bild.webp" alt="Ein Bild in groß, mit Herzen" title="Ein Bild in groß, mit Herzen" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-challenges.webp"><img src="../public/hilfe/bilder/de/g-challenges.webp" alt="Die Challenges" title="Die Challenges" width="230"></a>
+</p>
+
+**6. Bildschirm verbinden.** Öffne dort die Adresse mit `/tv` und gib den Code in der Verwaltung unter „Slideshow“ ein. Neue Bilder erscheinen von selbst.
+
+<p>
+<a href="../public/hilfe/bilder/de/tv-code.webp"><img src="../public/hilfe/bilder/de/tv-code.webp" alt="Der Bildschirm zeigt seinen Code" title="Der Bildschirm zeigt seinen Code" width="400"></a>
+<a href="../public/hilfe/bilder/de/tv-slideshow.webp"><img src="../public/hilfe/bilder/de/tv-slideshow.webp" alt="Die Slideshow läuft" title="Die Slideshow läuft" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-slideshow.webp"><img src="../public/hilfe/bilder/de/a-slideshow.webp" alt="Fernbedienung und Ablauf in der Verwaltung" title="Fernbedienung und Ablauf in der Verwaltung" width="400"></a>
+</p>
+
+**7. Challenges starten.** Von Hand oder zur geplanten Uhrzeit. Der Countdown läuft auf dem Bildschirm und auf allen Handys.
+
+<p>
+<a href="../public/hilfe/bilder/de/tv-challenge.webp"><img src="../public/hilfe/bilder/de/tv-challenge.webp" alt="Challenge mit Countdown auf dem Bildschirm" title="Challenge mit Countdown auf dem Bildschirm" width="400"></a>
+<a href="../public/hilfe/bilder/de/g-countdown.webp"><img src="../public/hilfe/bilder/de/g-countdown.webp" alt="Derselbe Countdown auf dem Handy" title="Derselbe Countdown auf dem Handy" width="230"></a>
+<a href="../public/hilfe/bilder/de/a-challenges.webp"><img src="../public/hilfe/bilder/de/a-challenges.webp" alt="Zeitplan und Aufgaben" title="Zeitplan und Aufgaben" width="400"></a>
+</p>
+
+**8. Fotobox aufstellen.** Den QR-Code unter „Fotobox“ mit dem Tablet scannen und starten.
+
+<p>
+<a href="../public/hilfe/bilder/de/box-live.webp"><img src="../public/hilfe/bilder/de/box-live.webp" alt="Die Fotobox mit Rahmen" title="Die Fotobox mit Rahmen" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-fotobox.webp"><img src="../public/hilfe/bilder/de/a-fotobox.webp" alt="Rahmen und Filter vorgeben" title="Rahmen und Filter vorgeben" width="400"></a>
+</p>
+
+**9. Im Blick behalten.** Auffällige Bilder freigeben oder ausblenden, Favoriten mit dem Stern markieren.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-galerie.webp"><img src="../public/hilfe/bilder/de/a-galerie.webp" alt="Galerie in der Verwaltung" title="Galerie in der Verwaltung" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-gaeste.webp"><img src="../public/hilfe/bilder/de/a-gaeste.webp" alt="Gästeliste mit Punkten und Verbindungen" title="Gästeliste mit Punkten und Verbindungen" width="400"></a>
+</p>
+
+**10. Danach.** Film erstellen, Fotobuch gestalten, alles als ZIP sichern. Gäste kommen über denselben Link wieder an die Bilder.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-film.webp"><img src="../public/hilfe/bilder/de/a-film.webp" alt="Erinnerungsfilm erstellen" title="Erinnerungsfilm erstellen" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-fotobuch.webp"><img src="../public/hilfe/bilder/de/a-fotobuch.webp" alt="Bilder fürs Fotobuch auswählen" title="Bilder fürs Fotobuch auswählen" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-buch.webp"><img src="../public/hilfe/bilder/de/a-buch.webp" alt="Das Buch im Editor" title="Das Buch im Editor" width="400"></a>
+</p>
+
 
 <a name="ablauf"></a>
 ### Checkliste für die Feier
@@ -305,6 +499,12 @@ Der Stift neben einem Namen öffnet die Einstellungen eines Gasts:
 
 **Verbindungen:** Darunter siehst du, wer gerade verbunden ist, ob im WLAN oder von unterwegs, und wie viel jeder hoch- und heruntergeladen hat. Gespeichert werden nur die Summen je Gast, keine IP-Adressen.
 
+<p>
+<a href="../public/hilfe/bilder/de/a-gast.webp"><img src="../public/hilfe/bilder/de/a-gast.webp" alt="Name, Alter und Adminrechte eines Gasts" title="Name, Alter und Adminrechte eines Gasts" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-verbindungen.webp"><img src="../public/hilfe/bilder/de/a-verbindungen.webp" alt="Verbindungen und Datenmenge" title="Verbindungen und Datenmenge" width="400"></a>
+</p>
+
+
 <a name="push"></a>
 ### Benachrichtigungen
 Gäste erfahren per Push-Meldung, wenn etwas ansteht. Beim ersten Beitritt fragt die App nach. Ändern oder abschalten geht jederzeit im Menü oben rechts, auch einzeln:
@@ -316,6 +516,12 @@ Gäste erfahren per Push-Meldung, wenn etwas ansteht. Beim ersten Beitritt fragt
 
 **Datenschutz:** Zugestellt wird über Apple, Google, Mozilla oder Microsoft, je nach Browser. Der Inhalt ist verschlüsselt, sie können ihn nicht lesen.
 
+<p>
+<a href="../public/hilfe/bilder/de/g-push.webp"><img src="../public/hilfe/bilder/de/g-push.webp" alt="Die Nachfrage beim ersten Beitritt" title="Die Nachfrage beim ersten Beitritt" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-menue.webp"><img src="../public/hilfe/bilder/de/g-menue.webp" alt="Im Menü lässt es sich jederzeit ändern" title="Im Menü lässt es sich jederzeit ändern" width="230"></a>
+</p>
+
+
 <a name="einstellungen"></a>
 ### Einstellungen der Veranstaltung
 - **Hochladen:** automatisch nach Termin, immer offen oder geschlossen
@@ -323,6 +529,11 @@ Gäste erfahren per Push-Meldung, wenn etwas ansteht. Beim ersten Beitritt fragt
 - **Herunterladen:** für Gäste erlauben oder verbieten
 - **Speicher höchstens** und **Bilder je Gast höchstens:** begrenzen neue Bilder
 - **Automatisch löschen am:** löscht an diesem Tag die ganze Veranstaltung mit allen Originalen. Nur die Hauptverwaltung kann das einstellen, frühestens sieben Tage nach dem Ende. Verschiebst du den Termin nach hinten, wandert die Frist mit.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-einstellungen.webp"><img src="../public/hilfe/bilder/de/a-einstellungen.webp" alt="Einstellungen der Veranstaltung" title="Einstellungen der Veranstaltung" width="400"></a>
+</p>
+
 
 ## Bilder und Programm
 
@@ -391,7 +602,7 @@ Kleine Fotoaufgaben mit Punkten, zum Beispiel „Selfie mit dem Gastgeber“. Ni
 - **Bis dahin geheim:** Gäste sehen vorher nur „Überraschung“ und die Uhrzeit.
 - **Ideen mit Uhrzeit:** Vorschläge passend zum Anlass, die Zeiten kannst du anpassen.
 
-Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Eine Nachricht aufs gesperrte Handy schickt die App nicht. Ein Bildschirm oder eine kurze Ansage hilft, damit es alle mitbekommen.
+Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Gäste mit eingeschalteten Benachrichtigungen bekommen fünf Minuten vorher und zum Start eine Meldung, auch bei gesperrtem Handy. Ein Bildschirm oder eine kurze Ansage erreicht auch alle anderen.
 
 <a name="fotobox"></a>
 ### Fotobox
@@ -443,6 +654,11 @@ Der Raspberry Pi wird Anzeige, Server oder beides. Unter „Server“, „Raspbe
 
 **Wenn nichts erscheint:** Nimm die HDMI-Buchse neben dem Stromanschluss. Prüfe WLAN-Name und Passwort. Hat das Netz nur 5 GHz auf hohen Kanälen, probiere ein Kabel. Beim ersten Start zeigt der Bildschirm, was gerade installiert wird.
 
+<p>
+<a href="../public/hilfe/bilder/de/a-raspi.webp"><img src="../public/hilfe/bilder/de/a-raspi.webp" alt="Aufgabe wählen und WLAN eintragen" title="Aufgabe wählen und WLAN eintragen" width="400"></a>
+</p>
+
+
 <a name="film"></a>
 ### Erinnerungsfilm und Download
 Der Film fügt Fotos und Videos in der richtigen Reihenfolge zusammen. Du bestimmst die Dauer je Bild und ob nur Favoriten vorkommen. Gäste sehen ihn erst, wenn du ihn freigibst.
@@ -487,6 +703,12 @@ Hast du eine Reise versehentlich als Veranstaltung angelegt, schalte in ihren Ei
 
 > Bei einer Reise sehen alle Mitreisenden, wo die Fotos entstanden sind. Bei anderen Veranstaltungen sehen Gäste keine Standorte.
 
+<p>
+<a href="../public/hilfe/bilder/de/a-reise.webp"><img src="../public/hilfe/bilder/de/a-reise.webp" alt="Eine Reise in der Verwaltung" title="Eine Reise in der Verwaltung" width="400"></a>
+<a href="../public/hilfe/bilder/de/g-reise.webp"><img src="../public/hilfe/bilder/de/g-reise.webp" alt="Das Tagebuch der Mitreisenden" title="Das Tagebuch der Mitreisenden" width="230"></a>
+</p>
+
+
 ## Zugang und Netzwerk
 
 <a name="zugang"></a>
@@ -524,6 +746,12 @@ Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Sch
 **Tailscale wieder loswerden:** „Bei Tailscale abmelden“ beendet den Zugang und löscht die Registrierung in der Knipsrunde. Mit „Danach bei Tailscale abmelden“ passiert das von selbst, wenn nichts mehr geplant ist. In der Geräteliste bei Tailscale bleibt der Eintrag „knipsrunde“ stehen, bis du ihn dort über die drei Punkte und „Remove“ entfernst. Die Knipsrunde erinnert dich daran.
 
 **Internet ausgefallen?** Hänge im Heimnetz einmal `?lokal=1` an, zum Beispiel `http://<IP-des-Servers>:8430/admin?lokal=1`.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-server.webp"><img src="../public/hilfe/bilder/de/a-server.webp" alt="Die Serverseite" title="Die Serverseite" width="400"></a>
+<a href="../public/hilfe/bilder/de/a-zugang.webp"><img src="../public/hilfe/bilder/de/a-zugang.webp" alt="Wann der Zugang offen ist" title="Wann der Zugang offen ist" width="400"></a>
+</p>
+
 
 <a name="netzwerk"></a>
 ### WLAN, Gäste-WLAN, VLAN und Firewall
@@ -587,6 +815,11 @@ Feierst du ohne Internetadresse, müssen deine Gäste im selben Netz sein wie de
 
 In Home Assistant sind alle Admins von Home Assistant hier Hauptverwaltung. Benutzer ohne Adminrechte sehen die Verwaltung nicht.
 
+<p>
+<a href="../public/hilfe/bilder/de/a-admins.webp"><img src="../public/hilfe/bilder/de/a-admins.webp" alt="Gäste per Schalter zum Admin machen" title="Gäste per Schalter zum Admin machen" width="400"></a>
+</p>
+
+
 <a name="schutz"></a>
 ### So schützt die App deine Bilder
 - Bilder bekommt nur, wer als Gast, Admin oder verbundener Bildschirm angemeldet ist. Die Adresse eines Bildes allein reicht nicht.
@@ -606,6 +839,11 @@ Die Anzeige unter dem Passwort schätzt, wie leicht es zu erraten ist. Sehr schw
 **Passkey:** Er braucht die https-Adresse. Der Assistent zeigt für das Handy einen QR-Code. Wo der Passkey landet, bestimmt dein Passwort-Manager: In Apple Passwörter, Google, 1Password oder Bitwarden gilt er auf allen deinen Geräten, bei Windows Hello meist nur an diesem PC.
 
 „Über das Internet nur mit Passkey“ sperrt das Passwort von außen.
+
+<p>
+<a href="../public/hilfe/bilder/de/a-anmeldung.webp"><img src="../public/hilfe/bilder/de/a-anmeldung.webp" alt="Benutzername, Passkeys und Geräte" title="Benutzername, Passkeys und Geräte" width="400"></a>
+</p>
+
 
 <a name="notfall"></a>
 ### Wenn etwas passiert ist
@@ -648,7 +886,21 @@ Zum Wiederherstellen legst du den Ordner an dieselbe Stelle zurück. Einmal am T
 
 <a name="update"></a>
 ### Aktualisieren
-Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren“ in der Docker-App deines NAS. Bei Home Assistant: auf „Aktualisieren“ tippen. Sichere vorher deine Daten.
+Die Knipsrunde kommt als Ganzes. Alle Bausteine wie Bilderfilter, Videotechnik und Tailscale stecken fest darin und werden mit jeder neuen Version mitgeliefert. Einzeln aktualisieren kannst und brauchst du sie nicht.
+
+| Du nutzt | So geht es |
+|---|---|
+| Docker | `docker compose pull && docker compose up -d` im Ordner der Compose-Datei |
+| NAS | in der Docker-App das neue Image laden und das Projekt neu starten |
+| Home Assistant | in der App auf „Aktualisieren“ tippen, auf Wunsch „Automatisch aktualisieren“ einschalten |
+| Raspberry Pi als Anzeige | nichts, er zeigt immer die Fassung des Servers |
+| Raspberry Pi als Server | einen Knopf dafür gibt es noch nicht |
+
+1. Lies das Änderungsprotokoll und sichere den Datenordner.
+2. Aktualisiere nicht am Tag der Feier. Beim Neustart ist die App kurz weg.
+3. Prüfe danach unter „Server“, ob alles läuft. Bilder, Gäste und QR-Codes bleiben erhalten.
+
+> Ein älterer Stand kann neuere Daten eventuell nicht lesen. Der Weg zurück geht nur mit der Sicherung von vorher.
 
 <a name="probleme"></a>
 ### Wenn etwas hakt
@@ -660,6 +912,10 @@ Bei Docker: `docker compose pull && docker compose up -d` oder „Aktualisieren�
 | Video steht auf „Wird vorbereitet“ | Videos werden nacheinander umgewandelt, das dauert je nach Gerät |
 | Speicher voll | Unter 5 GB freiem Platz nimmt die App nichts mehr an. Alte Veranstaltungen sichern und löschen |
 | Drucker antwortet nicht | Eingeschaltet, im Netz, feste IP-Adresse? Testseite unter „Server“ drucken |
+| Keine Benachrichtigungen | Braucht https und Internet auf dem Server. Am iPhone die Seite erst auf den Home-Bildschirm legen und dort öffnen. Nicht im Browser von WhatsApp oder Instagram |
+| Von außen „gerade geschlossen“ | Es steht keine Veranstaltung an oder die Galerie ist geschlossen. Unter „Server“, „Wann ist der Zugang offen?“ ändern |
+| Fernseher fehlt bei AirPlay | Handy und Fernseher müssen im selben WLAN sein, die Seite in Safari öffnen |
+| Hochladen ist langsam | Im WLAN der Feier geht es schneller. Unterwegs zählt der Upload deines Anschlusses zu Hause |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 
 **Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen der letzten sieben Tage und lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht.
@@ -701,11 +957,22 @@ Genannte Marken gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.
 2. Trage deinen Namen ein, wenn nötig auch das Codewort.
 3. Knipse direkt in der App oder wähle Bilder aus deiner Mediathek.
 
+**Benachrichtigungen?** Beim ersten Mal fragt die App, ob sie dir zu Challenges und zur Feier Bescheid sagen darf. Im Menü oben rechts änderst du das jederzeit. Am iPhone geht es erst, wenn die Seite auf dem Home-Bildschirm liegt.
+
 **Seite öffnet sich nicht?** Frage nach dem WLAN der Feier und schalte mobile Daten kurz aus.
+
+<p>
+<a href="../public/hilfe/bilder/de/g-mitmachen.webp"><img src="../public/hilfe/bilder/de/g-mitmachen.webp" alt="Name und Codewort eintragen" title="Name und Codewort eintragen" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-galerie.webp"><img src="../public/hilfe/bilder/de/g-galerie.webp" alt="Die Galerie, unten geht es zum Knipsen" title="Die Galerie, unten geht es zum Knipsen" width="230"></a>
+<a href="../public/hilfe/bilder/de/g-teilen.webp"><img src="../public/hilfe/bilder/de/g-teilen.webp" alt="Text dazu und teilen" title="Text dazu und teilen" width="230"></a>
+</p>
+
 
 <a name="gast-bilder"></a>
 ### Deine Bilder
 Fotografiere nur, wer einverstanden ist, und frage bei Kindern die Eltern. Alle Gäste sehen deine Bilder, wenn sie freigegeben sind, auch auf dem Bildschirm. Eigene Bilder kannst du in der Großansicht jederzeit löschen. Steht dort „Wartet auf Freigabe“, sieht es noch ein Mensch an.
+
+**Datenvolumen:** Ohne WLAN zeigt dir die App einen Hinweis und fragt vor Uploads über 50 MB nach. Große Videos lädst du am besten im WLAN hoch. Dafür hast du auch nach der Feier noch Zeit, solange der Gastgeber das Hochladen offen lässt.
 
 Bist du auf einem Bild und möchtest das nicht, sag es direkt oder bitte den Gastgeber oder einen Admin, es zu löschen.
 

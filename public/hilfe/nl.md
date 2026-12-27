@@ -48,10 +48,18 @@ Onderdelen van anderen houden hun eigen licentie. De volledige lijst staat op he
 2. Vul je naam in en zo nodig het codewoord.
 3. Maak foto’s in de app of kies beelden uit je galerij.
 
+**Meldingen?** De eerste keer vraagt de app of ze je mag waarschuwen over challenges en het feest. In het menu kun je dat altijd wijzigen. Op de iPhone moet de pagina eerst op het beginscherm staan.
+
 **Gaat de pagina niet open?** Vraag naar de wifi van het feest en zet mobiele data even uit.
+
+![Meedoen met naam en codewoord](bilder/en/g-mitmachen.webp)
+![De gezamenlijke galerij](bilder/en/g-galerie.webp)
+![Tekst toevoegen en delen](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Jouw beelden
 Fotografeer alleen wie dat goed vindt, en vraag het bij kinderen aan de ouders. Alle gasten zien je beelden zodra ze zijn goedgekeurd, ook op het scherm. Je eigen beelden kun je altijd verwijderen in de grote weergave.
+
+**Databundel:** zonder wifi waarschuwt de app je en vraagt ze om bevestiging bij uploads van meer dan 50 MB.
 
 Sta je op een beeld en wil je dat niet? Zeg het meteen of vraag de gastheer het te verwijderen.
 

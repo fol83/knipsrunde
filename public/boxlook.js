@@ -1,4 +1,5 @@
 // Filter und Rahmen der Fotobox. Vorschau und fertiges Bild rechnen mit denselben Werten.
+import { cap } from './common.js';
 import { T, locale } from './i18n.js';
 
 /** Filter als Kette von CSS-Funktionen: live über CSS, im fertigen Bild als Farbmatrix, weil Safari das im Canvas nicht überall kann */
@@ -33,7 +34,7 @@ export function filtered(src, key) {
 export const FRAMES = {
   ohne: { name: T`Ohne Rahmen`, m: 0, top: 0, band: 0 }, farbe: { name: T`Farbe der Feier`, m: 30, top: 30, band: 150 }, sofort: { name: T`Sofortbild`, m: 60, top: 60, band: 210, bg: '#fdfcf8', ink: '#2b2b30' },
   film: { name: T`Filmstreifen`, m: 40, top: 100, band: 190, bg: '#141416', ink: '#f4e9c8' }, gold: { name: T`Gold`, m: 74, top: 74, band: 180, bg: '#14213a', ink: '#e7c873' }, konfetti: { name: T`Konfetti`, m: 80, top: 80, band: 180, bg: '#ffffff', ink: '#1b1f3b' },
-  herzen: { name: T`Herzen`, m: 80, top: 80, band: 180, bg: '#fff0f1', ink: '#a3213c' }, schnee: { name: T`Schnee`, m: 80, top: 80, band: 180, bg: '#1d3d5c', ink: '#ffffff' },
+  herzen: { name: cap(T`Herzen`), m: 80, top: 80, band: 180, bg: '#fff0f1', ink: '#a3213c' }, schnee: { name: T`Schnee`, m: 80, top: 80, band: 180, bg: '#1d3d5c', ink: '#ffffff' },
 };
 /** Selbst gestalteter Rahmen: ein Bild mit durchsichtigem Fenster, quer und hoch */
 const own = {};
