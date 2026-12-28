@@ -1,6 +1,8 @@
 # 3.3.1
 
 - Behoben: Nach einer Übertragung an AirPlay oder Chromecast fielen die tägliche Sicherung der Datenbank und das automatische Löschen aus, bis die App neu startete
+- Protokoll und Diagnose: Jede Meldung nennt ihre Version, und nach einem Update beginnt die Anzeige bei null
+- Protokoll und Diagnose: Gescheiterte Zwischenversuche bei AirPlay, die Suche nach Bildschirmen und langsames Mobilfunknetz beim Hochladen zählen nicht mehr als Fehler des Servers
 
 # 3.3.0
 

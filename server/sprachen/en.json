@@ -1793,7 +1793,6 @@
  "Langsam": "Slow",
  "Browser": "Browser",
  "Protokoll und Diagnose": "Log and diagnostics",
- "Letzte sieben Tage, auf {0}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.": "Last seven days, on {0}. The log contains no names, pictures or logins and stays on your server.",
  "Fehler: {0}, langsame Anfragen: {1}": "Errors: {0}, slow requests: {1}",
  "{0} Fotos vorbereitet, im Schnitt {1} Sekunden je Foto": "{0} photos prepared, {1} seconds per photo on average",
  "Auffälliges ansehen": "View findings",
@@ -2228,7 +2227,6 @@
  "Allgemein, keiner Veranstaltung zugeordnet": "General, not linked to an event",
  "zuletzt {0} Uhr": "last at {0}",
  "bis zu {0} Sekunden": "up to {0} seconds",
- "{0} in den letzten sieben Tagen": "{0} in the last seven days",
  "Auffälligkeit": "issue",
  "Auffälligkeiten": "issues",
  "Betroffen: {0}": "Affected: {0}",
@@ -2423,5 +2421,7 @@
  "+{0} Punkte vom Gastgeber": "+{0} points from your host",
  "+{0} Punkte vom Gastgeber: {1}": "+{0} points from your host: {1}",
  "{0} Punkte vom Gastgeber": "{0} points from your host",
- "{0} Punkte vom Gastgeber: {1}": "{0} points from your host: {1}"
+ "{0} Punkte vom Gastgeber: {1}": "{0} points from your host: {1}",
+ "Server: {0}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.": "Server: {0}. The log contains no names, pictures or logins and stays on your server.",
+ "Gezählt wird seit dem Update auf Version {0}, höchstens sieben Tage.": "Counted since the update to version {0}, seven days at most."
 }

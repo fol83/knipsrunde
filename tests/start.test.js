@@ -84,6 +84,14 @@ test('Ein Handy ist zugleich Gast und Fotobox, und nur die Hauptverwaltung sieht
   assert.ok((await call('GET', `/api/tv/pair/${p.poll}`)).json.tv);
 });
 
+test('Diagnose zählt nur Meldungen der laufenden Version', async () => {
+  const f = path.join(dir, 'protokoll', `${new Date().toLocaleDateString('sv-SE')}.jsonl`), t = new Date().toISOString(); fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.appendFileSync(f, `${JSON.stringify({ t, art: 'fehler', text: 'ohne Version' })}\n${JSON.stringify({ t, v: '0.0.1', art: 'fehler', text: 'alte Version' })}\n`);
+  await call('POST', '/api/fehler', { cookie: boss, body: { text: 'neue Version', ev: eid } });
+  const d = (await call('GET', '/api/admin/server/diagnose', { cookie: boss })).json, all = d.liste.map((x) => x.text);
+  assert.ok(all.includes('neue Version')); assert.ok(!all.includes('alte Version') && !all.includes('ohne Version'));
+  assert.equal(d.liste.find((x) => x.text === 'neue Version').v, d.version); assert.equal(d.liste.find((x) => x.text === 'neue Version').ev.id, eid);
+});
 test('Handbuch und Lizenzliste sind vollständig', async () => {
   const root = path.join(import.meta.dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')), files = [...docs.map((f) => `docs/${f}`), 'DRITTE.txt', 'public/lizenz/DRITTE.txt'], old = files.map(read);
   await import('../werkzeug/doku.mjs');

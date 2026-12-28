@@ -52,7 +52,7 @@ export const pairStart = (id) => new Promise((ok, no) => {
   const d = load().find((x) => x.id === id && x.kind === 'airplay'); if (!d) return no(new Error('fehlt')); pairing.get(id)?.j.stop();
   const p = { wait: null }; pairing.set(id, p);
   p.j = job({ do: 'koppeln', ip: d.ip, port: d.port }, {
-    onLine: (r) => { if (r.pin) ok(); else if (r.credentials) { save(load().map((x) => (x.id === id ? { ...x, key: r.credentials } : x))); fails.delete(id); p.wait?.ok(); } else if (r.error) { p.failed = r.error; console.error('Koppeln:', r.detail || r.error); p.wait?.no(new Error('pin')); no(new Error(r.error)); } },
+    onLine: (r) => { if (r.pin) ok(); else if (r.credentials) { save(load().map((x) => (x.id === id ? { ...x, key: r.credentials } : x))); fails.delete(id); p.wait?.ok(); } else if (r.error) { p.failed = r.error; console.log('Koppeln:', r.detail || r.error); p.wait?.no(new Error('pin')); no(new Error(r.error)); } },
     onClose: () => { if (pairing.get(id) === p) pairing.delete(id); p.wait?.no(new Error('pin')); no(new Error('weg')); },
   });
 });
@@ -77,7 +77,7 @@ export const setOnBoot = (fn) => { let o = null; try { o = JSON.parse(get("SELEC
 export function start(id, ev, title, links, address, film) {
   const d = load().find((x) => x.id === id); if (!d) throw new Error('fehlt'); stop(id); fails.delete(id);
   const s = { ev, state: 'startet', make: film, from: Date.now(), late: 0 }; live.set(id, s); remember(); notify(ev);
-  (d.kind === 'cast' ? cast : air)(s, d, title, links, address).catch((e) => { if (!s.off) { console.error(`${d.kind === 'cast' ? 'Chromecast' : 'AirPlay'}:`, e.message); stop(id, ['koppeln', 'weg', 'abgelehnt'].includes(e.message) ? e.message : /ECONN|EHOST|ENET|ETIMEDOUT|getrennt|keine Antwort/.test(`${e.code} ${e.message}`) ? 'weg' : 'fehler'); } });
+  (d.kind === 'cast' ? cast : air)(s, d, title, links, address).catch((e) => { if (!s.off) { console.log(`${d.kind === 'cast' ? 'Chromecast' : 'AirPlay'} beendet:`, e.message); stop(id, ['koppeln', 'weg', 'abgelehnt'].includes(e.message) ? e.message : /ECONN|EHOST|ENET|ETIMEDOUT|getrennt|keine Antwort/.test(`${e.code} ${e.message}`) ? 'weg' : 'fehler'); } });
 }
 /** Wartet, bis das Gerät Bilder abholt */
 const arrives = async (s, over = () => false, secs = 30) => { const from = Date.now(); while (Date.now() - from < secs * 1000 && !s.off) { if (s.seen > from) return true; if (over()) return false; await wait(300); } return false; };
@@ -119,7 +119,8 @@ async function films(s, d, base, address, keep) {
 }
 async function airOnce(s, d, url, address, ntp) {
   const mp4 = url.endsWith('.mp4'); s.trial = mp4 && s.state !== 'laeuft';
-  let over = null; s.begun = Date.now(); s.gone = false; const j = s.j = job({ do: 'senden', ip: d.ip, port: d.port, credentials: d.key, url, ntp }, { address, onLine: (r) => { if (r.log) console.log('AirPlay:', d.model, r.log); if (r.error) { over = r.error; console.error('AirPlay:', r.detail); } }, onClose: () => { over ??= 'ende'; if (s.j === j) s.gone = true; } });
+  // Ein Gerät versteht oft nur einen von mehreren Wegen. Ein Fehlversuch ist deshalb noch kein Fehler, erst wenn keiner klappt, meldet stop() ihn.
+  let over = null; s.begun = Date.now(); s.gone = false; const j = s.j = job({ do: 'senden', ip: d.ip, port: d.port, credentials: d.key, url, ntp }, { address, onLine: (r) => { if (r.log) console.log('AirPlay:', d.model, r.log); if (r.error) { over = r.error; console.log('AirPlay, Weg klappt nicht:', r.detail); } }, onClose: () => { over ??= 'ende'; if (s.j === j) s.gone = true; } });
   if (await arrives(s, () => over, 20)) {
     // Einen Film holen manche Geräte an und lehnen ihn dann ab. Erst wenn er ein paar Sekunden steht, zählt er als laufend.
     s.seen0 = s.seen; for (let i = 0; mp4 && i < 20 && !over && !s.off; i++) await wait(300); if (!over) { s.trial = false; fetched(d.id, true); return true; }

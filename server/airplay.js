@@ -12,7 +12,7 @@ export function job(task, { onLine = () => {}, onClose = () => {}, address } = {
   const p = spawn(PY, [HELPER], { env: env(address ? { AIRPLAY_ADRESSE: address } : {}), stdio: ['pipe', 'pipe', 'pipe'] }); let err = '', over = false;
   p.stderr.on('data', (d) => { err = (err + d).slice(-2000); }); p.stdin.on('error', () => {});
   readline.createInterface({ input: p.stdout }).on('line', (l) => { let d; try { d = JSON.parse(l); } catch { return; } onLine(d); });
-  const done = (e) => { if (over) return; over = true; if (err) console.error('AirPlay:', err.trim().split('\n').at(-1).slice(0, 300)); onClose(e); };
+  const done = (e) => { if (over) return; over = true; if (err) console.log('AirPlay:', err.trim().split('\n').at(-1).slice(0, 300)); onClose(e); };
   p.on('error', done); p.on('close', () => done());
   p.stdin.write(`${JSON.stringify(task)}\n`);
   return { say: (s) => p.stdin.write(`${s}\n`), stop: () => { p.stdin.end(); const t = setTimeout(() => p.kill('SIGKILL'), 5000); p.on('close', () => clearTimeout(t)); }, get over() { return over; } };

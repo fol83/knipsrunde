@@ -748,7 +748,7 @@ Die Knipsrunde kommt als Ganzes. Alle Bausteine wie Bilderfilter, Videotechnik u
 | Hochladen ist langsam | Im WLAN der Feier geht es schneller. Unterwegs zählt der Upload deines Anschlusses zu Hause |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 
-**Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen der letzten sieben Tage und lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht. Betrifft eine Meldung eine bestimmte Veranstaltung oder Reise, steht sie auch dort in der Übersicht. Im Protokoll selbst steht nur deren Nummer. Das sieht nur die Hauptverwaltung.
+**Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen seit dem letzten Update, höchstens sieben Tage zurück, jeweils mit der Versionsnummer. Mit jeder neuen Version beginnt die Anzeige bei null. Ältere Meldungen stehen noch in der Diagnosedatei. Du lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht. Betrifft eine Meldung eine bestimmte Veranstaltung oder Reise, steht sie auch dort in der Übersicht. Im Protokoll selbst steht nur deren Nummer. Das sieht nur die Hauptverwaltung.
 
 # Über dieses Projekt
 

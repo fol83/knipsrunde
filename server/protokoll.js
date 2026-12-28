@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { DATA } from './config.js';
+import { ABOUT } from './info.js';
 
 const DIR = path.join(DATA, 'protokoll'), DAYS = 14, MAX = 5e6, EVERY = 5 * 60e3;
 let lines = [], timer = null, size = 0, today = '';
@@ -23,7 +24,7 @@ function write() {
 }
 /** art: kurzes Stichwort, daten: Zahlen und kurze Texte */
 export function note(art, daten = {}) {
-  lines.push(`${JSON.stringify({ t: new Date().toISOString(), art, ...daten })}\n`); if (lines.length > 200) write(); else timer ??= setTimeout(write, 2000).unref();
+  lines.push(`${JSON.stringify({ t: new Date().toISOString(), v: ABOUT.version, art, ...daten })}\n`); if (lines.length > 200) write(); else timer ??= setTimeout(write, 2000).unref();
 }
 export const flush = () => { clearTimeout(timer); timer = null; const out = lines.join(''); lines = []; if (out) try { fs.mkdirSync(DIR, { recursive: true }); fs.appendFileSync(path.join(DIR, `${day()}.jsonl`), out); } catch { /* beim Beenden */ } };
 // Alles, was die App ohnehin meldet, landet zusätzlich im Protokoll
@@ -50,9 +51,10 @@ export function sample() {
 setInterval(sample, EVERY).unref();
 /** Misst jede Anfrage unter ihrem Muster, also ohne Codes und Schlüssel */
 export function watch(req, res, next) {
-  const t = performance.now();
+  const t = performance.now(); let got = t; req.on('end', () => { got = performance.now(); });
   res.on('finish', () => {
-    const ms = performance.now() - t, was = `${req.method} ${req.route ? String(Array.isArray(req.route.path) ? req.route.path[0] : req.route.path) : 'Datei'}`, stream = /\/(live|zip|fotobuch)$|^GET \/(m|film|strom)\//.test(was);
+    // Wie lange ein Handy zum Hochladen braucht, liegt am Netz und nicht am Server. Gezählt wird ab dem letzten Stück.
+    const ms = performance.now() - (req.method === 'PUT' ? got : t), was = `${req.method} ${req.route ? String(Array.isArray(req.route.path) ? req.route.path[0] : req.route.path) : 'Datei'}`, stream = /\/(live|zip|fotobuch)$|^GET \/(m|film|strom)\/|\/schirme\/(suche|:id\/koppeln)$/.test(was); // Suchen und Koppeln warten auf Geräte im Netz
     add(routes, was, ms, Number(res.get('Content-Length')) || 0); const ev = req.ev?.id; // nur die Nummer der Veranstaltung, kein Name
     if (res.statusCode >= 500) note('fehler', { ev, text: `${was} antwortet mit ${res.statusCode}`, ms: Math.round(ms) });
     else if (ms > 1500 && !stream) note('langsam', { ev, was, ms: Math.round(ms), status: res.statusCode, kb: Math.round((Number(req.get('content-length')) || 0) / 1024) || undefined });
@@ -63,11 +65,11 @@ export function watch(req, res, next) {
 /* ---------- Übersicht und Diagnosedatei ---------- */
 const read = (days) => { flush(); let l = []; try { l = fs.readdirSync(DIR).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f)).sort().slice(-days).flatMap((f) => fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')).filter(Boolean); } catch { /* noch leer */ } return l; };
 export const machine = () => ({ system: `${os.type()} ${os.release()}`, prozessor: `${os.cpus()[0]?.model || os.arch()} (${os.cpus().length} CPU, ${os.arch()})`, speicherGB: r1(os.totalmem() / 1024 ** 3), node: process.version, laeuftSeitStunden: r1(process.uptime() / 3600) });
-/** Das Wichtigste der letzten sieben Tage für die Verwaltung */
+/** Das Wichtigste seit dem letzten Update, höchstens sieben Tage. Was ältere Versionen gemeldet haben, steht nur noch in der Diagnosedatei. */
 export function digest() {
-  const l = read(7).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean), m = l.filter((x) => x.art === 'messung'), top = new Map();
-  for (const x of l) if (['fehler', 'langsam', 'browser', 'geraet'].includes(x.art)) { const k = `${x.ev || 0}:${x.art}:${(x.text || x.was || '').split('\n')[0].slice(0, 160)}`, o = top.get(k) || { art: x.art, ev: x.ev, text: (x.text || x.was || '').split('\n')[0].slice(0, 160), anzahl: 0, max: 0 }; o.anzahl++; o.max = Math.max(o.max, x.ms || 0); o.zuletzt = x.t; top.set(k, o); }
+  const l = read(7).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter((x) => x?.v === ABOUT.version), m = l.filter((x) => x.art === 'messung'), top = new Map();
+  for (const x of l) if (['fehler', 'langsam', 'browser', 'geraet'].includes(x.art)) { const k = `${x.ev || 0}:${x.art}:${(x.text || x.was || '').split('\n')[0].slice(0, 160)}`, o = top.get(k) || { art: x.art, v: x.v, ev: x.ev, text: (x.text || x.was || '').split('\n')[0].slice(0, 160), anzahl: 0, max: 0 }; o.anzahl++; o.max = Math.max(o.max, x.ms || 0); o.zuletzt = x.t; top.set(k, o); }
   const peak = (f) => m.reduce((a, x) => Math.max(a, f(x) || 0), 0), photo = m.flatMap((x) => x.arbeit || []).filter((x) => x.was === 'Foto vorbereiten');
-  return { machine: machine(), fehler: l.filter((x) => x.art === 'fehler').length, langsam: l.filter((x) => x.art === 'langsam').length, cpu: peak((x) => x.cpu), speicherMB: peak((x) => x.speicherMB), stau: peak((x) => x.stau?.max), gaeste: peak((x) => x.live?.gast), fotos: photo.reduce((a, x) => a + x.anzahl, 0), fotoMs: photo.length ? Math.round(photo.reduce((a, x) => a + x.mittel * x.anzahl, 0) / photo.reduce((a, x) => a + x.anzahl, 0)) : 0, liste: [...top.values()].sort((a, b) => b.anzahl - a.anzahl).slice(0, 200) };
+  return { version: ABOUT.version, machine: machine(), fehler: l.filter((x) => ['fehler', 'browser', 'geraet'].includes(x.art)).length, langsam: l.filter((x) => x.art === 'langsam').length, cpu: peak((x) => x.cpu), speicherMB: peak((x) => x.speicherMB), stau: peak((x) => x.stau?.max), gaeste: peak((x) => x.live?.gast), fotos: photo.reduce((a, x) => a + x.anzahl, 0), fotoMs: photo.length ? Math.round(photo.reduce((a, x) => a + x.mittel * x.anzahl, 0) / photo.reduce((a, x) => a + x.anzahl, 0)) : 0, liste: [...top.values()].sort((a, b) => b.anzahl - a.anzahl).slice(0, 200) };
 }
 export function report(info) { sample(); return [`Knipsrunde Diagnose vom ${new Date().toLocaleString('de-DE')}`, 'Enthält keine Namen, Bilder, IP-Adressen oder Schlüssel.', '', JSON.stringify({ ...info, ...machine() }, null, 2), '', JSON.stringify((() => { const d = digest(); return { ...d, liste: d.liste.slice(0, 40), machine: undefined }; })(), null, 2), '', ...read(7), ''].join('\n'); }

@@ -748,7 +748,7 @@ Knipsrunde comes as one piece. All components such as the picture filter, video 
 | Uploads are slow | It is faster on the party’s Wi-Fi. On the move, the upload speed of your home connection counts |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 
-**Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests of the last seven days and offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days. If a message concerns a particular event or trip, it also appears there in the overview. The log itself only holds the event’s number. Only the main administrator sees this.
+**Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests since the last update, seven days at most, each with its version number. The display starts from zero with every new version, older messages remain in the diagnostics file. It offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days. If a message concerns a particular event or trip, it also appears there in the overview. The log itself only holds the event’s number. Only the main administrator sees this.
 
 # About this project
 

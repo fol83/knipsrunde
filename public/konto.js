@@ -149,7 +149,7 @@ export async function accountView(app, part, ME, logout) {
     const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 });
     const showDiag = attempt(async () => {
       const x = await api('GET', '/api/admin/server/diagnose'), shown = x.liste.slice(0, 15);
-      fill(diag, h('h2', {}, T`Protokoll und Diagnose`), h('p', { class: 'small soft' }, T`Letzte sieben Tage, auf ${x.machine.prozessor}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.`),
+      fill(diag, h('h2', {}, T`Protokoll und Diagnose`), h('p', { class: 'small soft' }, T`Gezählt wird seit dem Update auf Version ${x.version}, höchstens sieben Tage.`, ' ', T`Server: ${x.machine.prozessor}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.`),
         h('p', {}, x.fehler + x.langsam ? T`Fehler: ${x.fehler}, langsame Anfragen: ${x.langsam}` : T`Alles unauffällig`), x.fotos > 0 && h('p', { class: 'small soft' }, T`${x.fotos} Fotos vorbereitet, im Schnitt ${(x.fotoMs / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} Sekunden je Foto`),
         shown.length > 0 && h('details', {}, h('summary', {}, T`Auffälliges ansehen`), h('div', { style: 'padding-top:10px' }, issues(shown))),
         h('a', { class: 'btn small', href: '/api/admin/server/diagnose.txt', download: '' }, icon('download'), T`Diagnose herunterladen`));
