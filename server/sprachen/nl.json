@@ -539,5 +539,15 @@
  "{0}, vergrößern": "{0}, vergroten",
  "Noch keine Punkte.": "Nog geen punten.",
  "Gerade läuft keine Challenge.": "Er loopt nu geen challenge.",
- "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV en AirPlay-tv’s vind je met “Search for screens”. Koppel Apple TV en AirPlay één keer met een pincode, daarna is “Send” genoeg."
+ "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV en AirPlay-tv’s vind je met “Search for screens”. Koppel Apple TV en AirPlay één keer met een pincode, daarna is “Send” genoeg.",
+ "Kurze Pause": "Korte pauze",
+ "Gleich geht es weiter.": "We gaan zo verder.",
+ "Kurze Pause. Gleich geht es weiter.": "Korte pauze. We gaan zo verder.",
+ "Gerade ist eine kurze Pause. Gleich geht es weiter.": "Er is even een korte pauze. We gaan zo verder.",
+ "Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.": "De foto kon niet worden opgeslagen. Maak hem nog een keer.",
+ "Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.": "Je kunt zo weer foto’s maken. Wat je al hebt gekozen, wordt dan geüpload.",
+ "+{0} Punkte vom Gastgeber": "+{0} punten van de gastheer",
+ "+{0} Punkte vom Gastgeber: {1}": "+{0} punten van de gastheer: {1}",
+ "{0} Punkte vom Gastgeber": "{0} punten van de gastheer",
+ "{0} Punkte vom Gastgeber: {1}": "{0} punten van de gastheer: {1}"
 }

@@ -1,6 +1,6 @@
 // „Von unterwegs erreichbar“: ein Knopf für Tailscale, dazu Anleitungen für eigene Wege. Steht auf der Server-Seite und im Einrichtungs-Assistenten.
 import { T } from './i18n.js';
-import { inHa, api, ask, attempt, btn, copy, day, fill, h, icon, sheet, toast } from './common.js';
+import { inHa, api, ask, attempt, btn, clock, copy, day, fill, h, icon, sheet, time, toast } from './common.js';
 import { sure } from './konto.js';
 
 const K = '/api/admin/konto';
@@ -41,10 +41,26 @@ function checks() {
 /** c: Angaben zum Konto, changed: wird bei jedem neuen Schritt aufgerufen */
 export function reachPanel(c, changed = () => {}) {
   const out = h('div', { class: 'panel', 'aria-live': 'polite', 'data-tour': 'zugang' });
-  let seen = '', last = null;
+  let seen = '', last = null, told = false, was = null;
+  /* Uhr bei der Ersteinrichtung: Jeder Schritt zeigt, wie lange er schon läuft oder gedauert hat */
+  let off = 0; const nowS = () => Date.now() + off;
+  setInterval(() => { if (out.isConnected) out.querySelectorAll('[data-seit]').forEach((x) => { const a = Number(x.dataset.seit); x.textContent = clock((x.dataset.bis ? Math.max(0, a - nowS()) : nowS() - a) / 1000); }); }, 1000);
+  const runs = (t) => h('span', { class: 'num tuhr', 'data-seit': t }, clock((nowS() - t) / 1000));
+  const progress = (a) => {
+    const s = a.setup; if (!s) return null; const step = a.step;
+    const row = (state, name, info, t) => h('li', { class: state }, h('span', { class: `mark ${state === 'done' ? 'good' : ''}` }, state === 'now' ? h('span', { class: 'spin', 'aria-hidden': 'true' }) : icon(state === 'done' ? 'check' : 'more')), h('span', { class: 'grow' }, h('b', {}, name), info && h('small', {}, info)), t);
+    const took = (from, to) => h('span', { class: 'num tuhr soft' }, clock((to - from) / 1000)), stage = s.doneAt ? 4 : s.certAt ? 3 : s.listedAt ? 2 : s.namedAt ? 1 : 0, at = (n) => (stage > n ? 'done' : stage === n ? 'now' : 'todo');
+    return h('div', { class: 'stack', style: 'gap:10px' }, h('p', { class: 'row tsum' }, icon('clock'), h('b', { class: 'grow' }, s.doneAt ? T`Eingerichtet in ${clock((s.doneAt - s.began) / 1000)} Minuten` : T`Einrichtung läuft seit`), !s.doneAt && runs(s.began)),
+      h('ol', { class: 'tsteps' },
+        row(at(0), T`Bei Tailscale anmelden und freigeben`, stage ? null : T`Dafür brauchst du nur ein paar Tipps.`, stage ? took(s.began, s.namedAt) : step !== 'aus' && runs(s.began)),
+        row(at(1), T`Adresse im Internet eintragen`, stage === 1 ? T`Meist etwa zehn Minuten, manchmal deutlich länger.` : null, stage > 1 ? took(s.namedAt, s.listedAt) : stage === 1 && runs(s.namedAt)),
+        row(at(2), stage > 2 ? T`Zertifikat ausgestellt` : T`Zertifikat ausstellen`, stage > 2 ? [T`um ${time(s.certAt)} Uhr`, s.certUntil > 0 && T`gültig bis ${day(s.certUntil)}`].filter(Boolean).join(', ') : stage === 2 ? step === 'zertifikat' ? T`Wartet auf deine Freigabe bei Tailscale.` : s.certNext > nowS() ? [T`Nächster Versuch in`, ' ', h('span', { class: 'num', 'data-seit': s.certNext, 'data-bis': 1 }, clock((s.certNext - nowS()) / 1000))] : T`Dauert etwa eine Minute.` : null, stage > 2 ? took(s.certFrom || s.listedAt, s.certAt) : stage === 2 && runs(s.certFrom || s.listedAt)),
+        row(at(3), stage > 3 ? T`Von außen erreichbar` : T`Verbindung von außen prüfen`, null, stage > 3 ? took(s.certAt, s.doneAt) : stage === 3 && runs(s.certAt))));
+  };
   const outside = async () => {
-    const a = await api('GET', `${K}/aussen`), sig = JSON.stringify(a);
-    if (sig !== seen) { const moved = !seen || a.step !== JSON.parse(seen).step; seen = sig; last = a; if (moved) changed(a); showOut(a); }
+    const a = await api('GET', `${K}/aussen`), sig = JSON.stringify({ ...a, uhr: 0 }); off = a.uhr - Date.now();
+    if (a.setup?.certAt && !told) { if (was && !was.setup?.certAt) toast(T`Das Zertifikat ist ausgestellt. Deine Adresse ist jetzt verschlüsselt.`); told = true; } else if (!a.setup?.certAt) told = false; was = a;
+    if (sig !== seen) { const moved = !seen || a.step !== last?.step; seen = sig; last = a; if (moved) changed(a); showOut(a); }
     if (a.on && out.isConnected) setTimeout(() => outside().catch(() => {}), a.step === 'an' ? 30000 : 2000);
   };
   const flip = (body) => attempt(async () => { await sure(() => api('POST', `${K}/aussen`, body), c.can && c.passkeys.length > 0); seen = ''; await outside(); });
@@ -92,16 +108,16 @@ export function reachPanel(c, changed = () => {}) {
     const domain = (open) => h('details', { open }, h('summary', {}, T`Andere Wege: Cloudflare, Home Assistant, Synology, UGREEN, Raspberry Pi, eigener Proxy`), h('div', { style: 'padding-top:12px' }, own()));
     if (!a.available) return fill(out, title, h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen können, braucht die App eine https-Adresse.`), own());
     const off = btn(T`Ausschalten`, flip({ on: false }), { cls: 'small' }), step = (n, t) => h('p', {}, h('b', {}, T`Schritt ${n} von 2: `), t);
-    fill(out, title, rest(a), a.step === 'aus' ? [
+    fill(out, title, rest(a), !['aus', 'pause'].includes(a.step) && (!a.setup?.doneAt || nowS() - a.setup.doneAt < 864e5) && progress(a), a.step === 'aus' ? [
       h('p', {}, T`Damit Gäste auch ohne dein WLAN mitmachen und die Bilder später ansehen können. Du brauchst nur ein kostenloses Konto bei Tailscale, keine eigene Domain und keine Änderung am Router.`),
       h('p', { class: 'small soft' }, T`Verschlüsselt bis zu deinem Server. Freigegeben wird nur die Knipsrunde, nichts anderes in deinem Netz.`, ' ', T`Für private Feiern ist das kostenlos. Gäste brauchen kein Konto bei Tailscale.`),
-      btn(T`Einschalten`, flip({ on: true }), { ic: 'globe', cls: 'main' }), a.known && btn(T`Verbindung zu Tailscale ganz löschen`, flip({ on: false, forget: true }), { cls: 'small' }), h('p', { class: 'small soft' }, T`Offen ist der Zugang nur, solange eine Veranstaltung ihn braucht. Das kannst du danach einstellen.`), domain(false)]
+      btn(T`Einschalten`, flip({ on: true }), { ic: 'globe', cls: 'main' }), h('p', { class: 'small soft' }, T`Beim ersten Mal dauert es meist 5 bis 15 Minuten. Eine Uhr zeigt dir jeden Schritt, und du bekommst Bescheid, sobald das Zertifikat ausgestellt ist.`), a.known && btn(T`Verbindung zu Tailscale ganz löschen`, flip({ on: false, forget: true }), { cls: 'small' }), h('p', { class: 'small soft' }, T`Offen ist der Zugang nur, solange eine Veranstaltung ihn braucht. Das kannst du danach einstellen.`), domain(false)]
       : a.step === 'pause' ? [h('p', {}, h('b', {}, T`Gerade geschlossen.`), ' ', T`Tailscale läuft nicht, von außen kommt niemand hinein. Diese Adresse gilt weiter, sobald der Zugang wieder aufgeht:`), h('p', { class: 'link' }, a.url), times(a), h('div', { class: 'row' }, off, bye())]
       : a.step === 'anmelden' ? [step(1, T`Melde dich bei Tailscale an oder lege dort ein kostenloses Konto an. Danach auf „Connect“ tippen.`), ext(a.link, T`Bei Tailscale anmelden`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'freigeben' ? [step(2, T`Erlaube Tailscale, diese eine App im Internet erreichbar zu machen.`), ext(a.link, T`Bei Tailscale erlauben`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
       : a.step === 'warten' ? [h('p', {}, T`Der Verwalter deines Tailscale-Netzes muss diesem Gerät noch zustimmen.`), ext(a.link, T`Tailscale öffnen`), off]
       : a.step === 'zertifikat' ? [h('p', {}, h('b', {}, T`Noch ein Schritt: `), T`Schalte bei Tailscale auf dieser Seite ganz unten „HTTPS Certificates“ ein. Ohne das gibt es keine Verschlüsselung.`), ext(a.link, T`Bei Tailscale einschalten`), h('p', { class: 'small soft' }, T`Hier geht es von selbst weiter.`), off]
-      : a.step === 'pruefen' ? [h('p', {}, T`Fast fertig. Deine Adresse für Gäste steht schon fest, du musst keine anlegen:`), h('p', { class: 'link' }, h('b', {}, a.url)), a.reason ? h('div', { class: 'note stack', style: 'gap:6px' }, h('p', {}, T`Das Zertifikat ließ sich noch nicht ausstellen. Die App versucht es von selbst weiter, mit wachsenden Pausen.`), h('p', { class: 'small link' }, T`Meldung von Tailscale: `, a.reason)) : wait(a.listed ? T`Sie ist im Internet eingetragen. Jetzt kommt noch das Zertifikat, das dauert etwa eine Minute.` : T`Tailscale trägt sie gerade im Internet ein. Beim ersten Mal dauert das oft zehn Minuten, manchmal deutlich länger.`), h('p', { class: 'small soft' }, T`Du musst nichts weiter tun und kannst die Seite schließen. Sobald sie antwortet, zeigen QR-Codes und Links von selbst dorthin.`), off]
+      : a.step === 'pruefen' ? [h('p', {}, T`Fast fertig. Deine Adresse für Gäste steht schon fest, du musst keine anlegen:`), h('p', { class: 'link' }, h('b', {}, a.url)), a.reason ? h('div', { class: 'note stack', style: 'gap:6px' }, h('p', {}, T`Das Zertifikat ließ sich noch nicht ausstellen. Die App versucht es von selbst weiter, mit wachsenden Pausen.`), h('p', { class: 'small link' }, T`Meldung von Tailscale: `, a.reason)) : null, h('p', { class: 'small soft' }, T`Du musst nichts weiter tun und kannst die Seite schließen. Sobald sie antwortet, zeigen QR-Codes und Links von selbst dorthin.`), off]
       : a.step === 'an' ? [h('p', {}, h('b', {}, T`Läuft.`), T` QR-Codes und Links zeigen ab jetzt auf diese Adresse:`), h('p', { class: 'link' }, a.url), h('div', { class: 'row' }, btn(T`Kopieren`, () => copy(a.url), { ic: 'copy', cls: 'small' }), h('a', { class: 'btn small', href: `${a.url}/admin` }, T`Dort öffnen`), off, bye()), times(a), checks(),
         
         a.expiry && h('p', { class: 'note small' }, T`Tailscale trennt die Verbindung am ${day(a.expiry)}. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, dann bleibt sie bestehen.`, ' ', h('a', { href: 'https://login.tailscale.com/admin/machines', target: '_blank', rel: 'noopener' }, T`Tailscale öffnen`))]

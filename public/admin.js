@@ -5,7 +5,7 @@ import { OCCASIONS, findOccasions, guessOccasion } from './anlass.js';
 import { dress } from './looks.js';
 import { accountView, canPasskey, newPassword, passkeyLogin, pwField, userField, weakHint } from './konto.js';
 import { connections } from './verbindungen.js';
-import { ageTag, guestSheet } from './gast.js';
+import { ageTag, guestSheet, pointsSheet } from './gast.js';
 import { cardView } from './karte.js';
 import { boxView, printNow } from './fotobox.js';
 import { adminsView, inviteView } from './admins.js';
@@ -17,6 +17,8 @@ import { deviceView, wizard } from './einrichtung.js';
 import { guestPreview } from './vorschau.js';
 import { blendenWahl } from './blenden.js';
 import { screenPanel } from './bildschirme.js';
+import { runBar, runPanel } from './lauf.js';
+import { logPanel } from './diagnose.js';
 import { bookView } from './fotobuch.js';
 import { tripCard, tripStart } from './reisen.js';
 import { selfRow } from './selbst.js';
@@ -105,7 +107,7 @@ async function overview(trips = false) {
   const every = await api('GET', `${A}/events`), list = every.filter((e) => Boolean(e.trip) === trips), others = every.length - list.length;
   document.body.classList.toggle('travel', trips); document.documentElement.style.removeProperty('--box');
   const card = (e) => h('a', { class: 'ev', href: `#/e/${e.id}/start`, style: `--box:${e.hex}` }, h('div', { class: 'pic' }, e.cover ? h('img', { src: `/m/${e.cover}/thumb`, alt: '' }) : icon('camera')), h('div', {}, h('h3', {}, e.name), h('p', { class: 'small soft' }, T`${day(e.starts)}, ${time(e.starts)} Uhr`), h('p', { class: 'small soft' }, `${plural(e.guests, T`Gast`, T`Gäste`)}, ${plural(e.media, T`Bild`, T`Bilder`)}`), e.wait > 0 && h('p', { class: 'small' }, h('b', { class: 'waits' }, T`${e.wait} zur Freigabe`)), e.admins.length > 0 && h('p', { class: 'small soft' }, T`Admins: ${e.admins.join(', ')}`)));
-  const group = (title, p) => { const l = list.filter((e) => p.includes(e.phase)); return l.length > 0 && h('section', { class: 'stack' }, h('h2', {}, title), h('div', { class: trips ? 'trips' : 'evs' }, l.map(trips ? tripCard : card))); };
+  const group = (title, p) => { const l = list.filter((e) => p.includes(e.phase)); return l.length > 0 && h('section', { class: 'stack' }, h('h2', {}, title), h('div', { class: trips ? 'trips' : 'evs' }, l.map((e) => h('div', { class: 'evwrap' }, (trips ? tripCard : card)(e), runBar(e, () => overview(trips)))))); };
   document.title = trips ? T`Reisen` : T`Veranstaltungen`;
   const main = shell(app, { groups: homeNav(ME.boss), cur: trips ? 'reisen' : '', go: (k) => `#/${k}`, title: trips ? T`Urlaub und Ferien` : ME.ha?.name ? T`Hallo ${ME.ha.name}` : ME.name ? T`Hallo ${ME.name}` : T`Veranstaltungen`, role: rank(), action: ME.boss && btn(T`Planen`, () => create(trips), { ic: 'plus', cls: 'main', 'data-tour': 'planen' }) });
   const todo = h('div', { hidden: true });
@@ -114,6 +116,7 @@ async function overview(trips = false) {
     !list.length && others > 0 && !trips && !ME.boss && h('p', { class: 'soft' }, T`Deine Reisen findest du unter „Reisen“.`), !list.length && !others && !ME.boss && h('div', { class: 'empty' }, h('h2', {}, T`Keine Veranstaltung`), h('p', { class: 'soft' }, T`Dir ist gerade keine Veranstaltung zugeordnet.`)),
     !list.length && ME.boss && trips && h('div', { class: 'empty' }, h('img', { src: '/motiv/urlaub.svg', alt: '', class: 'emptyart' }), h('h2', {}, T`Wohin geht die Reise?`), h('p', { class: 'soft' }, T`Alle Mitreisenden füllen Tag für Tag ein gemeinsames Tagebuch mit Bildern, Orten und Notizen. Am Ende habt ihr ein Reisebuch.`), btn(T`Reise planen`, () => create(true), { ic: 'plus', cls: 'main' })),
     !list.length && ME.boss && !trips && h('div', { class: 'empty' }, h('h2', {}, T`Was wird gefeiert?`), h('p', { class: 'soft' }, T`Plane deine erste Veranstaltung. Danach bekommst du einen QR-Code für deine Gäste.`), btn(T`Veranstaltung planen`, () => create(false), { ic: 'plus', cls: 'main' }), h('a', { class: 'btn', href: '#/einrichtung' }, T`Einrichtungs-Assistent`)),
+    ME.boss && list.length > 0 && logPanel({ trip: trips }),
     !trips && h('details', { class: 'panel tourbox', open: ME.boss && !list.length }, h('summary', {}, T`Schritt für Schritt erklärt`), h('p', { class: 'small soft' }, T`Kurze Touren zeigen dir direkt in der Verwaltung, wo du was findest.`), tourList(ME.boss)),
     !trips && canInstall() && dismissed() && h('div', {}, btn(T`Verwaltung auf den Home-Bildschirm`, attempt(install), { cls: 'small' })));
   if (ME.boss && !trips) api('GET', `${A}/server`).then((s) => {
@@ -185,7 +188,7 @@ function head() {
   const e = D.event; document.documentElement.style.setProperty('--box', e.hex); document.title = T`${e.name}: Verwaltung`;
   document.body.classList.toggle('travel', Boolean(e.trip)); const say = (k) => (e.trip && TRIPNAMES[k]) || TABS[k];
   shell(app, { groups: AREAS.map(([key, name, ic, subs]) => ({ key, name: (e.trip && TRIPNAMES[key]) || name, ic, subs: subs?.filter((k) => (k !== 'admins' || ME.boss) && !(e.trip && k === 'fotobox')).map((k) => [k, say(k), k === 'bilder' ? waiting() : k === 'gaeste' ? (D.claims || []).length : 0]) })), cur: tab, last, go: (k) => `#/e/${e.id}/${k}`,
-    title: e.name, sub: e.trip ? T`${short(e.starts)} bis ${short(e.ends)}` : T`${PHASE[e.phase]}, ${dayTime(e.starts)} Uhr`, back: e.trip ? { href: '#/reisen', name: T`Alle Reisen` } : { href: '#/', name: T`Alle Veranstaltungen` }, role: rank(), action: h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, iconBtn('help', T`Hilfe zu dieser Seite`, helpSheet, { 'data-tour': 'hilfe' }), h('button', { type: 'button', class: 'btn small asguest', 'data-tour': 'vorschau', title: T`So sehen es die Gäste`, onclick: () => guestPreview(D) }, icon('show'), h('span', {}, T`Gästeansicht`))) });
+    title: e.name, sub: e.trip ? T`${short(e.starts)} bis ${short(e.ends)}` : T`${e.paused ? T`Pausiert` : PHASE[e.phase]}, ${dayTime(e.starts)} Uhr`, back: e.trip ? { href: '#/reisen', name: T`Alle Reisen` } : { href: '#/', name: T`Alle Veranstaltungen` }, role: rank(), action: h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, iconBtn('help', T`Hilfe zu dieser Seite`, helpSheet, { 'data-tour': 'hilfe' }), h('button', { type: 'button', class: 'btn small asguest', 'data-tour': 'vorschau', title: T`So sehen es die Gäste`, onclick: () => guestPreview(D) }, icon('show'), h('span', {}, T`Gästeansicht`))) });
 }
 /** Hilfe zur offenen Seite: zeigen lassen oder nachlesen */
 function helpSheet() {
@@ -232,12 +235,14 @@ function nextSteps() {
   const open = all.filter((x) => !x[0]).length;
   return open > 0 && h('div', { class: 'panel steps2' }, h('h2', {}, T`Als Nächstes`), all.map(([d, n, i, k, ic]) => stepRow(d, n, i, to(k), ic)));
 }
+/** Nach Start, Pause oder Ende sofort neu zeichnen */
+const ran = async (e) => { D.event = e; await load(e.id); head(); paint('start'); };
 const gb = (n) => ((n || 0) / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const VIEWS = {
   start() {
     const e = D.event, ok = D.media.filter((m) => m.st === 'ready');
-    if (e.trip && D.trip) return tripStart(D, { show: look, invite: () => shareSheet(D), tiles: tiles(), notes: [claims(), selfRow(D)] });
-    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), facts(ok), selfRow(D), nextSteps(), h('h2', {}, T`Das kann deine Knipsrunde`), tiles()];
+    if (e.trip && D.trip) return tripStart(D, { show: look, invite: () => shareSheet(D), tiles: tiles(), notes: [claims(), runPanel(e, ran), selfRow(D)], end: ME.boss && logPanel({ id: e.id }) });
+    return [claims(), e.purge_at && e.purge_at - Date.now() < 30 * 864e5 && h('p', { class: 'note' }, T`Diese Veranstaltung wird am ${day(e.purge_at)} automatisch gelöscht. Lade die Originale vorher herunter oder ändere das Datum in den Einstellungen.`), runPanel(e, ran), facts(ok), selfRow(D), nextSteps(), h('h2', {}, T`Das kann deine Knipsrunde`), tiles(), ME.boss && logPanel({ id: e.id })];
   },
   fotobox: () => boxView(D, url),
   fotobuch: () => bookView(D, url),
@@ -283,7 +288,7 @@ const VIEWS = {
     const cmd = (c, id) => attempt(async () => { const r = await api('POST', url('/remote'), { cmd: c, id }); if (!r.tvs) toast(T`Es ist kein Bildschirm verbunden.`, true); else if (r.soon) toast(T`Kommt in etwa 15 Sekunden auf den Bildschirm.`); });
     const secs = (label, k, l, info) => h('label', { class: 'f' }, label, info && h('small', {}, info), h('select', { onchange: (e) => save(k)(Number(e.target.value)) }, l.map((n) => h('option', { value: n, selected: s[k] === n }, !n ? T`Gar nicht` : n < 120 ? T`${n} Sekunden` : T`${n / 60} Minuten`))));
     const plan = program(D.challenges, D.event, { blitz: blitzSheet, score: (c) => cmd('score', c.id)(), back: cmd('next'), plan: () => { location.hash = `#/e/${D.event.id}/challenges`; } });
-    return h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel', 'data-tour': 'verbinden' }, h('h2', {}, T`Bildschirm`), tvState(),
+    return h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('div', { class: 'panel', 'data-tour': 'verbinden' }, h('h2', {}, T`Bildschirm`), tvState(), (senders ??= screenPanel(url)).browsers,
       h('ol', { class: 'steps' }, h('li', {}, T`Öffne auf dem Bildschirm oder dem Gerät, das du spiegelst: `, h('b', { class: 'link' }, D.tv)), h('li', {}, T`Gib hier den Code ein, der dort erscheint.`)),
       h('form', { class: 'row', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', url('/tv'), { code: codeIn.value }); codeIn.value = ''; toast(T`Bildschirm verbunden`); }) }, h('div', { class: 'grow' }, codeIn), btn(T`Verbinden`, null, { type: 'submit', cls: 'main' })),
       h('a', { class: 'btn', href: D.tvDirect, target: '_blank' }, icon('play'), T`Auf diesem Gerät starten`),
@@ -308,7 +313,7 @@ const VIEWS = {
   gaeste() {
     const first = topShots(D.ranking), list = sortBy === 'bilder' ? [...byShots(D.ranking), ...D.ranking.filter((g) => !g.media)] : D.ranking;
     const by = (k, n) => h('button', { type: 'button', 'aria-pressed': String(sortBy === k), onclick: () => { sortBy = k; paint('gaeste'); } }, n);
-    return [claims(), D.ranking.length ? h('div', { class: 'panel', style: 'gap:0', 'data-tour': 'liste' }, h('div', { class: 'row listhead' }, h('h2', { class: 'grow' }, sortBy === 'bilder' ? T`Wer hat wie viel geknipst?` : T`Rangliste`), h('div', { class: 'seg' }, by('bilder', T`Nach Bildern`), by('punkte', T`Nach Punkten`))), list.map((g, i) => h('div', { class: 'rank' }, h('span', { class: 'pos num' }, i + 1), avatar(g.name, first.has(g.id)), h('div', { class: 'grow' }, h('b', {}, g.name), role(g), ageTag(g), h('p', { class: 'small soft' }, `${plural(g.media, T`Bild`, T`Bilder`)}, ${plural(g.hearts, T`Herz`, T`Herzen`)}`)), h('span', { class: 'num' }, plural(g.points, T`Punkt`, T`Punkte`)),
+    return [claims(), D.ranking.length ? h('div', { class: 'panel', style: 'gap:0', 'data-tour': 'liste' }, h('div', { class: 'row listhead' }, h('h2', { class: 'grow' }, sortBy === 'bilder' ? T`Wer hat wie viel geknipst?` : T`Rangliste`), h('div', { class: 'seg' }, by('bilder', T`Nach Bildern`), by('punkte', T`Nach Punkten`))), list.map((g, i) => h('div', { class: 'rank' }, h('span', { class: 'pos num' }, i + 1), avatar(g.name, first.has(g.id)), h('div', { class: 'grow' }, h('b', {}, g.name), role(g), ageTag(g), h('p', { class: 'small soft' }, `${plural(g.media, T`Bild`, T`Bilder`)}, ${plural(g.hearts, T`Herz`, T`Herzen`)}`)), h('button', { type: 'button', class: 'btn small num', 'aria-label': T`Punkte von ${g.name} ändern`, title: T`Punkte vergeben oder abziehen`, onclick: attempt(() => pointsSheet(url, g, (r) => { D.ranking = r; paint('gaeste'); })) }, icon('trophy'), h('span', {}, g.points.toLocaleString(locale))),
       iconBtn('edit', T`${g.name} bearbeiten`, () => guestSheet(url, g, D.event, ME.boss, (r) => { if (r) { D.ranking = r; paint('gaeste'); } }, attempt(async () => { if (await ask(T`${g.name} entfernen?`, T`Auch alle ${plural(D.media.filter((m) => m.g === g.id).length, T`Bild`, T`Bilder`)} von ${g.name} werden endgültig gelöscht.`, T`Entfernen`)) await api('DELETE', url(`/guests/${g.id}`)); }))))))
       : h('div', { class: 'empty', 'data-tour': 'liste' }, h('h2', {}, T`Noch keine Gäste`), h('p', { class: 'soft' }, T`Teile den Link oder häng den QR-Code auf.`)), D.ranking.length > 0 && connections(url)];
   },

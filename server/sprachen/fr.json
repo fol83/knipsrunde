@@ -539,5 +539,15 @@
  "{0}, vergrößern": "{0}, agrandir",
  "Noch keine Punkte.": "Pas encore de points.",
  "Gerade läuft keine Challenge.": "Aucun défi en cours.",
- "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Tu trouves Chromecast, Apple TV et les télévisions AirPlay avec « Search for screens ». Associe Apple TV et AirPlay une fois avec un code PIN, ensuite « Send » suffit."
+ "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Tu trouves Chromecast, Apple TV et les télévisions AirPlay avec « Search for screens ». Associe Apple TV et AirPlay une fois avec un code PIN, ensuite « Send » suffit.",
+ "Kurze Pause": "Petite pause",
+ "Gleich geht es weiter.": "On reprend tout de suite.",
+ "Kurze Pause. Gleich geht es weiter.": "Petite pause. On reprend tout de suite.",
+ "Gerade ist eine kurze Pause. Gleich geht es weiter.": "C’est la pause. On reprend tout de suite.",
+ "Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.": "La photo n’a pas pu être enregistrée. Reprends-la, s’il te plaît.",
+ "Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.": "Tu pourras bientôt reprendre des photos. Ce que tu as déjà choisi sera envoyé à ce moment-là.",
+ "+{0} Punkte vom Gastgeber": "+{0} points de l’hôte",
+ "+{0} Punkte vom Gastgeber: {1}": "+{0} points de l’hôte: {1}",
+ "{0} Punkte vom Gastgeber": "{0} points de l’hôte",
+ "{0} Punkte vom Gastgeber: {1}": "{0} points de l’hôte: {1}"
 }

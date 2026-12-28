@@ -1,7 +1,7 @@
 import { setLook } from './looks.js';
 import * as globe from '../../karte/globus.js';
 import { T } from './i18n.js';
-import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack, taskPhase } from './common.js';
+import { $, api, clock, fill, h, iconBtn, live, plural, serverClock, byShots, crown, topShots, stack, taskPhase, vitals } from './common.js';
 
 // /tv/<Schlüssel> ist der Bildschirm, /e/<Code>/live dieselbe Slideshow in der Gäste-App
 const [, area, token] = location.pathname.split('/');
@@ -82,10 +82,13 @@ async function start() {
       if (waiting) next();
     },
     gone({ id }) { S.media = S.media.filter((m) => m.id !== id); if (arena) arenaNews(); else if (current?.ids.includes(id)) next(); },
-    event(ev) { const was = JSON.stringify(opt); S.event = ev; setOpt(ev.settings); setLook(ev); overlay(); if (JSON.stringify(opt) !== was && !paused && !following()) next(); },
+    event(ev) { const was = JSON.stringify(opt), held = S.event.paused; S.event = ev; setOpt(ev.settings); setLook(ev); overlay(); if (Boolean(held) !== Boolean(ev.paused)) { if (ev.paused) { arena = null; clearTimeout(timer); breakCard(); } else next(); return; } if (JSON.stringify(opt) !== was && !paused && !following()) next(); },
     challenges(c) { S.challenges = c; overlay(); }, ranking(r) { S.ranking = r; },
     blitz(c) { sinceCard = 0; const k = S.challenges.findIndex((x) => x.id === c.id); if (k >= 0) S.challenges[k] = c; else S.challenges.push(c); skipped = null; if (opt.takeover) return direct(); tell({ secs: 14 }); showCard(h('div', { class: 'scene card red' }, h('p', {}, T`Nur jetzt: ${worth(c)}`), h('h1', {}, c.title), c.info && h('p', {}, c.info), h('div', { class: 'big', 'data-ends': c.ends }, clock((c.ends - serverClock.now()) / 1e3))), 12); },
     reise(t) { S.trip = t; }, reset() { location.replace('/tv'); }, remote,
+    // Die Hauptverwaltung trennt diesen Bildschirm oder gibt ihn einer anderen Veranstaltung
+    trennen() { memory.set(''); location.replace('/tv?neu'); }, wechsel({ tv }) { memory.set(tv); location.replace(`/tv/${tv}`); },
+    zeigen({ text }) { const el = h('div', { class: 'whoami' }, h('b', {}, text)); document.body.append(el); setTimeout(() => el.remove(), 9000); },
   }, () => load().then(() => { if (inApp && S.playing) follow(S.playing); }).catch(() => {}));
   if (inApp) controls();
   tip(); if (S.playing && inApp) follow(S.playing); else next();
@@ -100,7 +103,7 @@ function tell(x) {
 }
 const following = () => inApp && (lead > Date.now() || paused);
 function follow(n) {
-  if (!inApp) return;
+  if (!inApp || S.event.paused) return;
   // Der Gastgeber hat am Bildschirm zur Slideshow zurückgeschaltet
   if (arena && n && n.card !== 'arena' && Date.now() - arena.since > 5000) { skipped = arena.key; arena = null; overlay(); }
   if (arena) { if (n && n.paused !== paused) { paused = n.paused; overlay(); } return; }
@@ -133,8 +136,11 @@ function remote({ cmd, id }) {
 }
 
 let waiting = false, current = null;
+/** Die Veranstaltung ist pausiert */
+function breakCard() { ++turn; waiting = true; tell({ card: 'wait', secs: 60 }); put(h('div', { class: 'scene card' }, h('h1', {}, T`Kurze Pause`), h('p', {}, T`Gleich geht es weiter.`))); overlay(); }
 async function next() {
   clearTimeout(timer);
+  if (S.event.paused) { breakCard(); return; }
   if (arena) return;
   if (inApp && paused) return;
   const my = ++turn;
@@ -185,6 +191,7 @@ function label(m, isNew) {
   return h('figcaption', { class: 'cap' }, (opt.names || isNew) && h('b', {}, isNew && h('span', { class: 'new' }, T`Neu`), opt.names && m.name), line);
 }
 async function show(set, my, replay) {
+  if (S.event.paused) return;
   clearTimeout(timer); waiting = false;
   if (opt.layout === 'wall' && set[0].type === 'photo') return wall(set[0], my, set.isNew);
   const one = set.length === 1, m0 = set[0];
@@ -245,7 +252,7 @@ async function wall(m, my, isNew) {
   plan(Math.max(2, opt.duration * 0.7));
 }
 /* ---------- Zwischenkarten ---------- */
-function showCard(scene, secs) { if (arena) return; ++turn; waiting = false; put(scene); plan(secs); }
+function showCard(scene, secs) { if (arena || S.event.paused) return; ++turn; waiting = false; put(scene); plan(secs); }
 function rankingCard() {
   tell({ card: 'ranking', secs: 10 });
   const top = S.ranking.filter((r) => r.points > 0).slice(0, 6);
@@ -282,6 +289,7 @@ function arenaNow() {
 }
 /** Prüft zweimal je Sekunde, was dran ist, und blendet nur bei einem Wechsel über */
 function direct() {
+  if (S.event.paused) return;
   let a = arenaNow(); const key = a && `${a.mode}${a.c.id}/${a.until}`; if (key && key === skipped) a = null;
   if (!a) { if (arena) { arena = null; overlay(); if (paused) { paused = false; overlay(); } next(); } return; }
   if (arena?.key === key) { if (arena.title !== a.c.title) { arena = { ...arena, c: a.c, title: a.c.title }; drawArena(); } return; }
@@ -324,6 +332,7 @@ function arenaNews(m) { if (arena.mode === 'score') { clearTimeout(arena.redo); 
 let blitzOn, nextOn;
 const comingUp = () => opt?.challenges && S.challenges.filter((c) => taskPhase(c) === 'planned' && c.starts - serverClock.now() < 5 * 60e3).sort((a, b) => a.starts - b.starts)[0];
 function overlay() {
+  if (S.event.paused) { nextOn = undefined; blitzOn = null; fill(over); return; }
   if (arena) { nextOn = undefined; blitzOn = null; fill(over, paused && h('div', { class: 'paused' }, T`Pause`)); return; }
   const b = S.challenges.filter((c) => taskPhase(c) === 'timed').sort((x, y) => x.ends - y.ends)[0], n = !b && comingUp();
   blitzOn = b; nextOn = n?.id;
@@ -337,6 +346,9 @@ setInterval(() => {
   if (S && opt && !arena && ((blitzOn && blitzOn.ends < serverClock.now()) || (!blitzOn && (comingUp() || undefined)?.id !== nextOn))) overlay();
 }, 500);
 setInterval(() => { if (opt && $('.qr', over) ? waiting : opt?.qr && !waiting) overlay(); }, 1000);
+
+/* Bilder je Sekunde: Bleibt die Zahl klein, ist das Gerät mit der Slideshow überfordert */
+setInterval(() => { if (document.hidden) { delete vitals.fps; return; } let n = 0; const t0 = performance.now(), step = (t) => { n++; if (t - t0 < 2000) requestAnimationFrame(step); else vitals.fps = n / ((t - t0) / 1000); }; requestAnimationFrame(step); }, 15e3);
 
 /* ---------- Vollbild, Ton, Bildschirm wach halten ---------- */
 const wake = () => navigator.wakeLock?.request('screen').catch(() => {});

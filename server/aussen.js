@@ -24,8 +24,9 @@ export const available = Boolean(BIN || (process.platform === 'linux' && ARCH));
 
 /* Schritte: aus, start, anmelden, warten (Admin des Tailscale-Netzes muss zustimmen), freigeben, pruefen, an, fehler */
 const s = { step: 'aus', url: '', link: '', error: '', expiry: null, listed: false, reason: '' };
+let began = 0, namedAt = 0, listedAt = 0, certFrom = 0, certAt = 0, certUntil = 0, doneAt = 0; // für die Uhr bei der Ersteinrichtung
 let on = false, daemon = null, login = null, funnel = null, door = null, timer = null, sock = '', busy = false, fails = 0, since = 0, app = null, save = () => {}, changed = () => {}, cert = null, certTries = 0, certNext = 0, proven = '';
-export const state = () => ({ available: available && !FIXED_URL, fixed: FIXED_URL, locked: LOCKED_URL, on, ...s, since, known: fs.existsSync(STATE) });
+export const state = () => ({ available: available && !FIXED_URL, fixed: FIXED_URL, locked: LOCKED_URL, on, ...s, since, known: fs.existsSync(STATE), setup: began ? { began, namedAt, listedAt, certFrom, certAt, certUntil, certNext: cert ? 0 : certNext, doneAt } : null });
 /** Unter diesem Namen dürfen Aufrufe am äußeren Eingang ankommen */
 export const outHost = () => (s.url ? new URL(s.url).host : '');
 export const active = () => on;
@@ -87,9 +88,9 @@ export async function listed(host) {
 async function certificate(name) {
   if (cert === name) return true;
   if (cert === 'läuft' || Date.now() < certNext) return false;
-  cert = 'läuft';
+  cert = 'läuft'; certFrom ||= Date.now();
   run(['cert', '--cert-file=-', name], 180e3).then((r) => {
-    if (r.ok) { cert = name; certTries = 0; s.reason = ''; console.log('Zertifikat ist da.'); return; }
+    if (r.ok) { cert = name; certTries = 0; s.reason = ''; certAt = Date.now(); try { certUntil = Date.parse(new crypto.X509Certificate(r.out).validTo) || 0; } catch { certUntil = 0; } console.log('Zertifikat ist da.'); return; }
     cert = null; certNext = Date.now() + [2, 5, 15, 60][Math.min(certTries++, 3)] * 60e3;
     s.reason = r.err.replace(/^Command failed:.*\n/, '').trim().split('\n').pop().slice(0, 300); console.error('Zertifikat:', r.err.trim());
     if (/x509|certificate/.test(s.reason)) whoAnswers('acme-v02.api.letsencrypt.org').then((w) => { console.error('Gegenstelle:', w); s.reason += ` | ${w.error || `${w.chain}, ${w.address}${w.trusted ? '' : ', nicht vertrauenswürdig'}`}`; });
@@ -139,12 +140,12 @@ async function tick() {
     }
     const known = s.url === url && s.step === 'an';
     s.url = url; openDoor();
-    if (!known && proven !== url) { s.listed = await listed(name); if (!on) return; if (!s.listed) { set('pruefen'); return later(8000); }
+    if (!known && proven !== url) { namedAt ||= Date.now(); s.listed = await listed(name); if (!on) return; if (s.listed) listedAt ||= Date.now(); if (!s.listed) { set('pruefen'); return later(8000); }
       // Ohne die Freigabe „HTTPS Certificates“ stellt Tailscale kein Zertifikat aus
       if (Array.isArray(st.CertDomains) && !st.CertDomains.includes(name)) { set('zertifikat', { link: 'https://login.tailscale.com/admin/dns' }); return later(5000); }
       if (!(await certificate(name))) { set('pruefen'); return later(5000); }
     }
-    if (await reachable(url)) { fails = 0; if (!on) return; proven = url; set('an'); if (!known) { setPublicUrl(url); save(url); changed(); console.log(`Von außen erreichbar: ${url}`); } return later(5 * 60e3); }
+    if (await reachable(url)) { fails = 0; if (!on) return; proven = url; if (began) doneAt ||= Date.now(); set('an'); if (!known) { setPublicUrl(url); save(url); changed(); console.log(`Von außen erreichbar: ${url}`); } return later(5 * 60e3); }
     // Eine bekannte Adresse nicht wegen einer kurzen Störung verwerfen
     if (known && ++fails < 3) return later(20e3);
     set('pruefen'); return later(8000);
@@ -157,9 +158,10 @@ export function init(o) {
   if (!o.on || !available || FIXED_URL) return;
   if (/^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(o.url || '')) { proven = s.url = o.url; setPublicUrl(o.url); changed(); if (!o.closed) openDoor(); }
   if (o.closed) { set('pause'); return; }
-  on = true; set('start'); tick();
+  on = true; if (!proven) fresh(); set('start'); tick();
 }
-export function start() { if (on || !available || FIXED_URL) return; on = true; fails = 0; set('start'); tick(); }
+const fresh = () => { began = Date.now(); namedAt = listedAt = certFrom = certAt = certUntil = doneAt = 0; };
+export function start() { if (on || !available || FIXED_URL) return; on = true; fresh(); fails = 0; set('start'); tick(); }
 /** Ausschalten. Mit forget wird auch die Anmeldung bei Tailscale gelöscht. */
 export async function stop(forget = false) {
   on = false; clearTimeout(timer);
@@ -168,7 +170,7 @@ export async function stop(forget = false) {
   if (daemon) { await run(['funnel', 'reset']); if (forget) await run(['logout']); }
   quit();
   if (forget) { fs.rmSync(STATE, { recursive: true, force: true }); if (BIN === OWN) { fs.rmSync(OWN, { recursive: true, force: true }); BIN = ''; } }
-  cert = null; proven = ''; certTries = certNext = 0;
+  cert = null; proven = ''; certTries = certNext = began = 0;
   set('aus', { url: '', expiry: null, listed: false, reason: '' }); setPublicUrl(''); save(''); changed();
 }
 /** Zeitweise zumachen: Tailscale läuft dann gar nicht, Anmeldung und Adresse bleiben für das nächste Mal */

@@ -107,6 +107,8 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 - **Direkt senden (seit 3.2):** Der Server steuert Apple TV, AirPlay-Fernseher, Chromecast und Google TV selbst an, aus jedem Browser. Koppeln per PIN, Suche im Heimnetz, Fernbedienung und Fortsetzen nach einem Neustart sind dabei.
 - **Raspberry Pi 5:** als Anzeige, Server oder beides, mit fertigen Dateien aus der App.
 - **Der Bildschirm merkt sich seine Feier** und macht nach einem Stromausfall ohne neuen Code weiter.
+- **Geräte und Verbindungen (seit 3.3):** alle Bildschirme, Fotoboxen und Gäste auf einer Karte, mit Tempo, Problemen, Trennen und Zuordnen.
+- **Laufzeit (seit 3.3):** Veranstaltungen und Reisen starten, pausieren, verlängern und vorzeitig beenden.
 
 **Gäste**
 
@@ -324,9 +326,11 @@ Der Stift neben einem Namen öffnet die Einstellungen eines Gasts:
 - **Alter:** Stell Kinder und Jugendliche richtig ein, falls sie sich älter gemacht haben. Deine Angabe geht vor, der Gast kann sie nicht ändern. Bilder ab 18 bleiben dann verborgen. Ist die Veranstaltung erst ab einem höheren Alter freigegeben, kommt der Gast nicht mehr hinein.
 - **Zum Admin machen:** Das kann nur die Hauptverwaltung.
 
+**Extrapunkte:** Tippe in der Gästeliste auf den Pokal mit den Punkten. Dort vergibst du Extrapunkte oder ziehst welche ab, zum Beispiel für das beste Kostüm. Der Gast sieht Punkte und Grund auf seinem Handy, die Rangliste ändert sich sofort. Im Verlauf steht, wer was vergeben hat, und jede Änderung lässt sich zurücknehmen. Das können auch die Admins einer Veranstaltung.
+
 **Gast kommt nicht mehr hinein:** Hat jemand seine Browserdaten gelöscht, gibt er seinen alten Namen ein und tippt auf „Ja, das bin ich“. Du bekommst die Anfrage und bestätigst sie. Frage im Zweifel nach, bevor du auf „Ja“ tippst.
 
-**Verbindungen:** Darunter siehst du, wer gerade verbunden ist, ob im WLAN oder von unterwegs, und wie viel jeder hoch- und heruntergeladen hat. Gespeichert werden nur die Summen je Gast, keine IP-Adressen.
+**Verbindungen:** Darunter zeigt eine Karte, wie deine Gäste verbunden sind: direkt im Heimnetz oder über das Internet. Ein Punkt sagt, ob die Verbindung gut ist. Tippe einen Gast an, um Antwortzeit, Tempo und Gerät zu sehen. Die Liste daneben nennt, wie viel jeder hoch- und heruntergeladen hat. Gespeichert werden nur die Summen je Gast, keine IP-Adressen.
 
 ![Name, Alter und Adminrechte eines Gasts](bilder/de/a-gast.webp)
 ![Verbindungen und Datenmenge](bilder/de/a-verbindungen.webp)
@@ -352,6 +356,14 @@ Gäste erfahren per Push-Meldung, wenn etwas ansteht. Beim ersten Beitritt fragt
 - **Automatisch löschen am:** löscht an diesem Tag die ganze Veranstaltung mit allen Originalen. Nur die Hauptverwaltung kann das einstellen, frühestens sieben Tage nach dem Ende. Verschiebst du den Termin nach hinten, wandert die Frist mit.
 
 ![Einstellungen der Veranstaltung](bilder/de/a-einstellungen.webp)
+
+## [laufzeit] Starten, pausieren und beenden
+In der Übersicht steht unter jeder Veranstaltung und Reise, wie lange sie noch läuft. Dieselbe Karte „Laufzeit“ findest du auf ihrer Startseite.
+
+- **Jetzt starten:** legt den Beginn auf jetzt, geplante Challenges rücken mit. Bei einer Reise ist heute der erste Tag.
+- **Pausieren:** für technische Probleme oder eine Rede. Hochladen und Fotobox machen Pause, die Slideshow zeigt „Kurze Pause“. Die Gäste bleiben angemeldet, und wer schon Bilder ausgewählt hat, dessen Handy lädt sie danach von selbst hoch. Laufende Countdowns bekommen die Zeit gutgeschrieben.
+- **Verlängern:** in festen Schritten, bei Reisen um ganze Tage. Ist sie schon vorbei, öffnet derselbe Knopf sie wieder.
+- **Vorzeitig beenden:** Alle Bilder bleiben, nachträglich hochladen geht wie eingestellt weiter. Laufende Challenges enden, noch geplante werden zu Entwürfen.
 
 # Bilder und Programm
 
@@ -407,6 +419,8 @@ Ob Fernseher, Beamer oder Monitor ist egal, es braucht nur einen aktuellen Brows
 - **Nicht dabei** sind der laufende Countdown und die Fotowand. Die Bilder wechseln mit einer weichen Blende.
 - **Mehrere Fernseher zugleich** zeigen dieselbe Slideshow. Direkt senden geht für höchstens zwei Veranstaltungen gleichzeitig, im Browser gibt es keine feste Grenze.
 
+**Wer zuerst kommt:** Nutzt eine andere Veranstaltung ein Gerät schon, steht dort „Belegt durch …“. Es bleibt bei der Veranstaltung, die zuerst verbunden war. Die Hauptverwaltung kann es nach einer Rückfrage übernehmen.
+
 **Aus Safari:** Auf iPhone, iPad und Mac kannst du auch ohne Koppeln senden. Der Link „Über dieses Gerät per AirPlay senden“ steht unter der Liste. Gerät und Fernseher müssen dafür im selben Netz sein.
 
 **Übergänge:** Unter „Aussehen“ stehen zwölf Übergänge zur Wahl, vom Überblenden bis zum Aufklappen. „Zufällig“ nimmt jedes Mal einen anderen. Mit der Fernbedienung in der Verwaltung blätterst du, pausierst oder zeigst die Rangliste. Gäste sehen dieselben Bilder auf Wunsch auf dem Handy.
@@ -434,7 +448,11 @@ Verschiebst du eine geplante Feier, wandert der Zeitplan mit. Gäste mit eingesc
 ## [fotobox] Fotobox
 Ein Tablet wird zur Fotobox mit Countdown. Scanne den QR-Code unter „Fotobox“ mit dem Tablet, oder öffne dort `/box` und gib Code und PIN ein. Beenden geht nur mit der PIN.
 
-- Die Kamera funktioniert nur über eine https-Adresse.
+- Unter Android und auf iPhone oder iPad gibt der Browser die Kamera nur über eine https-Adresse frei. Fehlt sie, weist dich die Verwaltung darauf hin.
+- Es startet immer die Frontkamera, damit man sich sieht. Unter „Aufnahme“ stellst du auf Rückkamera um. Ein Wechsel am Gerät gilt zwei Minuten.
+- Ein Handy kann zugleich Gast und Fotobox sein, die Anmeldungen sind getrennt.
+- Als App vom Home-Bildschirm soll die Fotobox auf iPhone und iPad ohne neue PIN starten. Lege sie dafür an, wenn sie schon angemeldet ist.
+- Bleibt das Kamerabild nach Standby oder einem Anruf stehen, startet die Fotobox die Kamera von selbst neu. Offene Bilder reicht sie nach.
 - Damit niemand die Seite verlässt: am iPad „Geführter Zugriff“ einschalten, auf Android die App anpinnen.
 - „Neue PIN“ meldet alle Tablets ab.
 
@@ -540,6 +558,8 @@ Ohne Internetadresse geht alles nur in deinem WLAN. Unter „Server“ wählst d
 
 Schritt-für-Schritt-Anleitungen stehen dort zu jedem Weg. „Jetzt prüfen“ testet Adresse, Verschlüsselung und Ziel. „Mit dem Handy testen“ zeigt, ob es auch aus dem Mobilfunknetz klappt.
 
+**Wie lange dauert Tailscale?** Beim ersten Mal meist 5 bis 15 Minuten. Eine Uhr zeigt jeden Schritt: anmelden, Adresse eintragen, Zertifikat ausstellen, Verbindung prüfen. Sobald das Zertifikat da ist, bekommst du eine Meldung, und die Karte zeigt, wann es ausgestellt wurde und wie lange es gilt. Klappt es nicht sofort, siehst du, wann der nächste Versuch beginnt.
+
 Der kostenlose Tarif von Tailscale gilt nur für nicht kommerzielle Nutzung. Schalte dort beim Gerät „knipsrunde“ einmal „Disable key expiry“ ein, sonst endet die Verbindung nach etwa einem halben Jahr.
 
 **Wann ist der Zugang offen?** Nur solange ihn eine Veranstaltung braucht: ab dem Anlegen bis 30 Tage nach dem Ende oder bis die Galerie schließt. Steht nichts an, macht die Knipsrunde von selbst zu und mit der nächsten Veranstaltung wieder auf. Beide Zeiten stellst du ein. Oder du wählst ein festes Datum, „Immer offen“ oder „Jetzt schließen“.
@@ -641,7 +661,7 @@ Unter „Anmeldung“ änderst du Benutzername, Passwort und Sprache, legst Pass
 
 Die Anzeige unter dem Passwort schätzt, wie leicht es zu erraten ist. Sehr schwache Passwörter wie „Sommer2026!“ nimmt die Knipsrunde nicht an. Gut sind drei oder vier Wörter, die nichts miteinander zu tun haben. Die Prüfung läuft auf deinem Gerät und deinem Server, nichts davon geht an andere. Hast du dich früher mit einer E-Mail-Adresse angemeldet, gilt sie als Benutzername weiter.
 
-**Passkey:** Er braucht die https-Adresse. Der Assistent zeigt für das Handy einen QR-Code. Wo der Passkey landet, bestimmt dein Passwort-Manager: In Apple Passwörter, Google, 1Password oder Bitwarden gilt er auf allen deinen Geräten, bei Windows Hello meist nur an diesem PC.
+**Passkey:** Er braucht die https-Adresse. Unter „Anmeldung“ koppelst du mit einem Tipp dieses Gerät oder zeigst einen QR-Code für das Handy an. Das geht auch, wenn du über Home Assistant angemeldet bist. Wo der Passkey landet, bestimmt dein Passwort-Manager: In Apple Passwörter, Google, 1Password oder Bitwarden gilt er auf allen deinen Geräten, bei Windows Hello meist nur an diesem PC.
 
 „Über das Internet nur mit Passkey“ sperrt das Passwort von außen.
 
@@ -669,6 +689,17 @@ Du betreibst die App und bist für die Bilder verantwortlich. Rein private Feier
 Das ist eine Hilfe und keine Rechtsberatung.
 
 # Server und Daten
+
+## [geraete] Geräte und Verbindungen
+Unter „Server“ sieht die Hauptverwaltung alle Slideshows, Fotoboxen und Gäste auf einer Karte, über alle Veranstaltungen hinweg. Links steht, was direkt im Heimnetz hängt, rechts, was über Tailscale, Cloudflare oder eine andere Internetadresse kommt.
+
+- **Zuordnen:** Ein Bildschirm, der auf seinen Code wartet, erscheint blau. Vergleiche den Code und ordne ihn mit einem Tipp zu.
+- **Umziehen und trennen:** Tippe ein Gerät an und wähle eine andere Veranstaltung oder „Trennen“.
+- **Welcher ist das?** zeigt auf dem Bildschirm groß an, dass er gemeint ist.
+- **Probleme:** Rote und gelbe Zeichen nennen langsame Verbindungen, lange Antwortzeiten, stockende Übertragungen und überforderte Geräte. 
+- **Auslastung:** Balken zeigen, wie nah der Server an seinen Grenzen ist: Prozessor, Arbeitsspeicher, Speicherplatz, Reaktion, direkte Übertragungen (höchstens zwei Veranstaltungen zugleich) und Bilder in Arbeit. Prozessor und Arbeitsspeicher gelten für das ganze Gerät, also auch für andere Programme darauf.
+
+Ob ein Gerät am WLAN oder am Kabel hängt, verraten nur Browser auf Android. Alle anderen stehen unter „Heimnetz“.
 
 ## [daten] Wo liegen die Bilder?
 Alles liegt im Datenordner (`data`, bei Home Assistant `share/knipsrunde`). Die Originale stehen im Unterordner `archiv`, sortiert nach Jahr und Veranstaltung. Kopieren ist erlaubt, umbenennen oder verschieben nicht, sonst findet die App sie nicht mehr.
@@ -717,7 +748,7 @@ Die Knipsrunde kommt als Ganzes. Alle Bausteine wie Bilderfilter, Videotechnik u
 | Hochladen ist langsam | Im WLAN der Feier geht es schneller. Unterwegs zählt der Upload deines Anschlusses zu Hause |
 | „Ordner nicht beschreibbar“ | `PUID` und `PGID` in der Compose-Datei anpassen |
 
-**Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen der letzten sieben Tage und lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht.
+**Diagnose:** Unter „Server“ steht „Protokoll und Diagnose“. Dort siehst du Fehler und langsame Anfragen der letzten sieben Tage und lädst eine Datei zum Weitergeben. Sie enthält keine Namen, Bilder oder Zugänge. Das Protokoll wird nach 14 Tagen gelöscht. Betrifft eine Meldung eine bestimmte Veranstaltung oder Reise, steht sie auch dort in der Übersicht. Im Protokoll selbst steht nur deren Nummer. Das sieht nur die Hauptverwaltung.
 
 # Über dieses Projekt
 

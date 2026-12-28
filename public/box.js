@@ -6,7 +6,7 @@ import { $, ApiError, api, attempt, btn, fill, h, icon, iconBtn, live, sheet, to
 const app = $('#app'), m = location.pathname.match(/^\/e\/([^/]+)\/box/), code = m?.[1].toUpperCase(), root = `/api/e/${code}`;
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const store = { get(k) { try { return localStorage.getItem(`kr_box_${k}`); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(`kr_box_${k}`) : localStorage.setItem(`kr_box_${k}`, v); } catch { /* privater Modus */ } } };
-let S, stream, video, turn = 0, busy = false, idle = false;
+let S, stream, video, turn = 0, busy = false, idle = false, shut = false; // shut: gerade geschlossen oder pausiert
 
 /* ---------- Anmeldung ---------- */
 function login() {
@@ -19,11 +19,26 @@ function login() {
 }
 
 /* ---------- Kamera ---------- */
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** Android gibt die Kamera nach einem Wechsel oft erst nach einem Moment frei, manche Geräte kennen die gewünschte Auflösung nicht */
+async function camera(facing) {
+  const size = { width: { ideal: 2560 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } };
+  // „Muss“ statt „soll“: Manche Android-Geräte öffnen sonst einfach die Rückkamera. Geräte ohne diese Angabe, zum Beispiel Laptops, bekommen danach ihre einzige Kamera.
+  try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { exact: facing }, ...size } }); } catch (e) { if (['NotAllowedError', 'SecurityError'].includes(e.name)) throw e; }
+  for (let i = 0; ; i++) {
+    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: i > 2 ? { facingMode: { ideal: facing } } : { facingMode: { ideal: facing }, ...size } }); } catch (e) {
+      if (i > 3 || ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(e.name)) throw e; await pause(600);
+    }
+  }
+}
+/** Es beginnt immer mit der Kamera, die der Gastgeber vorgibt, normalerweise vorn. Ein Wechsel am Gerät gilt nur kurz. */
+const preset = () => (S.box.cam === 'hinten' ? 'environment' : 'user'), other = () => (preset() === 'user' ? 'environment' : 'user'), BACK = 120e3;
+let turned = 0;
 async function openCamera() {
   stream?.getTracks().forEach((t) => t.stop());
   if (!navigator.mediaDevices?.getUserMedia) throw new Error(T`Dieser Browser gibt die Kamera hier nicht frei. Öffne die Fotobox über die https-Adresse.`);
-  const facing = store.get('cam') || 'user';
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } } }); } catch (e) {
+  const facing = turned ? other() : preset();
+  try { stream = await camera(facing); } catch (e) {
     throw new Error(e.name === 'NotAllowedError' ? T`Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers für diese Seite.` : e.name === 'NotFoundError' ? T`An diesem Gerät ist keine Kamera.` : T`Die Kamera startet nicht. Vielleicht nutzt sie gerade eine andere App.`);
   }
   const track = stream.getVideoTracks()[0], real = track.getSettings().facingMode || facing;
@@ -32,9 +47,19 @@ async function openCamera() {
   await video.play().catch(() => {});
   for (let i = 0; i < 50 && !video.videoWidth; i++) await sleep(100);
 }
-const restart = async () => { try { await openCamera(); if (!busy) home(); } catch (e) { problem(e.message, T`Noch einmal versuchen`, restart); } };
+let opening = false;
+const restart = async () => { if (opening) return; opening = true; try { await openCamera(); if (!busy) home(); } catch (e) { problem(e.message, T`Noch einmal versuchen`, restart); } finally { opening = false; } };
+/** Nach Standby oder einem Anruf liefert das iPhone manchmal nur noch ein stehendes oder schwarzes Bild, ohne es zu melden */
+async function alive() {
+  if (document.hidden || !stream || !video || opening || busy) return; if (turned && idle && Date.now() - turned > BACK) { turned = 0; return restart(); } const track = stream.getVideoTracks()[0], was = video.currentTime;
+  if (track?.readyState !== 'live') return restart();
+  video.play().catch(() => {}); await sleep(1500); if (document.hidden || opening || busy || !idle || stream.getVideoTracks()[0] !== track) return;
+  if (track.muted || video.currentTime === was) restart();
+}
+setInterval(alive, 20e3);
 let lock; const awake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
-document.addEventListener('visibilitychange', () => { if (document.hidden || !stream) return; if (!lock || lock.released) awake(); if (stream.getVideoTracks()[0]?.readyState === 'ended') restart(); else video?.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; retry?.(); if (!stream) return; if (!lock || lock.released) awake(); alive(); });
+addEventListener('online', () => retry?.());
 
 /* ---------- Bild zusammensetzen ---------- */
 // Was die Gäste gerade eingestellt haben. Nach jedem Bild geht es mit der Vorgabe des Gastgebers weiter.
@@ -67,7 +92,10 @@ function looks(change) {
 }
 
 /* ---------- Hochladen im Hintergrund ---------- */
-const queue = []; let sending = false, offline = false;
+const queue = []; let sending = false, offline = false, retry = null;
+/** Eine Anfrage, die nie antwortet, würde alle weiteren Bilder aufhalten. Das passiert auf iPhone und iPad nach Standby. */
+const within = async (ms, fn) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fn(c.signal); } finally { clearTimeout(t); } };
+const nap = (ms) => new Promise((r) => { const t = setTimeout(r, ms); retry = () => { clearTimeout(t); r(); }; });
 function share(blob) {
   const j = { blob, at: Date.now() }; j.done = new Promise((r) => { j.ok = r; }); queue.push(j); send(); return j;
 }
@@ -77,14 +105,14 @@ async function send() {
     const j = queue[0]; let wait = 1500;
     for (;;) {
       try {
-        const up = j.up || (j.up = await api('POST', `${root}/upload`, { size: j.blob.size, caption: '', taken: j.at }));
-        const r = await fetch(`${root}/upload/${up.id}?offset=0`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: j.blob }), d = await r.json().catch(() => null);
+        const up = j.up || (j.up = await within(20e3, async (signal) => { const r = await fetch(`${root}/upload?box=1`, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ size: j.blob.size, caption: '', taken: j.at }) }), d = await r.json().catch(() => null); if (!r.ok) throw new ApiError(r.status, d); return d; }));
+        const [r, d] = await within(90e3, async (signal) => { const x = await fetch(`${root}/upload/${up.id}?offset=0&box=1`, { method: 'PUT', signal, headers: { 'Content-Type': 'application/octet-stream' }, body: j.blob }); return [x, await x.json().catch(() => null)]; });
         if (!r.ok) { if (r.status === 404 || r.status === 409) j.up = null; throw new ApiError(r.status, d); }
         offline = false; j.ok(d.id); break;
       } catch (e) {
         if (e instanceof ApiError && [401, 403, 410, 413, 415].includes(e.status)) { toast(e.message, true); j.ok(null); break; }
         if (!offline) { offline = true; note(); }
-        await sleep(wait); wait = Math.min(wait * 1.7, 15000);
+        await nap(wait); wait = Math.min(wait * 1.7, 15000);
       }
     }
     queue.shift(); note();
@@ -106,7 +134,8 @@ function note() {
   fill(el, l.map((t) => h('div', { class: 'boxnote' }, h('p', {}, t))));
 }
 function home() {
-  const my = ++turn; busy = false; idle = true;
+  const my = ++turn; busy = false; idle = true; shut = Boolean(S.event.paused || !S.event.uploads);
+  if (S.event.paused) return problem(T`Kurze Pause. Gleich geht es weiter.`);
   if (!S.event.uploads) return problem(S.event.phase === 'geplant' ? T`Die Fotobox öffnet, sobald die Veranstaltung beginnt.` : T`Hochladen ist gerade geschlossen. Der Gastgeber kann es in der Verwaltung öffnen.`);
   allowed(); const mode = S.box.mode;
   booth(...stageOf(mode === 'collage' ? 'collage' : 'einzel'),
@@ -114,7 +143,7 @@ function home() {
     h('div', { id: 'note', class: 'stack' }), looks(home),
     h('div', { class: 'acts' }, mode !== 'collage' && big(T`Foto machen`, 'camera', () => shoot('einzel'), true), mode !== 'einzel' && big(T`4er-Collage`, 'grid', () => shoot('collage'), mode === 'collage')));
   video.play().catch(() => {}); note();
-  navigator.mediaDevices.enumerateDevices().then((l) => { if (my === turn && l.filter((d) => d.kind === 'videoinput').length > 1) fill($('#flip'), iconBtn('flip', T`Kamera wechseln`, () => { store.set('cam', video.classList.contains('mirror') ? 'environment' : 'user'); restart(); })); }).catch(() => {});
+  navigator.mediaDevices.enumerateDevices().then((l) => { if (my === turn && l.filter((d) => d.kind === 'videoinput').length > 1) fill($('#flip'), iconBtn('flip', T`Kamera wechseln`, () => { turned = turned ? 0 : Date.now(); restart(); })); }).catch(() => {});
 }
 async function shoot(kind) {
   if (busy) return; busy = true; idle = false; const my = ++turn;
@@ -139,7 +168,7 @@ function timer(secs, fn) { const my = turn; setTimeout(() => { if (my === turn) 
 function review(kind, shots) {
   ++turn; const pic = compose(kind, shots);
   const can = S.print.on && S.print.left > 0, auto = can && S.box.print === 'auto', manual = can && !auto;
-  let used = false; const keep = (print) => async () => { if (used) return; used = true; const blob = await new Promise((r) => { pic.toBlob(r, 'image/jpeg', 0.93); }); done(pic, share(blob), print, auto); };
+  let used = false; const keep = (print) => async () => { if (used) return; used = true; const blob = await new Promise((r) => { pic.toBlob(r, 'image/jpeg', 0.93); }) || await new Promise((r) => { pic.toBlob(r, 'image/jpeg', 0.8); }); if (!blob) { toast(T`Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.`, true); home(); return; } done(pic, share(blob), print, auto); };
   booth([pic.width, pic.height], pic, h('div', { class: 'stack' }, h('h1', {}, T`Gefällt es euch?`), S.print.on && !can && h('p', {}, T`Das Fotopapier für heute ist aufgebraucht.`)), looks(() => { if (!used) review(kind, shots); }),
     h('div', { class: 'acts' }, manual && big(T`Drucken`, 'printer', keep(true), true), big(auto ? T`Behalten und drucken` : T`Behalten`, auto ? 'printer' : 'check', keep(false), !manual), big(T`Nochmal`, 'flip', () => { busy = false; shoot(kind); })), timer(25, keep(false)));
 }
@@ -170,13 +199,16 @@ async function start() {
   awake();
   await restart();
 }
+const emptied = async () => { for (let i = 0; i < 60 && queue.length; i++) await sleep(1000); };
 async function boot() {
   if (!code) { const c = store.get('code'); if (c) { try { await api('GET', `/api/e/${c}/box`); location.replace(`/e/${c}/box`); return; } catch (e) { if (!e.status) { setTimeout(boot, 4000); } } } return login(); }
   try { await load(); } catch (e) { if ([401, 404].includes(e.status)) { location.replace(`/box?code=${encodeURIComponent(code)}`); return; } problem(e.message, T`Noch einmal versuchen`, () => location.reload()); return; }
-  store.set('code', code);
+  store.set('code', code); $('link[rel=manifest]')?.setAttribute('href', `${root}/box/app.webmanifest`);
   fill(app, h('div', { class: 'welcome' }, h('div', { class: 'stack' }, h('h1', {}, T`Fotobox`), h('p', {}, S.event.name)), h('div', { class: 'stack' }, h('p', {}, T`Stell das Tablet quer auf Augenhöhe und schließ es ans Ladekabel an. Beim Start fragt der Browser einmal nach der Kamera.`), btn(T`Fotobox starten`, attempt(start), { ic: 'camera', cls: 'main wide' }))));
-  const again = async () => { try { const was = JSON.stringify([S.event, S.box]); await load(); if (idle && was !== JSON.stringify([S.event, S.box])) home(); else note(); } catch (e) { if (e.status === 401) location.replace(`/box?code=${encodeURIComponent(code)}`); } };
-  live(`${root}/box/live`, { async box(b) { S.box = b.box; await loadOwn(b.box.own, (k, v) => `${root}/box/rahmen/${k}?v=${v}`); S.print = b.print; if (idle) { reset(); home(); } }, druck(p) { S.print = p; note(); }, event: again, raus: again }, again);
+  const again = async () => { try { const was = JSON.stringify([S.event, S.box]); await load(); if ((idle || (shut && stream)) && was !== JSON.stringify([S.event, S.box])) home(); else note(); } catch (e) { if (e.status === 401) location.replace(`/box?code=${encodeURIComponent(code)}`); } };
+  live(`${root}/box/live`, { async box(b) { const cam = S.box.cam; S.box = b.box; await loadOwn(b.box.own, (k, v) => `${root}/box/rahmen/${k}?v=${v}`); S.print = b.print; if (idle) { reset(); if (cam !== S.box.cam && stream) { turned = 0; restart(); } else home(); } }, druck(p) { S.print = p; note(); }, event: again, raus: again,
+    // Die Hauptverwaltung trennt dieses Gerät oder gibt es einer anderen Veranstaltung. Offene Bilder gehen vorher noch raus.
+    async trennen({ frei }) { await emptied(); await api('POST', `${root}/box/exit`, { frei }).catch(() => {}); store.set('code', null); location.href = '/box'; }, async wechsel({ zu, frei }) { await emptied(); await api('POST', `${root}/box/exit`, { frei }).catch(() => {}); store.set('code', null); location.href = zu; } }, again);
   setInterval(again, 60000); // falls die Live-Verbindung unbemerkt weg ist
   let r; addEventListener('resize', () => { clearTimeout(r); r = setTimeout(() => { if (idle) home(); }, 250); });
 }

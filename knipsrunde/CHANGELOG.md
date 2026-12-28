@@ -1,3 +1,21 @@
+# 3.3.0
+
+- Neu: „Geräte und Verbindungen“ unter „Server“. Alle Bildschirme, Fotoboxen und Gäste auf einer Karte, getrennt nach Heimnetz und Internet, mit Antwortzeit, Tempo und Hinweisen auf Probleme
+- Neu: Auslastung des Servers mit Balken bis zum Limit: Prozessor, Arbeitsspeicher, Speicherplatz, Reaktion, Übertragungen und Bilder in Arbeit
+- Neu: Geräte von dort aus trennen, umziehen und zuordnen, auch Bildschirme, die noch auf ihren Code warten
+- Neu: Karte der Gäste in jeder Veranstaltung und Reise
+- Neu: Laufzeit steuern. Restzeit ansehen, jetzt starten, pausieren, verlängern und vorzeitig beenden
+- Neu: Admins vergeben Extrapunkte oder ziehen welche ab, mit Grund und Verlauf
+- Neu: Unter „Slideshow“ steht, welches Gerät schon eine andere Veranstaltung nutzt. Wer zuerst verbunden ist, behält es
+- Neu: Passkey unter „Anmeldung“ direkt für dieses Gerät oder per QR-Code für das Handy, auch in Home Assistant
+- Neu: Uhr bei der Einrichtung von Tailscale und eine Meldung, sobald das Zertifikat ausgestellt ist
+- Neu: Protokoll und Diagnose auch bei Veranstaltungen und Reisen, mit Angabe, welche betroffen ist
+- Fotobox: Wer vorher Gast war, landete ohne https und damit ohne Kamera. Gast und Fotobox haben jetzt getrennte Anmeldungen
+- Fotobox: startet immer mit der Frontkamera, in der Verwaltung auf Rückkamera umstellbar
+- Fotobox: Nach Standby, Anruf oder Netzwechsel verbinden sich Kamera, Hochladen und Live-Verbindung auf iPhone, iPad und Android neu
+- Bessere Größen auf Handy, Tablet und sehr großen Bildschirmen
+- Sicherheit: minimatch aktualisiert
+
 # 3.2.1
 
 - Behoben: Manche Fernseher, zum Beispiel mit Fire TV, blieben beim Senden auf der Ladeanzeige stehen. Sie bekommen jetzt fertige Filme von einigen Minuten, die nacheinander laufen. Neue Bilder erscheinen dort im nächsten Film

@@ -539,5 +539,15 @@
  "{0}, vergrößern": "{0}, ampliar",
  "Noch keine Punkte.": "Aún no hay puntos.",
  "Gerade läuft keine Challenge.": "Ahora mismo no hay ningún reto en marcha.",
- "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Encuentras Chromecast, Apple TV y televisores AirPlay con «Search for screens». Vincula Apple TV y AirPlay una vez con un PIN; después basta con «Send»."
+ "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Encuentras Chromecast, Apple TV y televisores AirPlay con «Search for screens». Vincula Apple TV y AirPlay una vez con un PIN; después basta con «Send».",
+ "Kurze Pause": "Breve pausa",
+ "Gleich geht es weiter.": "Enseguida seguimos.",
+ "Kurze Pause. Gleich geht es weiter.": "Breve pausa. Enseguida seguimos.",
+ "Gerade ist eine kurze Pause. Gleich geht es weiter.": "Ahora hay una breve pausa. Enseguida seguimos.",
+ "Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.": "No se ha podido guardar la foto. Haz otra, por favor.",
+ "Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.": "Enseguida podrás seguir haciendo fotos. Lo que ya has elegido se subirá entonces.",
+ "+{0} Punkte vom Gastgeber": "+{0} puntos del anfitrión",
+ "+{0} Punkte vom Gastgeber: {1}": "+{0} puntos del anfitrión: {1}",
+ "{0} Punkte vom Gastgeber": "{0} puntos del anfitrión",
+ "{0} Punkte vom Gastgeber: {1}": "{0} puntos del anfitrión: {1}"
 }

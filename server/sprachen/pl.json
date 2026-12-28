@@ -210,12 +210,6 @@
  "Abgelaufen": "Wygasło",
  "Diese Slideshow gibt es nicht mehr.": "Tego pokazu slajdów już nie ma.",
  "Da ist etwas schiefgegangen. Bitte noch einmal versuchen.": "Coś poszło nie tak. Spróbuj ponownie.",
- "@viele": {
-  "zdjęcia": "zdjęć",
-  "filmy": "filmów",
-  "Filmy": "filmów",
-  "punkty": "punktów"
- },
  "Gemeinsame Galerie": "Wspólna galeria",
  "Live auf dem Bildschirm": "Na żywo na ekranie",
  "Fotoaufgaben mit Punkten": "Zadania foto za punkty",
@@ -545,5 +539,21 @@
  "{0}, vergrößern": "{0}, powiększ",
  "Noch keine Punkte.": "Jeszcze brak punktów.",
  "Gerade läuft keine Challenge.": "Teraz nie trwa żadne wyzwanie.",
- "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV i telewizory AirPlay znajdziesz przez „Search for screens”. Apple TV i AirPlay sparuj raz kodem PIN, potem wystarczy „Send”."
+ "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV i telewizory AirPlay znajdziesz przez „Search for screens”. Apple TV i AirPlay sparuj raz kodem PIN, potem wystarczy „Send”.",
+ "Kurze Pause": "Krótka przerwa",
+ "Gleich geht es weiter.": "Zaraz wracamy.",
+ "Kurze Pause. Gleich geht es weiter.": "Krótka przerwa. Zaraz wracamy.",
+ "Gerade ist eine kurze Pause. Gleich geht es weiter.": "Trwa krótka przerwa. Zaraz wracamy.",
+ "Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.": "Nie udało się zapisać zdjęcia. Zrób je jeszcze raz.",
+ "Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.": "Za chwilę znów będzie można robić zdjęcia. To, co już wybrano, zostanie wtedy przesłane.",
+ "+{0} Punkte vom Gastgeber": "+{0} pkt od gospodarza",
+ "+{0} Punkte vom Gastgeber: {1}": "+{0} pkt od gospodarza: {1}",
+ "{0} Punkte vom Gastgeber": "{0} pkt od gospodarza",
+ "{0} Punkte vom Gastgeber: {1}": "{0} pkt od gospodarza: {1}",
+ "@viele": {
+  "zdjęcia": "zdjęć",
+  "filmy": "filmów",
+  "Filmy": "filmów",
+  "punkty": "punktów"
+ }
 }

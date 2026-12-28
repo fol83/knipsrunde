@@ -1,6 +1,6 @@
 // Einen Gast in der Verwaltung berichtigen: Name, Alter, Adminrechte
 import { T } from './i18n.js';
-import { api, ask, attempt, avatar, btn, h, icon, plural, sheet, toast } from './common.js';
+import { api, ask, attempt, avatar, btn, dayTime, fill, h, icon, iconBtn, plural, sheet, toast } from './common.js';
 import { sure } from './konto.js';
 
 /** Was der Admin eingetragen hat. null: gilt, was der Gast selbst bestätigt hat */
@@ -19,6 +19,15 @@ export function guestSheet(url, g, event, boss, done, remove) {
     h('label', { class: 'f' }, T`Alter`, h('small', {}, event.age > 0 ? T`Diese Veranstaltung ist ab ${event.age} Jahren. Wer jünger eingetragen ist, kommt nicht mehr hinein.` : T`Bilder ab 18 sehen nur Erwachsene.`), h('small', {}, T`Deine Angabe geht vor. Der Gast kann sie nicht selbst ändern.`), age),
     btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' })),
   h('div', { class: 'stack', style: 'gap:8px' }, boss && (g.ageset ?? 18) >= 18 && btn(g.adm ? T`Adminrechte entziehen` : T`Zum Admin machen`, attempt(async () => { if (await setAdmin(url, g, !g.adm)) { d.close(); done(); } }), { ic: 'key', cls: 'wide' }), btn(T`${g.name} entfernen`, () => { d.close(); remove(); }, { ic: 'trash', cls: 'danger wide' })));
+}
+/** Extrapunkte vergeben oder abziehen, mit Grund und Verlauf */
+export async function pointsSheet(url, g, done) {
+  const n = h('input', { type: 'number', min: 1, max: 1000, step: 1, value: 10, required: true, inputmode: 'numeric' }), why = h('input', { maxlength: 80, placeholder: T`Zum Beispiel: bestes Kostüm` }), now = h('p', {}), past = h('div', {}), at = url(`/guests/${g.id}/punkte`);
+  const show = (r) => { const x = r.ranking.find((y) => y.id === g.id); fill(now, h('b', {}, plural(x.points, T`Punkt`, T`Punkte`)), h('small', { class: 'soft', style: 'display:block' }, T`${x.ch} aus Challenges, ${x.hearts} durch Herzen, ${x.extra > 0 ? `+${x.extra}` : x.extra} extra`)); done(r.ranking);
+    fill(past, r.list.length > 0 && h('h3', {}, T`Verlauf`), r.list.map((a) => h('div', { class: 'rank' }, h('b', { class: `num award ${a.points < 0 ? 'minus' : ''}` }, a.points > 0 ? `+${a.points}` : `−${-a.points}`), h('div', { class: 'grow' }, h('span', {}, a.why || T`Ohne Grund`), h('small', { class: 'soft', style: 'display:block' }, [T`${dayTime(a.at)} Uhr`, a.who || T`Hauptverwaltung`].join(', '))), iconBtn('undo', T`Zurücknehmen`, attempt(async () => { show(await api('DELETE', `${at}/${a.id}`)); toast(T`Zurückgenommen`); }))))); };
+  const give = (sign) => attempt(async () => { if (!n.reportValidity()) return; const v = Number(n.value); show(await api('POST', at, { points: sign * v, why: why.value })); why.value = ''; toast(sign > 0 ? T`${g.name} bekommt ${plural(v, T`Punkt`, T`Punkte`)}` : T`${g.name} verliert ${plural(v, T`Punkt`, T`Punkte`)}`); });
+  sheet(T`Punkte für ${g.name}`, h('div', { class: 'stack' }, now, h('div', { class: 'row' }, [5, 10, 25, 50].map((v) => btn(String(v), () => { n.value = v; }, { cls: 'small' }))), h('label', { class: 'f' }, T`Anzahl`, n), h('label', { class: 'f' }, T`Grund`, h('small', {}, T`Freiwillig. Der Gast sieht ihn auf seinem Handy.`), why), h('div', { class: 'two' }, btn(T`Abziehen`, give(-1), { cls: 'danger' }), btn(T`Vergeben`, give(1), { ic: 'plus', cls: 'main' })), past));
+  show(await api('GET', at));
 }
 /** Unter „Admins“: alle Gäste mit Schalter */
 export function guestAdmins(url, list, changed) {

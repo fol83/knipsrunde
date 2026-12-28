@@ -1,5 +1,5 @@
-import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch } from './protokoll.js';
-import { endless, MASTER, piece, playlist, reel, reelFile, steer, streaming } from './strom.js';
+import { digest, flush, measure, note, clean, report as diagnose, setExtra, timed, watch, jam } from './protokoll.js';
+import { MOST, endless, MASTER, piece, playlist, reel, reelFile, steer, streaming, running } from './strom.js';
 import * as schirm from './bildschirme.js';
 import { airplayReady } from './airplay.js';
 import { shrink, small } from './kompakt.js';
@@ -20,7 +20,7 @@ import os from 'node:os';
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
 import { all, db, get, patch, run } from './db.js';
-import { online, countAll, kick, nowPlaying, report, send, setExtraScreens, subscribe, tvCount, boxCount } from './live.js';
+import { answer, boxCount, clientById, clients, countAll, kick, nowPlaying, online, plain, report, send, setExtraScreens, setOnMove, subscribe, tell, tvCount } from './live.js';
 import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, slug, tidy, when } from './archive.js';
 import { bestOf, twin } from './aehnlich.js';
 import { backfill, enqueue, fileOf, hashFile, framePhoto, invitePhoto, printPhoto, removeFiles, resume, setOnDone, setOnIdle, setOnTwin, sniff, waitingFor, working } from './media.js';
@@ -117,6 +117,8 @@ setTimeout(() => weg.check(PUBLIC_URL, aussen.PROOF), 5000).unref(); setInterval
 /** Hinweise für das Handy, welcher Weg gerade der beste ist */
 const wayOf = (req) => { if (req.ha) return null; if (!foreign(req)) return SECURE && openFor(req.ev, rulesNow()) ? { public: SECURE.origin } : null; return homeNow() && weg.sameNet(clientIp(req)) ? { home: homeNow(), direkt: rulesNow().wlan, known: weg.direct.has(req.guest.id) } : weg.knows() && !weg.sameNet(clientIp(req)) ? { mobil: true } : null; };
 const wayName = (req) => (!foreign(req) ? 'wlan' : weg.sameNet(clientIp(req)) ? 'nah' : outside(req) ? 'tailscale' : req.get('cf-connecting-ip') ? 'tunnel' : 'netz');
+/** Weg und Gerät einer Verbindung, ohne IP-Adresse */
+const from = (req) => ({ way: wayName(req), dev: device(req.get('user-agent')) });
 app.use(['/api/e', '/m'], meter(wayName));
 const ADMINWAY = /^\/(admin(\/|$|\.)|api\/admin(\/|$))/, STATIC = /^\/(?!api\/|e\/|g\/|tv|box|strom|m\/|film\/|print|kachel)/;
 app.use((req, res, next) => {
@@ -281,7 +283,7 @@ const fresh = (req, _res, next) => next(session(req).fresh > Date.now() - 10 * 6
 rescue();
 const me = (req) => (isBoss(req) ? null : get('SELECT * FROM admins WHERE id = ?', adminId(req)));
 app.get('/api/admin/konto', (req, res) => res.set('Cache-Control', 'no-store').json({
-  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, user: shownUser(isBoss(req) ? kv('email') : me(req).email), fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
+  boss: isBoss(req), ha: Boolean(req.ha), pw: Boolean(ADMIN_PASSWORD || storedPw()), name: me(req)?.name || null, user: shownUser(isBoss(req) ? kv('email') : me(req).email), fixed: isBoss(req) && Boolean(ADMIN_PASSWORD), closed: Boolean(RP) && (!rulesNow().admin || aussen.state().step === 'pause'), only: isBoss(req) && Boolean(kv('only_passkey')), can: atHome(req), address: RP?.origin || null,
   passkeys: all('SELECT id, name, created, used FROM passkeys WHERE admin = ? ORDER BY created', adminId(req)),
   devices: all('SELECT rowid id, agent, created, seen, hash FROM sessions WHERE admin = ? AND expires > ? ORDER BY seen DESC', adminId(req), Date.now()).map(({ hash, ...s }) => ({ ...s, me: hash === session(req).hash })),
 }));
@@ -332,7 +334,10 @@ app.get('/api/admin/server/knipsrunde.tar.gz', admin, boss, async (_req, res) =>
   const p = spawn('tar', ['czf', '-', '-C', dir, 'Dockerfile', 'package.json', 'package-lock.json', '-C', root, 'server', 'public'], { stdio: ['ignore', 'pipe', 'ignore'] }), end = () => fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
   p.on('error', (e) => { console.error('Paket:', e.message); res.destroy(); end(); }); p.on('close', (c) => { if (c) res.destroy(); end(); }); res.on('close', () => p.kill()); p.stdout.pipe(res);
 });
-app.get('/api/admin/server/diagnose', admin, boss, (_req, res) => res.set('Cache-Control', 'no-store').json(digest()));
+app.get('/api/admin/server/diagnose', admin, boss, (_req, res) => {
+  const d = digest(), names = new Map(all('SELECT id, name, trip FROM events').map((e) => [e.id, { id: e.id, name: e.name, trip: Boolean(e.trip) }])), name = (x) => ({ ...x, ev: names.get(x.ev) || null });
+  res.set('Cache-Control', 'no-store').json({ ...d, liste: d.liste.map(name) });
+});
 app.get('/api/admin/server/diagnose.txt', admin, boss, async (_req, res) => {
   const d = await fsp.statfs(DATA), n = (t) => get(`SELECT COUNT(*) n FROM ${t}`).n;
   res.set({ 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="Knipsrunde-Diagnose-${new Date().toLocaleDateString('sv-SE')}.txt"` }).type('text/plain').send(diagnose({ version: ABOUT.version, betrieb: ha.HA ? 'Home Assistant' : fs.existsSync('/.dockerenv') ? 'Docker' : 'direkt', zugang: PUBLIC_URL ? 'eigene Adresse' : aussen.active() ? 'Tailscale' : 'nur Heimnetz', freiGB: Math.round(d.bavail * d.bsize / 1e9), veranstaltungen: n('events'), gaeste: n('guests'), bilder: n('media') }));
@@ -342,7 +347,7 @@ app.put('/api/admin/konto/rechtliches', boss, (req, res) => {
   res.json({ ok: true });
 });
 // Zugang von außen über Tailscale: nur die Hauptverwaltung, und nur frisch bestätigt
-const access = () => ({ ...aussen.state(), rules: rulesNow(), now: lage(), rest: kv('tailscale_rest') === '1' });
+const access = () => ({ uhr: Date.now(), ...aussen.state(), rules: rulesNow(), now: lage(), rest: kv('tailscale_rest') === '1' });
 app.get('/api/admin/konto/aussen', boss, (_req, res) => res.set('Cache-Control', 'no-store').json(access()));
 app.put('/api/admin/konto/zugang', boss, fresh, async (req, res) => {
   const r = cleanRules(req.body, rulesNow()); if (r.mode === 'datum' && r.until < Date.now()) throw new Err(400, 'Das Datum muss in der Zukunft liegen.');
@@ -462,13 +467,13 @@ app.delete('/api/admin/konto/devices/:did', (req, res) => {
 /* ---------- Ansichten der Daten ---------- */
 const settingsOf = (ev) => ({ ...SLIDES, ...JSON.parse(ev.settings) });
 const phase = (ev, now = Date.now()) => (now < ev.starts ? 'geplant' : now <= ev.ends ? 'laeuft' : 'vorbei');
-const uploadsOpen = (ev, now = Date.now()) => ev.uploads === 'open' || (ev.uploads === 'auto' && now >= ev.starts - 12 * 3600e3 && now <= ev.ends + ev.upload_days * DAY);
+const uploadsOpen = (ev, now = Date.now()) => !ev.paused && (ev.uploads === 'open' || (ev.uploads === 'auto' && now >= ev.starts - 12 * 3600e3 && now <= ev.ends + ev.upload_days * DAY));
 const expired = (ev) => Boolean(ev.gallery_until && Date.now() > ev.gallery_until);
 const base = (req) => PUBLIC_URL || (req.ha && ha.direct()) || `${req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
 const filmUrl = (ev) => { const { id } = JSON.parse(ev.film); return `/film/${id}.mp4?s=${sign(id)}`; };
 const publicEvent = (ev) => ({
   code: ev.code, name: ev.name, place: ev.place, welcome: ev.welcome, color: COLORS[ev.color] || COLORS.gelb, icon: ev.color, look: ev.look,
-  starts: ev.starts, ends: ev.ends, phase: phase(ev), uploads: uploadsOpen(ev), download: Boolean(ev.download),
+  starts: ev.starts, ends: ev.ends, phase: phase(ev), paused: ev.paused || null, uploads: uploadsOpen(ev), download: Boolean(ev.download),
   moderation: Boolean(ev.moderation), gallery_until: ev.gallery_until, age: ev.age, stack: Boolean(ev.stack), trip: Boolean(ev.trip),
   film: ev.film_public && ev.film ? filmUrl(ev) : null, purge_at: ev.purge_at,
 });
@@ -520,8 +525,9 @@ function rank(evId) {
   return all(`SELECT g.id, g.name, ${ADM} adm, g.age, g.ageset,
     COALESCE((SELECT SUM(c.points + (SELECT MAX(m.bonus) FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})) FROM challenges c WHERE c.event_id = g.event_id AND EXISTS (SELECT 1 FROM media m WHERE m.challenge_id = c.id AND m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')})), 0) ch,
     (SELECT COUNT(*) FROM hearts h JOIN media m ON m.id = h.media_id WHERE m.guest_id = g.id AND h.guest_id != g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) hearts,
-    (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media
-    FROM guests g WHERE g.event_id = ? AND g.id != ?`, evId, boxOf(evById(evId))?.guest ?? 0).map((r) => ({ ...r, points: r.ch + r.hearts })).sort((a, b) => b.points - a.points || b.media - a.media || a.id - b.id);
+    (SELECT COUNT(*) FROM media m WHERE m.guest_id = g.id AND ${PUBLIC.replace('m.event_id = ? AND ', '')}) media,
+    COALESCE((SELECT SUM(points) FROM awards WHERE guest_id = g.id), 0) extra
+    FROM guests g WHERE g.event_id = ? AND g.id != ?`, evId, boxOf(evById(evId))?.guest ?? 0).map((r) => ({ ...r, points: Math.max(0, r.ch + r.hearts + r.extra) })).sort((a, b) => b.points - a.points || b.media - a.media || a.id - b.id);
 }
 
 /* ---------- Reise ---------- */
@@ -592,8 +598,9 @@ function event(req, _res, next) {
   const ev = get('SELECT * FROM events WHERE code = ?', String(req.params.code).toUpperCase().replace(/[^A-Z0-9]/g, ''));
   if (!ev) return next(new Err(404, 'Diese Veranstaltung gibt es nicht. Prüfe den Code auf der Einladung.'));
   req.ev = ev;
-  const t = cookies(req)[`kr_${ev.code}`];
-  req.guest = guestBy(t, ev.id);
+  // Die Fotobox hat ihr eigenes Cookie. So bleibt ein Handy Gast, auch wenn es zum Testen einmal Fotobox war, und umgekehrt.
+  const own = (/^\/api\/e\/[^/]+\/box(\/|$)/.test(req.path) || req.query.box === '1') && guestBy(cookies(req)[`kb_${ev.code}`], ev.id);
+  req.guest = own || guestBy(cookies(req)[`kr_${ev.code}`], ev.id);
   next();
 }
 function guest(req, _res, next) {
@@ -733,7 +740,7 @@ app.post('/api/e/:code/push/aus', event, guest, (req, res) => { unsubscribePush(
 const say = (l, k, ...v) => (l === 'de' ? k : (l !== 'en' && LANGS.includes(l) && words(l)[k]) || english[k] || k).replace(/\{(\d)\}/g, (_, i) => v[i]);
 const pushTask = (c, soon) => { const ev = evById(c.event_id); if (!ev || phase(ev) === 'vorbei') return; const mins = Math.max(1, Math.round((c.ends - Math.max(Date.now(), c.starts || 0)) / 6e4)), hide = soon && c.secret; notify(ev, 'aufgaben', (l) => (soon ? { title: say(l, 'In 5 Minuten geht es los'), body: hide ? say(l, 'Eine geheime Aufgabe wartet auf dich.') : c.title, tag: `aufgabe-${c.id}` } : { title: say(l, 'Jetzt knipsen: {0}', c.title), body: say(l, 'Noch {0} Minuten, {1} Punkte.', mins, c.points + (c.bonus || 0)), tag: `aufgabe-${c.id}` }), { ttl: soon ? 300 : mins * 60 }); };
 app.post('/api/e/:code/age', event, guest, (req, res) => { if (req.body?.ok !== true) throw new Err(400, 'Bitte bestätige dein Alter.'); if (req.guest.ageset !== null && req.guest.ageset < 18) throw new Err(403, WRONG_AGE); run('UPDATE guests SET age = 18 WHERE id = ?', req.guest.id); res.json({ ok: true }); });
-app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id, way: wayName(req), dev: device(req.get('user-agent')) }));
+app.get('/api/e/:code/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'guest', guest: req.guest.id, ...from(req) }));
 // Persönlicher Link: auf einem anderen Gerät als derselbe Gast weitermachen
 app.get('/g/:code/:token', event, (req, res) => {
   const g = guestBy(req.params.token, req.ev.id);
@@ -758,6 +765,7 @@ function chosen(req) {
   return { ch: ok ? c.id : null, late: !ok, bonus: ok && timed ? c.bonus : 0 };
 }
 app.post('/api/e/:code/upload', event, guest, async (req, res) => {
+  if (req.ev.paused) throw new Err(423, 'Gerade ist eine kurze Pause. Gleich geht es weiter.');
   if (!uploadsOpen(req.ev)) throw new Err(403, 'Hochladen ist für diese Veranstaltung gerade nicht möglich.');
   const size = Math.floor(Number(req.body?.size));
   if (!(size > 0)) throw new Err(400, 'Die Datei ist leer.');
@@ -903,6 +911,7 @@ function program(ev) {
   let media = all(`${MEDIA} WHERE ${PUBLIC} ORDER BY m.taken`, ev.id); if (now.stack) media = bestOf(media);
   media = media.filter((m) => (opt.videos || m.type === 'photo') && (!opt.onlyFav || m.fav));
   const cards = [], rang = ranking(ev.id).filter((r) => r.points > 0).slice(0, 5), url = `${speech.get(`${ev.id}:url`) || PUBLIC_URL}/e/${now.code}`;
+  if (now.paused) return { board: () => null, opt, media: [], cards: [], color: COLORS[now.color] || COLORS.gelb, empty: { title: t('Kurze Pause'), rows: [t('Gleich geht es weiter.')] }, now: null };
   if (opt.qr && url.startsWith('http')) cards.push({ title: t('Mach mit!'), rows: [t('Scanne den Code und knipse los.')], qr: url });
   if (opt.ranking && rang.length) cards.push({ title: t('Rangliste'), rows: rang.map((r, i) => `${i + 1}.  ${r.name}, ${r.points} ${t('Punkte')}`) });
   const c = opt.takeover && challenges(now, false).find((x) => x.starts && x.starts <= Date.now() && x.ends + opt.score * 1000 > Date.now()), over = c && c.ends < Date.now(), pics = c ? media.filter((m) => m.challenge_id === c.id) : [];
@@ -928,7 +937,7 @@ app.get(['/strom/:tv/:file', '/strom/:tv/geraet/:dev/:file'], async (req, res) =
   res.set('Access-Control-Allow-Origin', '*').set('Cross-Origin-Resource-Policy', 'cross-origin'); // Chromecast lädt den Strom aus einer fremden Seite heraus
   if (req.params.dev) schirm.fetched(req.params.dev, Boolean(n));
   if (req.params.dev) { const k = n ? 'Stück' : f; schirm.trace(req.params.dev, k, `${req.method} ${k} ${String(req.get('user-agent') || '').slice(0, 60)}${req.get('range') ? ` ${req.get('range')}` : ''}`, res); }
-  if (n) { const p = piece(ev.id, Number(n[1])); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); return res.type('video/mp2t').set('Cache-Control', 'private, max-age=60').sendFile(p, { cacheControl: false }); }
+  if (n) { const p = piece(ev.id, Number(n[1])); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); if (req.params.dev) { const t = performance.now(), size = fs.statSync(p).size; res.on('finish', () => schirm.speed(req.params.dev, size, performance.now() - t)); } return res.type('video/mp2t').set('Cache-Control', 'private, max-age=60').sendFile(p, { cacheControl: false }); }
   if (req.params.dev && /^film-\d{1,6}\.mp4$/.test(f)) { const p = reelFile(req.params.dev, f); if (!p || !fs.existsSync(p)) throw new Err(404, 'Nicht gefunden'); schirm.fetched(req.params.dev, true); return res.type('video/mp4').set('Cache-Control', 'no-store').sendFile(p, { cacheControl: false }); }
   if (f === 'live.mp4') return endless(ev.id, () => program(ev), req, res, () => req.params.dev && schirm.fetched(req.params.dev, true));
   res.set('Cache-Control', 'no-store').type('application/vnd.apple.mpegurl');
@@ -994,7 +1003,7 @@ app.post('/api/tv/pair', (req, res) => {
   limit('pair', 60, 60e3);
   for (const [k, p] of pairs) if (p.at < Date.now() - 30 * 60e3) pairs.delete(k);
   let c; do c = String(crypto.randomInt(1e4, 1e5)); while (pairs.has(c));
-  const p = { at: Date.now(), poll: token(), tv: null };
+  const p = { at: Date.now(), poll: token(), tv: null, id: token(), ...from(req), seen: Date.now() };
   pairs.set(c, p);
   // Frischer Server ohne Passwort: Der Bildschirm sagt, wo es losgeht
   res.json({ code: c, poll: p.poll, first: !ADMIN_PASSWORD && !storedPw() && !ha.HA ? process.env.HEIM_ADRESSE || '' : '' });
@@ -1002,6 +1011,7 @@ app.post('/api/tv/pair', (req, res) => {
 app.get('/api/tv/pair/:poll', (req, res) => {
   const e = [...pairs].find(([, p]) => p.poll === req.params.poll);
   if (!e) throw new Err(404, 'Abgelaufen');
+  e[1].seen = Date.now();
   if (e[1].tv) pairs.delete(e[0]);
   res.json({ tv: e[1].tv });
 });
@@ -1015,7 +1025,7 @@ const showState = async (req, res) => {
   });
 };
 app.get('/api/tv/:token/state', tv, showState);
-app.get('/api/tv/:token/live', tv, (req, res) => subscribe(req.ev.id, req, res, { role: 'tv' }));
+app.get('/api/tv/:token/live', tv, (req, res) => subscribe(req.ev.id, req, res, { role: 'tv', ...from(req) }));
 app.post('/api/tv/:token/now', tv, (req, res) => {
   const b = req.body || {};
   report(req.ev.id, str(b.by, 40), {
@@ -1026,14 +1036,14 @@ app.post('/api/tv/:token/now', tv, (req, res) => {
 });
 // Dieselbe Slideshow für angemeldete Gäste, ohne den Bildschirm-Schlüssel herauszugeben
 app.get('/api/e/:code/show/state', event, guest, showState);
-app.get('/api/e/:code/show/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'show', guest: req.guest.id }));
+app.get('/api/e/:code/show/live', event, guest, (req, res) => subscribe(req.ev.id, req, res, { role: 'show', guest: req.guest.id, ...from(req) }));
 const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1b1f3b', light: '#0000' } }).then((s) => `data:image/svg+xml;base64,${Buffer.from(s).toString('base64')}`);
 
 /* ---------- Fotobox ---------- */
 // Die Fotobox ist ein eigener Gast mit eigenem Schlüssel. Sie kann Bilder aufnehmen und drucken, aber nichts verwalten.
 const FRAMES = ['farbe', 'sofort', 'film', 'gold', 'konfetti', 'herzen', 'schnee', 'ohne'], FILTERS = ['original', 'sw', 'warm', 'kuehl', 'knallig', 'retro', 'sepia'];
 // frame und filter: womit es losgeht. frames und filters: was die Gäste zur Wahl haben, bei nur einem ist es fest vorgegeben.
-const BOX = { mode: 'beide', frame: 'farbe', frames: FRAMES, filter: 'original', filters: FILTERS, secs: 3, print: 'knopf', max: 36, fit: 'voll' };
+const BOX = { mode: 'beide', frame: 'farbe', frames: FRAMES, filter: 'original', filters: FILTERS, secs: 3, cam: 'vorn', print: 'knopf', max: 36, fit: 'voll' };
 /** Bis 2.7 gab es nur einen Rahmen, an oder aus. So eingerichtete Fotoboxen behalten ihr Aussehen. */
 const OWNFRAMES = [...FRAMES, 'eigen'];
 const boxNow = (b) => (Array.isArray(b.frames) ? b : { ...b, frame: b.frame === false ? 'ohne' : 'farbe', frames: [b.frame === false ? 'ohne' : 'farbe'], filter: 'original', filters: ['original'] });
@@ -1050,6 +1060,7 @@ function ensureBox(ev) {
   saveBox(ev, b);
   return b;
 }
+const released = new Map(); // von der Verwaltung getrennte Fotoboxen
 app.post('/api/box/login', (req, res) => {
   const ev = get('SELECT * FROM events WHERE code = ?', String(req.body?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')), b = ev && boxOf(ev);
   const wrong = !b?.key || !same(String(req.body?.pin || '').replace(/\D/g, ''), b.pin);
@@ -1057,13 +1068,13 @@ app.post('/api/box/login', (req, res) => {
   failing(`box:${ev?.id || 0}`, 60, 60 * 60e3, wrong);
   if (wrong) throw new Err(403, 'Code oder PIN stimmt nicht. Beides steht in der Verwaltung unter „Fotobox“.');
   const f = ensureBox(ev);
-  setCookie(req, res, `kr_${ev.code}`, f.key, 400);
+  setCookie(req, res, `kb_${ev.code}`, f.key, 400);
   res.json({ code: ev.code });
 });
 app.get('/box/:code/:key', event, (req, res) => {
   const b = boxOf(req.ev);
   if (!b?.key || !same(req.params.key, b.key)) return res.redirect('/box');
-  setCookie(req, res, `kr_${req.ev.code}`, b.key, 400);
+  setCookie(req, res, `kb_${req.ev.code}`, b.key, 400);
   res.redirect(`/e/${req.ev.code}/box`);
 });
 const box = (req, _res, next) => { req.box = boxOf(req.ev); next(req.guest && req.guest.id === req.box?.guest ? undefined : new Err(401, 'Bitte melde die Fotobox an.')); };
@@ -1071,10 +1082,10 @@ const printInfo = (ev) => { const b = boxOf(ev) || BOX, l = get("SELECT COUNT(*)
 app.get('/api/e/:code/box/rahmen/:kind', event, box, (req, res) => { if (!['rahmenq', 'rahmenh'].includes(req.params.kind)) throw new Err(404, 'Nicht gefunden'); sendFile(res, path.join(internDir(req.ev.id), `${req.params.kind}.png`), 'private, max-age=86400'); });
 app.get('/api/e/:code/box', event, box, async (req, res) => {
   const { pin: _p, key: _k, guest: _g, ...b } = req.box;
-  setCookie(req, res, `kr_${req.ev.code}`, req.box.key, 400);
+  setCookie(req, res, `kb_${req.ev.code}`, req.box.key, 400);
   res.json({ event: publicEvent(req.ev), box: b, print: printInfo(req.ev) });
 });
-app.get('/api/e/:code/box/live', event, box, (req, res) => subscribe(req.ev.id, req, res, { role: 'box', guest: req.guest.id }));
+app.get('/api/e/:code/box/live', event, box, (req, res) => subscribe(req.ev.id, req, res, { role: 'box', guest: req.guest.id, ...from(req) }));
 app.get('/api/e/:code/box/qr/:mid', event, box, async (req, res) => {
   // Kurz warten, bis das Bild geprüft ist
   const read = () => get('SELECT * FROM media WHERE id = ? AND guest_id = ?', req.params.mid, req.guest.id);
@@ -1094,10 +1105,12 @@ app.post('/api/e/:code/box/print', event, box, (req, res) => {
   res.json(printInfo(req.ev));
 });
 app.post('/api/e/:code/box/exit', event, box, (req, res) => {
-  const wrong = !same(String(req.body?.pin || '').replace(/\D/g, ''), req.box.pin);
+  // Trennt die Hauptverwaltung das Gerät, braucht es keine PIN
+  const sent = released.get(String(req.body?.frei || '')) > Date.now() - 10 * 60e3;
+  const wrong = !sent && !same(String(req.body?.pin || '').replace(/\D/g, ''), req.box.pin);
   failing(`box:${ipOf(req)}`, 10, 10 * 60e3, wrong);
   if (wrong) throw new Err(403, 'Die PIN stimmt nicht.');
-  setCookie(req, res, `kr_${req.ev.code}`, '', 0);
+  setCookie(req, res, `kb_${req.ev.code}`, '', 0); if (cookies(req)[`kr_${req.ev.code}`] === req.box.key) setCookie(req, res, `kr_${req.ev.code}`, '', 0);
   res.json({ ok: true });
 });
 setOnPrint(() => { for (const { id } of all('SELECT id FROM events WHERE box IS NOT NULL OR id IN (SELECT event_id FROM prints)')) { const ev = evById(id); send(id, 'druck', printInfo(ev), (c) => c.role === 'box'); send(id, 'druck', printState(ev), (c) => c.role === 'admin'); } });
@@ -1106,7 +1119,7 @@ setOnPrint(() => { for (const { id } of all('SELECT id FROM events WHERE box IS 
 app.use('/api/admin/events', admin);
 app.use('/api/admin/drucker', admin);
 const printState = (ev) => ({ list: printList(ev.id), used: printed(ev.id), hint: printerHint() });
-const boxView = async (req, ev) => { const b = ensureBox(ev), link = `${base(req)}/box/${ev.code}/${b.key}`; return { ...b, key: undefined, guest: undefined, link, qr: await qr(link), url: `${base(req)}/box`, printer: isBoss(req) ? printerConfig() : printerConfig() && {}, boss: isBoss(req), prints: printState(ev) }; };
+const boxView = async (req, ev) => { const b = ensureBox(ev), link = `${base(req)}/box/${ev.code}/${b.key}`; return { ...b, key: undefined, guest: undefined, camera: /^https:|^http:\/\/(localhost|127\.)/.test(link), link, qr: await qr(link), url: `${base(req)}/box`, printer: isBoss(req) ? printerConfig() : printerConfig() && {}, boss: isBoss(req), prints: printState(ev) }; };
 /** Fragt den Drucker und sagt in Worten, ob er bereit ist */
 async function printerStatus(c) {
   if (!c) return null;
@@ -1275,7 +1288,7 @@ app.put('/api/admin/events/:eid/guests/:gid/admin', boss, fresh, (req, res) => {
 /** Gästeliste berichtigen: Name und Alter */
 app.get('/api/admin/events/:eid/verbindungen', (req, res) => {
   const now = online(req.ev.id), sum = new Map(usageOf(req.ev.id).map((u) => [u.id, u])), box = boxOf(req.ev)?.guest;
-  const guests = all('SELECT id, name FROM guests WHERE event_id = ?', req.ev.id).filter((g) => g.id !== box && (sum.has(g.id) || now.has(g.id))).map((g) => { const u = sum.get(g.id), c = now.get(g.id); return { ...g, on: Boolean(c), way: c?.way || u?.way || '', dev: c?.dev || '', up: u?.up || 0, down: u?.down || 0, seen: u?.seen || Date.now() }; });
+  const guests = all('SELECT id, name FROM guests WHERE event_id = ?', req.ev.id).filter((g) => g.id !== box && (sum.has(g.id) || now.has(g.id))).map((g) => { const u = sum.get(g.id), c = now.get(g.id); return { ...g, on: Boolean(c), way: c?.way || u?.way || '', dev: c?.dev || '', ...(c ? { since: c.since, ms: c.ms ?? null, mbit: c.mbit ?? null, net: c.net || '', quiet: plain(c).quiet } : {}), up: u?.up || 0, down: u?.down || 0, seen: u?.seen || Date.now() }; });
   res.set('Cache-Control', 'no-store').json({ guests: guests.sort((a, b) => b.on - a.on || b.seen - a.seen) });
 });
 app.patch('/api/admin/events/:eid/guests/:gid', (req, res) => {
@@ -1293,6 +1306,18 @@ app.patch('/api/admin/events/:eid/guests/:gid', (req, res) => {
   }
   pushRanking(ev.id); res.json({ ranking: ranking(ev.id) });
 });
+/* Extrapunkte: vergeben, abziehen und zurücknehmen */
+const guestIn = (req) => { const g = get('SELECT * FROM guests WHERE id = ? AND event_id = ?', Number(req.params.gid) || 0, req.ev.id); if (!g || boxOf(req.ev)?.guest === g.id) throw new Err(404, 'Diesen Gast gibt es nicht mehr.'); return g; };
+const awards = (g) => ({ list: all('SELECT id, points, why, who, at FROM awards WHERE guest_id = ? ORDER BY at DESC, id DESC LIMIT 50', g.id), ranking: ranking(g.event_id) });
+app.get('/api/admin/events/:eid/guests/:gid/punkte', (req, res) => res.json(awards(guestIn(req))));
+app.post('/api/admin/events/:eid/guests/:gid/punkte', (req, res) => {
+  const g = guestIn(req), n = Math.round(Number(req.body?.points)), why = str(req.body?.why, 80); limit(`punkte:${session(req).id}`, 60, 60e3);
+  if (!Number.isFinite(n) || !n || Math.abs(n) > 1000) throw new Err(400, 'Gib eine Zahl zwischen 1 und 1000 ein.');
+  const has = ranking(req.ev.id).find((x) => x.id === g.id)?.points || 0; if (n < 0 && -n > has) throw new Err(409, 'So viele Punkte hat dieser Gast nicht.');
+  run('INSERT INTO awards (event_id, guest_id, points, why, who, at) VALUES (?, ?, ?, ?, ?, ?)', req.ev.id, g.id, n, why, me(req)?.name || '', Date.now());
+  pushRanking(req.ev.id); send(req.ev.id, 'punkte', { n, why }, (c) => c.role === 'guest' && c.guest === g.id); res.json(awards(g));
+});
+app.delete('/api/admin/events/:eid/guests/:gid/punkte/:pid', (req, res) => { const g = guestIn(req); run('DELETE FROM awards WHERE id = ? AND guest_id = ?', Number(req.params.pid) || 0, g.id); pushRanking(req.ev.id); res.json(awards(g)); });
 /** Vom Gast zur Verwaltung: Das Handy ist bekannt, und die Hauptverwaltung hat die Rechte erteilt */
 app.post('/api/e/:code/verwalten', event, guest, (req, res) => {
   if (isAdmin(req) && mayEvent(req, req.ev.id)) return res.json({ ok: true });
@@ -1618,9 +1643,15 @@ function sendTo(ev, id, here = PUBLIC_URL) {
   playlist(ev.id, () => program(ev)).catch(() => {}); // rechnet schon die ersten Bilder, während das Gerät startet
   schirm.start(id, ev.id, ev.name, links.map((u) => `${u}/strom/${ev.tv}/geraet/${id}/`), home ? new URL(home).hostname : undefined, (dev) => reel(dev, ev.id, () => program(ev)));
 }
-const screenList = (req, ev) => ({ boss: isBoss(req), airplay: airplayReady(), list: schirm.screens(ev.id) });
+/** Wer ein Gerät belegt. Den Namen fremder Veranstaltungen erfährt nur, wer sie auch verwalten darf. */
+const holder = (req, id) => { const e = id && evById(id); return e ? { name: mayEvent(req, id) ? e.name : '', id: mayEvent(req, id) ? id : null } : null; };
+const screenList = (req, ev) => ({ boss: isBoss(req), airplay: airplayReady(), list: schirm.screens(ev.id).map((x) => ({ ...x, ev: undefined, by: x.state === 'andere' ? holder(req, x.ev) : null })),
+  own: clients('tv').filter((c) => c.ev === ev.id).map(plain), other: clients('tv').filter((c) => c.ev !== ev.id && mayEvent(req, c.ev)).map((c) => ({ ...plain(c), by: holder(req, c.ev) })) });
 schirm.setOnBoot((id, evId) => { const ev = evById(evId); if (ev) sendTo(ev, id); });
-schirm.setOnScreens((id) => { send(id, 'schirme', {}, (c) => c.role === 'admin'); send(id, 'tv', { count: tvCount(id) + schirm.count(id) }, (c) => c.role === 'admin'); });
+// Belegt eine Veranstaltung ein Gerät, sehen das auch die anderen sofort
+const tellScreens = () => { for (const ev of new Set(clients('admin').map((c) => c.ev))) send(ev, 'schirme', {}, (c) => c.role === 'admin'); };
+setOnMove(tellScreens);
+schirm.setOnScreens((id) => { tellScreens(); send(id, 'tv', { count: tvCount(id) + schirm.count(id) }, (c) => c.role === 'admin'); });
 setExtraScreens(schirm.count);
 const nearby = (req) => { const l = [homeNow(), ha.home(), PUBLIC_URL].map((u) => { try { return new URL(u).hostname; } catch { return ''; } }); if (!foreign(req)) l.push(String(clientIp(req)).replace(/^::ffff:/, '')); for (const [n, a] of Object.entries(os.networkInterfaces())) if (!/^(docker|br-|veth|hassio|tailscale|utun)/.test(n)) l.push(...a.filter((x) => !x.internal && !x.address.startsWith('172.')).map((x) => x.address)); return [...new Set(l)].filter(schirm.homeIp); };
 app.get('/api/admin/events/:eid/schirme', (req, res) => { res.json(screenList(req, req.ev)); });
@@ -1640,12 +1671,86 @@ app.post('/api/admin/events/:eid/schirme/:id/koppeln', boss, async (req, res) =>
 });
 app.post('/api/admin/events/:eid/schirme/:id', (req, res) => {
   limit('senden', 30, 60e3); const { ev } = req, id = screenId(req), l = DICT.has(String(req.body?.lang)) ? String(req.body.lang) : 'de', x = schirm.screens(ev.id).find((y) => y.id === id);
-  if (x.state === 'andere' && !isBoss(req)) throw new Err(409, 'Dort läuft gerade eine andere Veranstaltung.');
+  // Wer zuerst verbunden ist, behält das Gerät. Nur die Hauptverwaltung kann es nach einer Rückfrage übernehmen.
+  if (x.state === 'andere' && !(isBoss(req) && req.body?.nimm === true)) throw new Err(409, 'Dieses Gerät ist schon für eine andere Veranstaltung verbunden.', { taken: true });
   speech.set(ev.id, l === 'de' ? {} : { ...english, ...words(l) }); speech.set(`${ev.id}:url`, base(req));
   sendTo(ev, id, base(req));
   res.json(screenList(req, ev));
 });
 app.post('/api/admin/events/:eid/schirme/:id/ende', (req, res) => { const id = screenId(req); if (schirm.screens(req.ev.id).find((y) => y.id === id).state !== 'andere' || isBoss(req)) schirm.stop(id); res.json(screenList(req, req.ev)); });
+/* ---------- Alle Geräte auf einen Blick, nur für die Hauptverwaltung ---------- */
+/** Wie stark ist der Rechner gerade ausgelastet? Alle fünf Sekunden gemessen und geglättet, über alle Programme darauf. */
+let cores = null, cpuNow = 0;
+setInterval(() => { const c = os.cpus().reduce((a, { times: t }) => ({ idle: a.idle + t.idle, all: a.all + t.user + t.nice + t.sys + t.irq + t.idle }), { idle: 0, all: 0 }); if (cores && c.all > cores.all) { const p = (1 - (c.idle - cores.idle) / (c.all - cores.all)) * 100; cpuNow = cpuNow ? cpuNow * 0.6 + p * 0.4 : p; } cores = c; }, 5000).unref();
+/** Im Container kann der Arbeitsspeicher enger begrenzt sein als am ganzen Gerät */
+const box4 = (f) => { try { return Number(fs.readFileSync(`/sys/fs/cgroup/${f}`, 'utf8')) || 0; } catch { return 0; } };
+function memory() {
+  const total = os.totalmem(), whole = { used: total - os.freemem(), total }, max = box4('memory.max'); if (!(max > 0 && max < total)) return whole;
+  let cache = 0; try { cache = Number(/^inactive_file (\d+)/m.exec(fs.readFileSync('/sys/fs/cgroup/memory.stat', 'utf8'))?.[1]) || 0; } catch { /* egal */ }
+  const mine = { used: Math.max(0, box4('memory.current') - cache), total: max }; return mine.used / mine.total > whole.used / whole.total ? mine : whole;
+}
+const strain = () => { const d = fs.statfsSync(DATA), w = waitingFor(), m = memory(); return { cpu: Math.round(cpuNow), cores: os.cpus().length, jam: jam(), mem: m, disk: { free: d.bavail * d.bsize, total: d.blocks * d.bsize, min: MIN_FREE }, streams: { now: running(), max: MOST }, work: w.fotos + w.videos, people: clients('guest', 'show').length }; };
+const deviceMap = () => {
+  const names = new Map(all('SELECT id, name FROM guests').map((g) => [g.id, g.name])), boxes = new Set(all('SELECT * FROM events WHERE box IS NOT NULL').map((e) => boxOf(e)?.guest));
+  const seen = new Set(), guests = clients('guest', 'show').sort((a, b) => b.since - a.since).filter((c) => !boxes.has(c.guest) && !seen.has(c.guest) && seen.add(c.guest));
+  return {
+    now: Date.now(), address: PUBLIC_URL || null, home: homeNow() || ha.home() || null, server: strain(),
+    events: all('SELECT * FROM events ORDER BY starts DESC').map((e) => ({ id: e.id, name: e.name, hex: COLORS[e.color] || COLORS.gelb, phase: phase(e), paused: e.paused || null, trip: Boolean(e.trip) })),
+    devices: [
+      ...clients('tv').map((c) => ({ ...plain(c), kind: 'tv' })), ...clients('box').map((c) => ({ ...plain(c), kind: 'box', guest: undefined })),
+      ...schirm.everything().map((x) => ({ ...x, way: 'wlan' })),
+      ...[...pairs].filter(([, p]) => !p.tv && p.seen > Date.now() - 12e3).map(([code, p]) => ({ id: p.id, kind: 'neu', code, way: p.way, dev: p.dev, since: p.at, ev: null })),
+      ...guests.map((c) => ({ ...plain(c), kind: 'gast', name: names.get(c.guest) || '' })),
+    ],
+  };
+};
+app.get('/api/admin/server/geraete', admin, boss, (_req, res) => res.set('Cache-Control', 'no-store').json(deviceMap()));
+const goneDevice = () => new Err(404, 'Dieses Gerät ist nicht mehr verbunden.');
+app.post('/api/admin/server/geraete/:id/:act', admin, boss, (req, res) => {
+  limit('geraete', 60, 60e3); const { id, act } = req.params, c = clientById(id), dev = schirm.everything().find((x) => x.id === id), wait = [...pairs.values()].find((p) => p.id === id);
+  if (act === 'trennen') {
+    if (dev) schirm.stop(id); else if (c?.role === 'tv') { tell(c, 'trennen', {}); setTimeout(() => c.res.end(), 1500); }
+    else if (c?.role === 'box') { released.set(id, Date.now()); tell(c, 'trennen', { frei: id }); } else throw goneDevice();
+  } else if (act === 'zuordnen') {
+    const ev = evById(Number(req.body?.ev)); if (!ev) throw new Err(404, 'Diese Veranstaltung gibt es nicht.');
+    if (wait) wait.tv = ev.tv;
+    else if (dev) {
+      if (!dev.paired) throw new Err(409, 'Dieses Gerät muss zuerst unter „Slideshow“ gekoppelt werden.');
+      const l = DICT.has(String(req.body?.lang)) ? String(req.body.lang) : 'de'; speech.set(ev.id, l === 'de' ? {} : { ...english, ...words(l) }); speech.set(`${ev.id}:url`, base(req)); sendTo(ev, id, base(req));
+    } else if (c?.role === 'tv') tell(c, 'wechsel', { tv: ev.tv });
+    else if (c?.role === 'box') { ensureBox(ev); released.set(id, Date.now()); tell(c, 'wechsel', { zu: `/box/${ev.code}/${boxOf(evById(ev.id)).key}`, frei: id }); } else throw goneDevice();
+  } else if (act === 'zeigen') { if (c?.role !== 'tv') throw goneDevice(); tell(c, 'zeigen', { text: str(req.body?.text, 40) }); } else throw new Err(400, 'Unbekannter Befehl');
+  res.json({ ok: true });
+});
+/** Ein Gerät antwortet auf den Puls. Seine Kennung kennt nur es selbst. */
+app.post('/api/puls/:id', (req, res) => { res.json({ ok: answer(req.params.id, req.body || {}) }); });
+setInterval(() => { for (const [k, t] of released) if (t < Date.now() - 10 * 60e3) released.delete(k); }, 60e3).unref();
+
+/* ---------- Laufzeit: starten, pausieren, verlängern, beenden ---------- */
+app.post('/api/admin/events/:eid/lauf', (req, res) => {
+  const { ev } = req, now = Date.now(), act = req.body?.do, id = ev.id; let { starts, ends, paused } = ev;
+  if (act === 'start') {
+    if (phase(ev) !== 'geplant') throw new Err(409, 'Sie läuft schon oder ist vorbei.');
+    starts = ev.trip ? new Date(now).setHours(0, 0, 0, 0) : now;
+    run('UPDATE challenges SET starts = starts + ?1, ends = ends + ?1 WHERE event_id = ?2 AND starts IS NOT NULL', starts - ev.starts, id);
+  } else if (act === 'pause') { if (phase(ev) !== 'laeuft' || paused) throw new Err(409, 'Pausieren geht nur, solange sie läuft.'); paused = now; } else if (act === 'weiter') {
+    if (!paused) throw new Err(409, 'Sie ist nicht pausiert.');
+    // Laufende Countdowns bekommen die Pause gutgeschrieben, verpasste beginnen entsprechend später
+    run("UPDATE challenges SET starts = CASE WHEN starts > ?1 THEN starts + ?2 ELSE starts END, ends = ends + ?2 WHERE event_id = ?3 AND state = 'active' AND ends > ?1 AND COALESCE(starts, 0) <= ?4", paused, now - paused, id, now); paused = null;
+  } else if (act === 'ende') {
+    if (phase(ev) !== 'laeuft') throw new Err(409, 'Sie läuft gerade nicht.');
+    if (now <= starts) throw new Err(409, 'Sie hat gerade erst begonnen.');
+    ends = now - 1; paused = null;
+    run("UPDATE challenges SET ends = ?1 WHERE event_id = ?2 AND state = 'active' AND ends > ?1 AND COALESCE(starts, 0) <= ?1", now, id); run("UPDATE challenges SET state = 'draft' WHERE event_id = ? AND state = 'active' AND starts > ?", id, now);
+  } else if (act === 'laenger') {
+    if (phase(ev) === 'geplant') throw new Err(409, 'Sie hat noch nicht begonnen.');
+    ends = Math.max(now, ends) + Math.round(clamp(req.body?.mins, 5, 14 * 1440, 60)) * 60e3; if (ev.trip) ends = new Date(ends).setHours(23, 59, 0, 0);
+  } else throw new Err(400, 'Unbekannter Befehl');
+  // Endet sie später, wandert die Löschfrist mit
+  run('UPDATE events SET starts = ?1, ends = ?2, paused = ?3, purge_at = CASE WHEN purge_at IS NOT NULL AND ?2 > ends THEN purge_at + ?2 - ends ELSE purge_at END WHERE id = ?4', starts, ends, paused, id);
+  keepTidy(id); pushEvent(id); pushChallenges(id); watchAccess();
+  res.json({ event: adminEvent(evById(id)) });
+});
 app.post('/api/admin/events/:eid/remote', (req, res) => {
   if (!['next', 'prev', 'pause', 'play', 'ranking', 'challenges', 'show', 'score'].includes(req.body?.cmd)) throw new Err(400, 'Unbekannter Befehl');
   send(req.ev.id, 'remote', { cmd: req.body.cmd, id: req.body.id }, (c) => c.role === 'tv');
@@ -1663,6 +1768,7 @@ app.patch('/api/admin/events/:eid/box', async (req, res) => {
     if (known.includes(x[one])) { b[one] = x[one]; if (!b[many].includes(x[one])) b[many] = known.filter((k) => k === x[one] || b[many].includes(k)); }
     if (!b[many].includes(b[one])) b[one] = b[many][0];
   }
+  if (['vorn', 'hinten'].includes(x.cam)) b.cam = x.cam;
   if ('secs' in x) b.secs = Math.round(clamp(x.secs, 2, 10, 3));
   if (['aus', 'knopf', 'auto'].includes(x.print)) b.print = x.print;
   if ('max' in x) b.max = Math.round(clamp(x.max, 0, 2000, 36));
@@ -1733,7 +1839,9 @@ app.get('/v/:v/:file', (req, res, next) => {
 // Fehler aus dem Browser, damit sie sich später nachvollziehen lassen
 app.post('/api/fehler', (req, res) => {
   limit(`fehler:${ipOf(req)}`, 10, 10 * 60e3); limit('fehler', 200, 60 * 60e3);
-  note('browser', { text: clean(str(req.body?.text, 400)), wo: clean(str(req.body?.wo, 200)).replace(/\/v\/[^/]+/, ''), seite: str(req.body?.seite, 20), geraet: device(req.get('user-agent')) });
+  // Gemerkt wird nur die Nummer der Veranstaltung, nicht ihr Code
+  const c = String(req.body?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12), nr = Number(req.body?.ev) || 0, ev = (c && get('SELECT id FROM events WHERE code = ?', c)?.id) || (nr && isAdmin(req) && mayEvent(req, nr) ? nr : undefined);
+  note('browser', { ev, text: clean(str(req.body?.text, 400)), wo: clean(str(req.body?.wo, 200)).replace(/\/v\/[^/]+/, ''), seite: str(req.body?.seite, 20), geraet: device(req.get('user-agent')) });
   res.json({ ok: true });
 });
 app.get('/api/health', (req, res) => { if (same(String(req.get('x-knipsrunde-selbst') || ''), weg.SECRET)) weg.mark(clientIp(req)); res.json({ ok: Boolean(get('SELECT 1 x')), i: aussen.PROOF }); });
@@ -1757,17 +1865,19 @@ app.get('/admin.webmanifest', (_req, res) => res.type('application/manifest+json
 }));
 // Seitenaufrufe über die unverschlüsselte Heimnetz-Adresse auf https umleiten. Wer dort schon Gast ist,
 // bleibt derselbe Gast. Notausgang bei Internetausfall: einmal ?lokal=1 anhängen.
-app.get(['/', '/admin', '/box', '/box/:code/:key', '/tv', '/tv/:token', '/e/:code'], (req, res, next) => {
+app.get(['/', '/admin', '/box', '/box/:code/:key', '/e/:code/box', '/tv', '/tv/:token', '/e/:code'], (req, res, next) => {
   if (!SECURE || req.ha || req.get('host') === SECURE.host || req.get('cf-connecting-ip') || (!ADMIN_PASSWORD && !storedPw())) return next();
   if (req.query.lokal) { setCookie(req, res, 'kr_lokal', '1', 1); return next(); }
   if (cookies(req).kr_lokal) return next();
   // Direkter Weg im WLAN, oder das Internet ist gerade weg: hier bleiben
-  if ((req.params.code && (req.query.direkt || cookies(req).kr_direkt)) || weg.down()) return next();
+  // Die Kamera gibt es nur über https, für die Fotobox gilt der direkte Weg deshalb nicht
+  const isBox = /^\/box(\/|$)|^\/e\/[^/]+\/box\/?$/.test(req.path);
+  if ((!isBox && req.params.code && (req.query.direkt || cookies(req).kr_direkt)) || weg.down()) return next();
   // Ist der Zugang von außen gerade zu, führt der Umweg ins Leere
   const zu = aussen.state(); if (zu.step === 'pause' || (!rulesNow().admin && /^\/admin/.test(req.path)) || (FIXED_URL && !lage().open && !/^\/admin/.test(req.path))) return next();
   const to = new URL(req.originalUrl.replace(/^\/+/, '/'), SECURE);
   const c = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), t = cookies(req)[`kr_${c}`];
-  if (c && t && !req.query.g) to.searchParams.set('g', t);
+  if (isBox) { const k = cookies(req)[`kb_${c}`]; if (c && k && !req.params.key) to.pathname = `/box/${c}/${k}`; } else if (c && t && !req.query.g) to.searchParams.set('g', t);
   res.set('Cache-Control', 'no-store').redirect(to.href);
 });
 /* Sprache des Geräts: Fehlende Texte einer Sprache erscheinen auf Englisch */
@@ -1798,10 +1908,13 @@ app.get('/e/:code/reise', page('reise.html'));
 app.get('/admin', page('admin.html'));
 app.get(['/tv', '/tv/:token', '/e/:code/live'], page('tv.html'));
 app.get(['/box', '/e/:code/box'], page('box.html'));
-app.get('/box.webmanifest', (_req, res) => res.type('application/manifest+json').json({
-  id: '/box', name: 'Knipsrunde Fotobox', short_name: 'Fotobox', lang: 'de', start_url: '/box', scope: '/',
+// Auf dem Home-Bildschirm des iPhones fehlen die Cookies aus Safari. Die Startadresse meldet die Fotobox deshalb selbst an.
+const boxApp = (start) => ({
+  id: '/box', name: 'Knipsrunde Fotobox', short_name: 'Fotobox', lang: 'de', start_url: start, scope: '/',
   display: 'fullscreen', background_color: '#14172c', theme_color: '#14172c', icons: icons('koralle'),
-}));
+});
+app.get('/box.webmanifest', (_req, res) => res.type('application/manifest+json').json(boxApp('/box')));
+app.get('/api/e/:code/box/app.webmanifest', event, box, (req, res) => res.set('Cache-Control', 'private, no-store').type('application/manifest+json').json(boxApp(`/box/${req.ev.code}/${req.box.key}`)));
 app.use((req, res, next) => { // Texte und Vektorbilder verkleinert, alles andere liefert express.static
   if (!['GET', 'HEAD'].includes(req.method) || !/^\/[\w./-]+\.(js|css|svg|md|txt|json)$/.test(req.path) || req.path.includes('..')) return next();
   res.set('Cache-Control', 'no-cache'); if (!small(req, res, path.join(PUB, req.path))) next();
@@ -1840,10 +1953,10 @@ work();
 let ticked = Date.now(), lastLook = Date.now();
 setInterval(() => {
   const from = ticked, now = ticked = Date.now();
-  const due = all("SELECT * FROM challenges WHERE state = 'active' AND ((starts > ?1 AND starts <= ?2) OR (ends > ?1 AND ends <= ?2))", from, now);
+  const due = all("SELECT * FROM challenges WHERE state = 'active' AND event_id NOT IN (SELECT id FROM events WHERE paused IS NOT NULL) AND ((starts > ?1 AND starts <= ?2) OR (ends > ?1 AND ends <= ?2))", from, now);
   for (const id of new Set(due.map((c) => c.event_id))) pushChallenges(id);
   for (const c of due) if (c.starts > from && c.starts <= now && phase(evById(c.event_id)) !== 'geplant') { send(c.event_id, 'blitz', chView(c)); pushTask(c); }
-  const M5 = 5 * 6e4; for (const c of all("SELECT * FROM challenges WHERE state = 'active' AND starts > ? AND starts <= ?", from + M5, now + M5)) pushTask(c, true);
+  const M5 = 5 * 6e4; for (const c of all("SELECT * FROM challenges WHERE state = 'active' AND event_id NOT IN (SELECT id FROM events WHERE paused IS NOT NULL) AND starts > ? AND starts <= ?", from + M5, now + M5)) pushTask(c, true);
   if (now - lastLook >= 20e3) { party(lastLook, now); lastLook = now; }
 }, 1000).unref();
 // Rund um die Feier: am Vortag, zum Beginn und bevor die Galerie schließt

@@ -141,17 +141,29 @@ export const role = (r) => r?.adm > 0 && h('span', { class: 'role' }, icon('key'
 export const avatar = (name, first) => h('span', { class: `av ${first ? 'first' : ''}` }, first && crown(), initials(name));
 export function initials(name) { const p = name.trim().split(/\s+/); return ([...p[0]][0] + (p[1] ? [...p[1]][0] : '')).toUpperCase(); }
 
+/* Tempo der letzten größeren Dateien in Mbit/s, damit die Verwaltung langsame Geräte erkennt */
+const tempo = [];
+try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const ms = e.responseEnd - e.responseStart; if (e.transferSize > 3e4 && ms > 4) { tempo.push(e.transferSize * 8 / ms / 1000); if (tempo.length > 7) tempo.shift(); } } }).observe({ type: 'resource', buffered: true }); } catch { /* älterer Browser */ }
+/** Zusätzliche Messwerte einer Seite, zum Beispiel Bilder je Sekunde */
+export const vitals = {};
+function pulse(id) {
+  const mid = [...tempo].sort((a, b) => a - b)[Math.floor(tempo.length / 2)];
+  fetch(at(`/api/puls/${id}`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ net: navigator.connection?.type || '', mbit: mid, w: Math.round(screen.width * devicePixelRatio), h: Math.round(screen.height * devicePixelRatio), ...vitals }) }).catch(() => {});
+}
 /** Live-Verbindung; meldet nach jeder Unterbrechung `again`, damit der Stand neu geladen wird. */
 export function live(url, handlers, again) {
-  let first = true, es, retry;
+  let first = true, es, retry, heard = 0;
   const open = () => {
-    es = new EventSource(at(url));
+    es?.close(); heard = 0; es = new EventSource(at(url));
     es.onopen = () => { dispatchEvent(new CustomEvent('verbindung', { detail: true })); if (!first) again(); first = false; };
     es.onerror = () => { dispatchEvent(new CustomEvent('verbindung', { detail: false })); if (es.readyState === 2) { clearTimeout(retry); retry = setTimeout(open, 5000); } };
+    es.addEventListener('puls', (e) => { heard = Date.now(); pulse(JSON.parse(e.data).id); });
     for (const [k, fn] of Object.entries(handlers)) es.addEventListener(k, (e) => fn(JSON.parse(e.data)));
   };
   open();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && es.readyState === 2) { clearTimeout(retry); open(); } });
+  // Nach Standby hält das iPhone eine tote Leitung oft für offen. Bleibt der Puls aus, wird sie neu aufgebaut.
+  const check = () => { if (!document.hidden && (es.readyState === 2 || (heard && Date.now() - heard > 45e3))) { clearTimeout(retry); open(); } };
+  document.addEventListener('visibilitychange', check); addEventListener('online', check); setInterval(check, 10e3);
 }
 /** Wo steht eine Challenge gerade? planned: kommt noch, timed: Countdown läuft, open: ohne Zeitdruck, dazu draft und closed */
 export const taskPhase = (c) => { const now = serverClock.now(); return ['draft', 'closed'].includes(c.state) ? c.state : c.starts > now ? 'planned' : c.ends > now ? 'timed' : c.ends && !c.after ? 'closed' : 'open'; };

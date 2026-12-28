@@ -3,6 +3,7 @@ import net from 'node:net';
 import { get, run } from './db.js';
 import { airplayInfo, airplayReady, job } from './airplay.js';
 import { Cast, castInfo } from './cast.js';
+import { note } from './protokoll.js';
 
 const HOME = /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(\.\d{1,3})?$/, PORTS = { cast: Number(process.env.CAST_PORT) || 8009, airplay: Number(process.env.AIRPLAY_PORT) || 7000 };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -36,8 +37,15 @@ export const search = (near) => (busy ??= (async () => {
 })().finally(() => { busy = null; }));
 export const add = async (ip) => { const r = await look([ip]); return merge(r.out, r.checked); };
 export function remove(id) { stop(id); save(load().filter((x) => x.id !== id)); }
-export const screens = (ev) => load().map((x) => { const s = live.get(x.id); return { id: x.id, kind: x.kind, name: x.name, model: x.model, ip: x.ip, paired: x.kind === 'cast' || Boolean(x.key), state: s ? (s.ev === ev ? s.state : 'andere') : null, error: fails.get(x.id) || null }; });
+export const screens = (ev) => load().map((x) => { const s = live.get(x.id); return { id: x.id, kind: x.kind, name: x.name, model: x.model, ip: x.ip, paired: x.kind === 'cast' || Boolean(x.key), state: s ? (s.ev === ev ? s.state : 'andere') : null, ev: s?.ev ?? null, since: s?.from ?? null, error: fails.get(x.id) || null }; });
 const fails = new Map();
+/** Alle bekannten Geräte samt Veranstaltung, für die Übersicht unter „Server“ */
+export const everything = () => load().map((x) => { const s = live.get(x.id); return { id: x.id, kind: x.kind, name: x.name, dev: x.model || '', ip: x.ip, paired: x.kind === 'cast' || Boolean(x.key), ev: s?.ev ?? null, state: s?.state || null, since: s?.from ?? null, mbit: s?.mbit ?? null, late: Math.round(s?.late || 0), error: fails.get(x.id) || null }; });
+/** Ein Stück mit zwei Sekunden Bild ist beim Gerät angekommen. Dauert das länger als zwei Sekunden, stockt dort die Slideshow. */
+export function speed(id, bytes, ms) {
+  const s = live.get(id); if (!s) return; if (ms > 15 && bytes > 1e5) { const m = Math.min(1000, bytes * 8 / ms / 1000); s.mbit = Math.round((s.mbit ? s.mbit * 0.7 + m * 0.3 : m) * 10) / 10; }
+  s.late = ms > 2000 ? Math.min(9, s.late + 1) : Math.max(0, s.late - 0.2);
+}
 
 /* ---------- Koppeln: Der Fernseher zeigt eine PIN ---------- */
 export const pairStart = (id) => new Promise((ok, no) => {
@@ -58,7 +66,7 @@ export function trace(id, kind, text, res) { const s = live.get(id); if (!s) ret
 export function stop(id, why) {
   const s = live.get(id); if (!s) return; s.off = true; live.delete(id); remember(); s.j?.stop(); s.film?.close();
   if (s.c) { const c = s.c; c.onEnd = () => {}; (async () => { if (!c.s?.destroyed) await c.stop(); })().catch(() => {}).finally(() => c.close()); }
-  if (why) fails.set(id, why); notify(s.ev);
+  if (why) { fails.set(id, why); note('geraet', { ev: s.ev, text: `${id.startsWith('cast-') ? 'Chromecast' : 'AirPlay'}: ${why}` }); } notify(s.ev);
 }
 export const count = (ev) => { let n = 0; for (const s of live.values()) if (s.ev === ev && s.state === 'laeuft') n++; return n; };
 export const stopEvent = (ev) => { for (const [id, s] of live) if (s.ev === ev) stop(id); };
@@ -68,7 +76,7 @@ const remember = () => run("INSERT INTO kv VALUES ('sendungen', ?) ON CONFLICT (
 export const setOnBoot = (fn) => { let o = null; try { o = JSON.parse(get("SELECT v FROM kv WHERE k = 'sendungen'")?.v || 'null'); } catch { /* egal */ } if (o?.l?.length && Date.now() - o.at < 12 * 36e5) setTimeout(() => { for (const [id, ev] of o.l) if (!live.has(id) && load().some((x) => x.id === id)) { console.log('Sendung wird fortgesetzt.'); fn(id, ev); } }, 4000); };
 export function start(id, ev, title, links, address, film) {
   const d = load().find((x) => x.id === id); if (!d) throw new Error('fehlt'); stop(id); fails.delete(id);
-  const s = { ev, state: 'startet', make: film }; live.set(id, s); remember(); notify(ev);
+  const s = { ev, state: 'startet', make: film, from: Date.now(), late: 0 }; live.set(id, s); remember(); notify(ev);
   (d.kind === 'cast' ? cast : air)(s, d, title, links, address).catch((e) => { if (!s.off) { console.error(`${d.kind === 'cast' ? 'Chromecast' : 'AirPlay'}:`, e.message); stop(id, ['koppeln', 'weg', 'abgelehnt'].includes(e.message) ? e.message : /ECONN|EHOST|ENET|ETIMEDOUT|getrennt|keine Antwort/.test(`${e.code} ${e.message}`) ? 'weg' : 'fehler'); } });
 }
 /** Wartet, bis das Gerät Bilder abholt */

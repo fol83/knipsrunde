@@ -34,6 +34,8 @@ for (const [k, art] of [['error', 'fehler'], ['warn', 'warnung'], ['log', 'info'
 /* ---------- Messwerte alle fünf Minuten ---------- */
 const lag = monitorEventLoopDelay({ resolution: 20 }); lag.enable();
 let routes = new Map(), works = new Map(), cpu = process.cpuUsage(), since = Date.now(), extra = () => ({});
+/** Wie lange Anfragen gerade warten müssen, bis der Server Zeit hat, in Millisekunden */
+export const jam = () => Math.max(0, r1(lag.mean / 1e6 - 20)) || 0;
 export const setExtra = (fn) => { extra = fn; };
 const r1 = (n) => Math.round(n * 10) / 10, add = (map, k, ms, bytes = 0) => { const x = map.get(k) || { n: 0, sum: 0, max: 0, bytes: 0, all: [] }; x.n++; x.sum += ms; x.bytes += bytes; x.max = Math.max(x.max, ms); if (x.all.length < 500) x.all.push(ms); else x.all[Math.floor(Math.random() * 500)] = ms; map.set(k, x); };
 const table = (map, max) => [...map].sort((a, b) => b[1].sum - a[1].sum).slice(0, max).map(([was, x]) => { x.all.sort((a, b) => a - b); return { was, anzahl: x.n, mittel: r1(x.sum / x.n), p95: r1(x.all[Math.floor(x.all.length * 0.95)]), max: r1(x.max), ...(x.bytes ? { mb: r1(x.bytes / 1e6) } : {}) }; });
@@ -51,9 +53,9 @@ export function watch(req, res, next) {
   const t = performance.now();
   res.on('finish', () => {
     const ms = performance.now() - t, was = `${req.method} ${req.route ? String(Array.isArray(req.route.path) ? req.route.path[0] : req.route.path) : 'Datei'}`, stream = /\/(live|zip|fotobuch)$|^GET \/(m|film|strom)\//.test(was);
-    add(routes, was, ms, Number(res.get('Content-Length')) || 0);
-    if (res.statusCode >= 500) note('fehler', { text: `${was} antwortet mit ${res.statusCode}`, ms: Math.round(ms) });
-    else if (ms > 1500 && !stream) note('langsam', { was, ms: Math.round(ms), status: res.statusCode, kb: Math.round((Number(req.get('content-length')) || 0) / 1024) || undefined });
+    add(routes, was, ms, Number(res.get('Content-Length')) || 0); const ev = req.ev?.id; // nur die Nummer der Veranstaltung, kein Name
+    if (res.statusCode >= 500) note('fehler', { ev, text: `${was} antwortet mit ${res.statusCode}`, ms: Math.round(ms) });
+    else if (ms > 1500 && !stream) note('langsam', { ev, was, ms: Math.round(ms), status: res.statusCode, kb: Math.round((Number(req.get('content-length')) || 0) / 1024) || undefined });
   });
   next();
 }
@@ -64,8 +66,8 @@ export const machine = () => ({ system: `${os.type()} ${os.release()}`, prozesso
 /** Das Wichtigste der letzten sieben Tage für die Verwaltung */
 export function digest() {
   const l = read(7).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean), m = l.filter((x) => x.art === 'messung'), top = new Map();
-  for (const x of l) if (['fehler', 'langsam', 'browser'].includes(x.art)) { const k = `${x.art}:${(x.text || x.was || '').split('\n')[0].slice(0, 160)}`, o = top.get(k) || { art: x.art, text: (x.text || x.was || '').split('\n')[0].slice(0, 160), anzahl: 0, max: 0 }; o.anzahl++; o.max = Math.max(o.max, x.ms || 0); o.zuletzt = x.t; top.set(k, o); }
+  for (const x of l) if (['fehler', 'langsam', 'browser', 'geraet'].includes(x.art)) { const k = `${x.ev || 0}:${x.art}:${(x.text || x.was || '').split('\n')[0].slice(0, 160)}`, o = top.get(k) || { art: x.art, ev: x.ev, text: (x.text || x.was || '').split('\n')[0].slice(0, 160), anzahl: 0, max: 0 }; o.anzahl++; o.max = Math.max(o.max, x.ms || 0); o.zuletzt = x.t; top.set(k, o); }
   const peak = (f) => m.reduce((a, x) => Math.max(a, f(x) || 0), 0), photo = m.flatMap((x) => x.arbeit || []).filter((x) => x.was === 'Foto vorbereiten');
-  return { machine: machine(), fehler: l.filter((x) => x.art === 'fehler').length, langsam: l.filter((x) => x.art === 'langsam').length, cpu: peak((x) => x.cpu), speicherMB: peak((x) => x.speicherMB), stau: peak((x) => x.stau?.max), gaeste: peak((x) => x.live?.gast), fotos: photo.reduce((a, x) => a + x.anzahl, 0), fotoMs: photo.length ? Math.round(photo.reduce((a, x) => a + x.mittel * x.anzahl, 0) / photo.reduce((a, x) => a + x.anzahl, 0)) : 0, liste: [...top.values()].sort((a, b) => b.anzahl - a.anzahl).slice(0, 12) };
+  return { machine: machine(), fehler: l.filter((x) => x.art === 'fehler').length, langsam: l.filter((x) => x.art === 'langsam').length, cpu: peak((x) => x.cpu), speicherMB: peak((x) => x.speicherMB), stau: peak((x) => x.stau?.max), gaeste: peak((x) => x.live?.gast), fotos: photo.reduce((a, x) => a + x.anzahl, 0), fotoMs: photo.length ? Math.round(photo.reduce((a, x) => a + x.mittel * x.anzahl, 0) / photo.reduce((a, x) => a + x.anzahl, 0)) : 0, liste: [...top.values()].sort((a, b) => b.anzahl - a.anzahl).slice(0, 200) };
 }
-export function report(info) { sample(); return [`Knipsrunde Diagnose vom ${new Date().toLocaleString('de-DE')}`, 'Enthält keine Namen, Bilder, IP-Adressen oder Schlüssel.', '', JSON.stringify({ ...info, ...machine() }, null, 2), '', JSON.stringify({ ...digest(), machine: undefined }, null, 2), '', ...read(7), ''].join('\n'); }
+export function report(info) { sample(); return [`Knipsrunde Diagnose vom ${new Date().toLocaleString('de-DE')}`, 'Enthält keine Namen, Bilder, IP-Adressen oder Schlüssel.', '', JSON.stringify({ ...info, ...machine() }, null, 2), '', JSON.stringify((() => { const d = digest(); return { ...d, liste: d.liste.slice(0, 40), machine: undefined }; })(), null, 2), '', ...read(7), ''].join('\n'); }

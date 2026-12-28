@@ -6,6 +6,9 @@ import { piSheet } from './raspi.js';
 import { T } from './i18n.js';
 import { $, api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, langPick, plural, sheet, toast } from './common.js';
 import { reachPanel } from './erreichbar.js';
+import { managers, pairDevice } from './koppeln.js';
+import { devicePanel } from './topologie.js';
+import { issues } from './diagnose.js';
 
 const A = '/api/admin', K = `${A}/konto`;
 const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -92,7 +95,6 @@ export async function accountView(app, part, ME, logout) {
   const main = shell(app, { groups: homeNav(ME.boss), cur: part, go: (k) => `#/${k}`, title: name, role: ME.boss ? T`Hauptverwaltung` : T`Admin` });
   document.title = name; document.body.classList.remove('travel');
 
-  const addKey = async () => { await createPasskey(c.can && c.passkeys.length > 0); await again(); };
   function rename(p) {
     const n = h('input', { value: p.name, maxlength: 40, required: true });
     const d = sheet(T`Passkey umbenennen`, h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('PATCH', `${K}/passkeys/${p.id}`, { name: n.value }); d.close(); await again(); }) }, h('label', { class: 'f' }, T`Name`, n), btn(T`Speichern`, null, { type: 'submit', cls: 'main wide' })));
@@ -109,6 +111,21 @@ export async function accountView(app, part, ME, logout) {
     fill(law, h('h2', {}, T`Impressum und Datenschutz`), h('p', { class: 'small soft' }, T`Wichtig, wenn die App über das Internet erreichbar ist und nicht nur Familie und Freunde mitmachen. Beides ist für alle Besucher zu sehen. Rein private Feiern brauchen es meist nicht.`), h('a', { class: 'btn', href: '#/einrichtung/recht' }, icon('edit'), T`Mit ein paar Fragen erstellen`),
       h('label', { class: 'f' }, T`Impressum`, imp), h('label', { class: 'f' }, T`Datenschutzhinweise`, dat), btn(T`Speichern`, null, { type: 'submit', cls: 'main' }));
   }).catch(() => law.remove());
+  /** Passkeys: auch wer über Home Assistant angemeldet ist, kann hier sein Gerät koppeln */
+  function keyPanel() {
+    const list = h('div', {}), only = h('div', {}), el = h('div', { class: 'panel', 'data-tour': 'passkey' });
+    const paint = () => {
+      fill(list, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
+        iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); })))));
+      fill(only, c.boss && c.passkeys.length > 0 && h('label', { class: 'switch' }, h('span', {}, T`Über das Internet nur mit Passkey`, h('small', {}, T`Das Passwort gilt dann nur noch im Heimnetz über die IP-Adresse des Servers mit ?lokal=1 am Ende.`)), h('input', { type: 'checkbox', checked: c.only, onchange: async (e) => { const on = e.target.checked; await act(() => api('PUT', `${K}/only`, { on }), T`Gespeichert`)(); e.target.checked = c.only; } })));
+    };
+    paint(); const pair = c.address && !c.closed && pairDevice(c, paint);
+    return fill(el, h('h2', {}, c.boss ? T`Passkey für die Hauptverwaltung` : T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
+      c.ha && h('p', { class: 'small soft' }, T`In Home Assistant bist du schon angemeldet. Mit einem Passkey öffnest du die Verwaltung auch direkt auf diesem Gerät und unterwegs.`), list,
+      pair ? [h('h3', {}, T`Dieses Gerät koppeln`), pair.here, h('h3', {}, T`Handy oder anderes Gerät koppeln`), pair.phone, managers(false)]
+        : c.address ? h('p', { class: 'note small' }, T`Die Verwaltung ist über die Internetadresse gerade geschlossen. Ein Passkey gilt nur dort.`, ' ', c.boss && h('a', { href: '#/server' }, T`Zugang öffnen`))
+          : h('div', { class: 'note stack small', style: 'gap:8px' }, h('p', {}, T`Passkeys brauchen eine öffentliche https-Adresse. Ist sie eingerichtet, koppelst du hier mit einem Tipp dieses Gerät.`), c.boss && h('a', { class: 'btn small', href: '#/server' }, icon('globe'), T`Adresse einrichten`)), only);
+  }
   function draw() {
     const user = userField({ value: c.user, required: !c.boss, maxlength: 200 }), pw = newPassword(() => [c.user, c.name]), others = c.devices.length - 1;
     fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' },
@@ -119,26 +136,22 @@ export async function accountView(app, part, ME, logout) {
         : h('form', { class: 'panel', 'data-tour': 'passwort', onsubmit: (e) => { e.preventDefault(); act(async () => { await api('PUT', `${K}/password`, { password: pw.get() }); }, T`Passwort geändert. Alle anderen Geräte sind abgemeldet.`)(); } }, h('h2', {}, c.pw ? T`Passwort ändern` : T`Passwort festlegen`), h('input', { type: 'text', value: c.user || 'admin', autocomplete: 'username', hidden: true }), pw.el, btn(c.pw ? T`Passwort ändern` : T`Passwort festlegen`, null, { type: 'submit' }),
           !c.boss ? h('p', { class: 'small soft' }, T`Falls du es einmal vergisst, schickt dir die Hauptverwaltung einen Link für ein neues.`) : h('details', {}, h('summary', {}, T`Falls du es einmal vergisst`), h('p', { class: 'small soft', style: 'padding-top:8px' }, T`Lege im Datenordner der Knipsrunde eine Textdatei namens neues-passwort.txt an, in der nur dein neues Passwort steht. Melde dich dann damit an. Die Datei verschwindet von selbst, der Benutzername wird dabei entfernt.`)))),
     h('div', { class: 'stack' }, c.ha && h('div', { class: 'panel' }, h('h2', {}, T`Über Home Assistant angemeldet`), h('p', { class: 'soft' }, T`Alle Admins von Home Assistant sind hier Hauptverwaltung. Benutzer ohne Adminrechte kommen nicht hinein.`), h('p', { class: 'small soft' }, c.pw ? T`Zusätzlich kannst du dich ohne Home Assistant mit Passwort anmelden.` : T`Ein Passwort brauchst du nur, wenn du die Verwaltung auch ohne Home Assistant öffnen willst, zum Beispiel direkt aus der Gäste-App.`)),
-      !c.ha && h('div', { class: 'panel', 'data-tour': 'passkey' }, h('h2', {}, T`Passkeys`), h('p', { class: 'small soft' }, T`Anmelden mit Gesicht, Fingerabdruck oder Geräte-PIN, ganz ohne Passwort. Ein Passkey lässt sich nicht erraten und nicht abfischen.`),
-        c.passkeys.length > 0 && h('div', {}, c.passkeys.map((p) => h('div', { class: 'rank' }, icon('key'), h('div', { class: 'grow' }, h('b', {}, p.name), h('p', { class: 'small soft' }, p.used ? T`Zuletzt benutzt: ${dayTime(p.used)} Uhr` : T`Angelegt am ${day(p.created)}`)), iconBtn('edit', T`Umbenennen`, () => rename(p)),
-          iconBtn('trash', T`${p.name} löschen`, attempt(async () => { if (await ask(T`Passkey löschen?`, T`„${p.name}“ gilt dann nicht mehr. Lösche ihn danach auch auf dem Gerät selbst.`, T`Löschen`)) await act(() => api('DELETE', `${K}/passkeys/${p.id}`), T`Gelöscht`)(); }))))),
-        c.can && canPasskey() ? btn(c.passkeys.length ? T`Weiteren Passkey anlegen` : T`Passkey anlegen`, attempt(addKey), { ic: 'plus', cls: 'main' }) : h('p', { class: 'note small' }, c.address ? [T`Passkeys gehen nur über die öffentliche Adresse: ${c.address}/admin`, ' ', c.boss && h('a', { href: '#/einrichtung/passkey' }, T`Schritt für Schritt anlegen`)] : T`Passkeys brauchen eine öffentliche https-Adresse.`),
-        c.boss && c.passkeys.length > 0 && h('label', { class: 'switch' }, h('span', {}, T`Über das Internet nur mit Passkey`, h('small', {}, T`Das Passwort gilt dann nur noch im Heimnetz über die IP-Adresse des Servers mit ?lokal=1 am Ende.`)), h('input', { type: 'checkbox', checked: c.only, onchange: async (e) => { const on = e.target.checked; await act(() => api('PUT', `${K}/only`, { on }), T`Gespeichert`)(); e.target.checked = c.only; } }))),
+      keyPanel(),
       c.devices.length > 0 && h('div', { class: 'panel' }, h('h2', {}, T`Angemeldete Geräte`), h('div', {}, c.devices.map((d) => h('div', { class: 'rank' }, h('div', { class: 'grow' }, h('b', {}, d.agent || T`Unbekanntes Gerät`), h('p', { class: 'small soft' }, d.me ? T`Dieses Gerät` : d.seen ? T`Zuletzt aktiv: ${dayTime(d.seen)} Uhr` : T`Vor dem Update angemeldet`)),
         !d.me && btn(T`Abmelden`, act(() => api('DELETE', `${K}/devices/${d.id}`), T`Abgemeldet`), { cls: 'small' })))),
       h('div', { class: 'row' }, others > 0 && btn(T`Alle anderen abmelden`, act(() => api('DELETE', `${K}/devices/andere`), T`Abgemeldet`)), !c.ha && btn(T`Hier abmelden`, logout, { cls: 'danger' }))))));
   }
   if (server) {
     c = await api('GET', K);
-    const state = h('div', { class: 'panel' }), diag = h('div', { class: 'panel' });
+    const state = h('div', { class: 'panel' }), diag = h('div', { class: 'panel' }), topo = devicePanel();
     reach = reachPanel(c, () => refresh()); const out = reach.el;
-    fill(main, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, diag, law, about)));
+    fill(main, topo.el, h('div', { class: 'cols' }, h('div', { class: 'stack' }, state, out), h('div', { class: 'stack' }, diag, law, about)));
     const gb = (n) => (n / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: n < 1024 ** 3 * 10 ? 1 : 0 });
     const showDiag = attempt(async () => {
-      const x = await api('GET', '/api/admin/server/diagnose'), KIND = { fehler: T`Fehler`, langsam: T`Langsam`, browser: T`Browser` };
+      const x = await api('GET', '/api/admin/server/diagnose'), shown = x.liste.slice(0, 15);
       fill(diag, h('h2', {}, T`Protokoll und Diagnose`), h('p', { class: 'small soft' }, T`Letzte sieben Tage, auf ${x.machine.prozessor}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.`),
         h('p', {}, x.fehler + x.langsam ? T`Fehler: ${x.fehler}, langsame Anfragen: ${x.langsam}` : T`Alles unauffällig`), x.fotos > 0 && h('p', { class: 'small soft' }, T`${x.fotos} Fotos vorbereitet, im Schnitt ${(x.fotoMs / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} Sekunden je Foto`),
-        x.liste.length > 0 && h('details', {}, h('summary', {}, T`Auffälliges ansehen`), h('ul', { class: 'plain small', style: 'padding-top:10px' }, x.liste.map((e) => h('li', {}, h('b', {}, `${KIND[e.art]}, ${e.anzahl}×: `), e.text)))),
+        shown.length > 0 && h('details', {}, h('summary', {}, T`Auffälliges ansehen`), h('div', { style: 'padding-top:10px' }, issues(shown))),
         h('a', { class: 'btn small', href: '/api/admin/server/diagnose.txt', download: '' }, icon('download'), T`Diagnose herunterladen`));
     });
     const line = (ic, n, v, act) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)), act);
@@ -150,7 +163,7 @@ export async function accountView(app, part, ME, logout) {
         line('tv', T`Raspberry Pi 5`, T`Als Anzeige am Bildschirm oder als eigener Server`, btn(T`Einrichten`, () => piSheet(s.address), { cls: 'small' })),
         line('check', T`Einrichtungs-Assistent`, T`Führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches.`, h('a', { class: 'btn small', href: '#/einrichtung', 'data-tour': 'assistent' }, T`Öffnen`))));
     });
-    await Promise.all([refresh(), showDiag(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
+    await Promise.all([refresh(), showDiag(), attempt(topo.load)(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);
     return;
   }
   await again();

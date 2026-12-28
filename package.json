@@ -1,6 +1,6 @@
 {
   "name": "knipsrunde",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,6 +16,9 @@
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "readdir-glob": "^4.0.1"
   },
   "license": "AGPL-3.0-only",
   "description": "Gemeinsame Foto-Galerie für Feiern und Reisen, selbst gehostet"

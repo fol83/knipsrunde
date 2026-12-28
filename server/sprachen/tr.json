@@ -539,5 +539,15 @@
  "{0}, vergrößern": "{0}, büyüt",
  "Noch keine Punkte.": "Henüz puan yok.",
  "Gerade läuft keine Challenge.": "Şu anda süren bir görev yok.",
- "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV ve AirPlay televizyonlarını “Search for screens” ile bulursun. Apple TV ve AirPlay’i bir kez PIN ile eşleştir, sonra “Send” yeterlidir."
+ "Chromecast, Apple TV und AirPlay-Fernseher findest du mit „Bildschirme suchen“. Apple TV und AirPlay koppelst du einmal mit einer PIN, danach genügt „Senden“.": "Chromecast, Apple TV ve AirPlay televizyonlarını “Search for screens” ile bulursun. Apple TV ve AirPlay’i bir kez PIN ile eşleştir, sonra “Send” yeterlidir.",
+ "Kurze Pause": "Kısa ara",
+ "Gleich geht es weiter.": "Birazdan devam ediyoruz.",
+ "Kurze Pause. Gleich geht es weiter.": "Kısa ara. Birazdan devam ediyoruz.",
+ "Gerade ist eine kurze Pause. Gleich geht es weiter.": "Şu anda kısa bir ara var. Birazdan devam ediyoruz.",
+ "Das Bild ließ sich nicht speichern. Bitte noch einmal knipsen.": "Fotoğraf kaydedilemedi. Lütfen tekrar çek.",
+ "Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.": "Birazdan yeniden fotoğraf çekebilirsin. Seçtiklerin o zaman yüklenecek.",
+ "+{0} Punkte vom Gastgeber": "+{0} puan, ev sahibinden",
+ "+{0} Punkte vom Gastgeber: {1}": "+{0} puan, ev sahibinden: {1}",
+ "{0} Punkte vom Gastgeber": "{0} puan, ev sahibinden",
+ "{0} Punkte vom Gastgeber: {1}": "{0} puan, ev sahibinden: {1}"
 }

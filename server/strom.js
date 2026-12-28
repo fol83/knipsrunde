@@ -15,6 +15,8 @@ const enc = ['-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-crf', '
   '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2', '-map_metadata', '-1', '-f', 'mp4'];
 const even = (n) => Math.max(4, Math.round(n / STEP) * STEP), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const senders = new Map();
+/** So viele Veranstaltungen kann der Server zugleich selbst auf Fernseher senden */
+export const MOST = 2, running = () => senders.size;
 export const DIR = path.join(TMP, 'strom');
 await fsp.rm(DIR, { recursive: true, force: true }).catch(() => {}); // Reste vom letzten Lauf
 
@@ -110,7 +112,7 @@ class Sender {
 export const MASTER = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-STREAM-INF:BANDWIDTH=8500000,AVERAGE-BANDWIDTH=2500000,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=${W}x${H},FRAME-RATE=${FPS}.000\nbild.m3u8\n`;
 /** Startet den Strom bei Bedarf und wartet, bis die ersten Sekunden da sind */
 export async function playlist(id, source) {
-  let s = senders.get(id); if (!s || s.over) { if (senders.size >= 2) throw new Error('voll'); s = new Sender(id, source); senders.set(id, s); note('strom', { start: true }); }
+  let s = senders.get(id); if (!s || s.over) { if (senders.size >= MOST) throw new Error('voll'); s = new Sender(id, source); senders.set(id, s); note('strom', { start: true }); }
   s.last = Date.now(); for (let i = 0; i < 100 && s.n < 3 && !s.over; i++) await wait(200); if (s.n < 3) throw new Error('nicht bereit'); return s.playlist();
 }
 export function piece(id, n) { const s = senders.get(id); if (!s) return null; s.last = Date.now(); return path.join(s.dir, `${n}.ts`); }

@@ -16,7 +16,7 @@ export function shell(app, { groups, cur, go, title, sub, back, role, action, la
   const link = (k, body, cls, on = k === cur) => h('a', { href: k === 'hilfe' ? '/hilfe' : go(k), class: cls, 'aria-current': on ? 'page' : null }, body);
   const side = h('nav', { class: 'side', 'aria-label': T`Bereiche` }, h('a', { class: 'brand', href: '#/' }, icon('camera'), h('b', {}, brand || 'Knipsrunde')), role && h('p', { class: 'rolechip' }, role), back && h('a', { class: 'all', href: back.href }, icon('back'), back.name),
     groups.map((g) => (g.subs ? h('div', { class: 'group' }, h('p', { class: 'cap' }, icon(g.ic), g.name), g.subs.map(([k, n, c]) => link(k, [n, num(c)], 'sub'))) : link(g.key, [icon(g.ic), g.name], 'top'))));
-  const dock = h('nav', { class: 'adock', 'aria-label': T`Bereiche` }, groups.map((g) => link(g.subs ? last[g.key] || g.subs[0][0] : g.key, [icon(g.ic), h('span', {}, g.name), num(sum(g))], '', inside(g))));
+  const dock = h('nav', { class: 'adock', 'aria-label': T`Bereiche` }, groups.map((g) => link(g.subs ? last[g.key] || g.subs[0][0] : g.key, [icon(g.ic), g.short ? [h('span', { class: 'short' }, g.short), h('span', { class: 'long' }, g.name)] : h('span', {}, g.name), num(sum(g))], '', inside(g))));
   const here = groups.find(inside), subs = here?.subs?.length > 1 && h('div', { class: 'seg subs' }, here.subs.map(([k, n, c]) => link(k, [n, num(c)], '')));
   const bar = h('header', { class: 'bar' }, h('div', { class: 'stack', style: 'gap:8px' }, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, back && h('a', { class: 'ibtn backbtn', href: back.href, 'aria-label': back.name }, icon('back')), h('div', { class: 'grow' }, h('h1', {}, title), sub && h('p', { class: 'small soft' }, sub)), action), subs));
   let main = $('main', app);
@@ -25,4 +25,4 @@ export function shell(app, { groups, cur, go, title, sub, back, role, action, la
   return main;
 }
 /** Bereiche außerhalb einer Veranstaltung */
-export const homeNav = (boss) => [{ key: '', name: T`Veranstaltungen`, ic: 'home' }, { key: 'reisen', name: T`Reisen`, ic: 'globe' }, boss && { key: 'server', name: T`Server`, ic: 'server' }, { key: 'konto', name: boss ? T`Anmeldung` : T`Mein Konto`, ic: 'user' }, { key: 'hilfe', name: T`Hilfe`, ic: 'help' }].filter(Boolean);
+export const homeNav = (boss) => [{ key: '', name: T`Veranstaltungen`, short: T`Feiern`, ic: 'home' }, { key: 'reisen', name: T`Reisen`, ic: 'globe' }, boss && { key: 'server', name: T`Server`, ic: 'server' }, { key: 'konto', name: boss ? T`Anmeldung` : T`Mein Konto`, ic: 'user' }, { key: 'hilfe', name: T`Hilfe`, ic: 'help' }].filter(Boolean);

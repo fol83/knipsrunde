@@ -30,6 +30,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [Guest list](#gaesteliste)
   - [Notifications](#push)
   - [Event settings](#einstellungen)
+  - [Start, pause and end](#laufzeit)
 - **Pictures and program**
   - [View and approve pictures](#bilder-freigeben)
   - [Filter for offensive pictures](#bilderfilter)
@@ -55,6 +56,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [If something happened](#notfall)
   - [Privacy and legal notice](#datenschutz)
 - **Server and data**
+  - [Devices and connections](#geraete)
   - [Where are the pictures?](#daten)
   - [Back up and restore](#sicherung)
   - [Update](#update)
@@ -180,6 +182,8 @@ The question mark at the top right helps you on every page: it shows you around 
 - **Send directly (since 3.2):** The server controls Apple TV, AirPlay TVs, Chromecast and Google TV by itself, from any browser. Pairing by PIN, searching the home network, the remote control and carrying on after a restart are included.
 - **Raspberry Pi 5:** as display, server or both, with ready-made files from the app.
 - **The screen remembers its party** and carries on after a power cut without a new code.
+- **Devices and connections (since 3.3):** all screens, photo booths and guests on one map, with speed, problems, disconnecting and assigning.
+- **Running time (since 3.3):** start, pause, extend and end events and trips early.
 
 **Guests**
 
@@ -497,9 +501,11 @@ The pencil next to a name opens a guest’s settings:
 - **Age:** Set children and teenagers correctly if they claimed to be older. Your entry takes priority and the guest cannot change it. Pictures rated 18+ then stay hidden. If the event requires a higher age, the guest can no longer get in.
 - **Make admin:** Only the main administrator can do this.
 
+**Extra points:** Tap the trophy with the points in the guest list. There you award extra points or take some away, for example for the best costume. The guest sees points and reason on their phone, and the ranking changes right away. The history shows who awarded what, and every change can be undone. Event admins can do this too.
+
 **A guest can’t get back in:** If someone cleared their browser data, they enter their old name and tap “Yes, that’s me”. You receive the request and confirm it. If in doubt, ask before you tap “Yes”.
 
-**Connections:** Below the list you see who is connected right now, whether on Wi-Fi or from outside, and how much each guest has uploaded and downloaded. Only totals per guest are stored, no IP addresses.
+**Connections:** Below the list a map shows how your guests are connected: directly on the home network or via the internet. A dot tells you whether the connection is good. Tap a guest to see response time, speed and device. The list next to it shows how much each guest has uploaded and downloaded. Only totals per guest are stored, no IP addresses.
 
 <p>
 <a href="../public/hilfe/bilder/en/a-gast.webp"><img src="../public/hilfe/bilder/en/a-gast.webp" alt="Name, age and admin rights of a guest" title="Name, age and admin rights of a guest" width="400"></a>
@@ -536,6 +542,15 @@ Guests get a push notification when something is coming up. The app asks when th
 <a href="../public/hilfe/bilder/en/a-einstellungen.webp"><img src="../public/hilfe/bilder/en/a-einstellungen.webp" alt="Event settings" title="Event settings" width="400"></a>
 </p>
 
+
+<a name="laufzeit"></a>
+### Start, pause and end
+The overview shows below each event and trip how long it will still run. You find the same “Running time” card on its start page.
+
+- **Start now:** sets the start to now and planned challenges move along. For a trip, today becomes the first day.
+- **Pause:** for technical problems or a speech. Uploads and the photo booth pause and the slideshow shows “Short break”. Guests stay signed in, and phones upload anything already picked afterwards by themselves. Running countdowns get the time back.
+- **Extend:** in fixed steps, for trips by whole days. If it is already over, the same button reopens it.
+- **End early:** All pictures stay and late uploads continue as set. Running challenges end, planned ones become drafts.
 
 ## Pictures and program
 
@@ -598,6 +613,8 @@ TV, projector or monitor makes no difference, all it takes is a current browser.
 - **Not included** are the running countdown and the photo wall. Pictures change with a soft fade.
 - **Several TVs at once** show the same slideshow. Sending directly works for two events at a time at most, in the browser there is no fixed limit.
 
+**First come, first served:** If another event already uses a device, it says “In use by …”. It stays with the event that connected first. The main administrator can take it over after confirming.
+
 **From Safari:** On iPhone, iPad and Mac you can also send without pairing. The link “Send via AirPlay from this device” is below the list. Device and TV must be on the same network.
 
 **Transitions:** Under “Appearance” there are twelve transitions to choose from, from fading to folding open. “Random” picks a different one each time. The remote control in the admin area lets you skip, pause or show the ranking. Guests can watch the same pictures on their phones.
@@ -627,7 +644,11 @@ If you move a planned event, the schedule moves with it. Guests who switched on 
 ### Photo booth
 A tablet becomes a photo booth with a countdown. Scan the QR code under “Photo booth” with the tablet, or open `/box` there and enter code and PIN. Leaving requires the PIN.
 
-- The camera only works over an https address.
+- On Android as well as iPhone and iPad, the browser only allows the camera over an https address. The admin area tells you if it is missing.
+- It always starts with the front camera so you can see yourselves. Under “Taking photos” you can switch to the rear camera. Switching on the device lasts two minutes.
+- A phone can be a guest and a photo booth at the same time, the sign-ins are separate.
+- Opened as an app from the home screen, the photo booth should start on iPhone and iPad without a new PIN. Add it once it is already signed in.
+- If the camera picture freezes after standby or a call, the photo booth restarts the camera by itself. Pending pictures are uploaded later.
 - To keep people on the page: use Guided Access on iPad, pin the app on Android.
 - “New PIN” signs out all tablets.
 
@@ -746,6 +767,8 @@ Without an internet address everything works only on your Wi-Fi. Under “Server
 
 Step-by-step instructions for each way are shown there. “Check now” tests address, encryption and target. “Test with your phone” shows whether it works over the mobile network.
 
+**How long does Tailscale take?** Usually 5 to 15 minutes the first time. A clock shows every step: signing in, publishing the address, issuing the certificate, checking the connection. You get a message as soon as the certificate is there, and the card shows when it was issued and how long it is valid. If it does not work right away, you see when the next attempt starts.
+
 Tailscale’s free plan is for non-commercial use only. Turn on “Disable key expiry” once for the device “knipsrunde” there, otherwise the connection ends after about half a year.
 
 **When is access open?** Only while an event needs it: from its creation until 30 days after the end, or until the gallery closes. With nothing coming up, Knipsrunde closes by itself and opens again with the next event. You can adjust both times. Or choose a fixed date, “Always open” or “Close now”.
@@ -858,7 +881,7 @@ Under “Sign-in” you change username, password and language, create passkeys 
 
 The bar below the password estimates how easy it is to guess. Knipsrunde rejects very weak passwords such as “Summer2026!”. Three or four unrelated words work well. The check runs on your device and your server, nothing is sent to anyone else. If you used to sign in with an email address, it still works as your username.
 
-**Passkey:** It needs the https address. The assistant shows a QR code for your phone. Your password manager decides where the passkey is stored: in Apple Passwords, Google, 1Password or Bitwarden it works on all your devices, with Windows Hello usually only on that PC.
+**Passkey:** It needs the https address. Under “Sign-in” you pair this device with one tap or show a QR code for your phone. This also works when you are signed in through Home Assistant. Your password manager decides where the passkey is stored: in Apple Passwords, Google, 1Password or Bitwarden it works on all your devices, with Windows Hello usually only on that PC.
 
 “Passkey only over the internet” blocks the password from outside.
 
@@ -891,6 +914,18 @@ You run the app and are responsible for the pictures. Purely private parties are
 This is a help and not legal advice.
 
 ## Server and data
+
+<a name="geraete"></a>
+### Devices and connections
+Under “Server” the main administrator sees all slideshows, photo booths and guests on one map, across all events. On the left is everything directly on the home network, on the right everything that comes in via Tailscale, Cloudflare or another internet address.
+
+- **Assign:** A screen waiting with its code appears in blue. Compare the code and assign it with one tap.
+- **Move and disconnect:** Tap a device and choose another event or “Disconnect”.
+- **Which one is it?** shows a large message on the screen in question.
+- **Problems:** Red and yellow marks point out slow connections, long response times, stuttering streams and overloaded devices. 
+- **Server load:** Bars show how close the server is to its limits: processor, memory, storage, response, direct streams (two events at a time at most) and pictures in progress. Processor and memory cover the whole machine, including other programs on it.
+
+Only browsers on Android reveal whether a device uses Wi-Fi or a cable. All others are listed under “Home network”.
 
 <a name="daten"></a>
 ### Where are the pictures?
@@ -943,7 +978,7 @@ Knipsrunde comes as one piece. All components such as the picture filter, video 
 | Uploads are slow | It is faster on the party’s Wi-Fi. On the move, the upload speed of your home connection counts |
 | “Folder not writable” | Adjust `PUID` and `PGID` in the compose file |
 
-**Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests of the last seven days and offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days.
+**Diagnostics:** “Server” has a section “Log and diagnostics”. It shows errors and slow requests of the last seven days and offers a file to pass on. It contains no names, pictures or access details. The log is deleted after 14 days. If a message concerns a particular event or trip, it also appears there in the overview. The log itself only holds the event’s number. Only the main administrator sees this.
 
 ## About this project
 

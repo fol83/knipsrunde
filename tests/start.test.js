@@ -48,6 +48,35 @@ test('Bilder bekommt nur, wer dazugehört', async () => {
   assert.equal((await call('GET', `/m/${pic.id}/orig?s=${pic.s}`)).status, 404);
 });
 
+test('Laufzeit: pausieren, weiter, verlängern, beenden', async () => {
+  const run = (body, cookie = boss) => call('POST', `/api/admin/events/${eid}/lauf`, { cookie, body }), up = () => call('POST', `/api/e/${code}/upload`, { cookie: guest, body: { size: 100 } });
+  assert.equal((await run({ do: 'pause' }, guest)).status, 401);
+  assert.ok((await run({ do: 'pause' })).json.event.paused); assert.equal((await up()).status, 423);
+  assert.equal((await run({ do: 'weiter' })).json.event.paused, null); assert.equal((await up()).status, 200);
+  const was = (await call('GET', `/api/admin/events/${eid}`, { cookie: boss })).json.event.ends;
+  assert.equal((await run({ do: 'laenger', mins: 30 })).json.event.ends, was + 30 * 6e4);
+  assert.equal((await run({ do: 'ende' })).json.event.phase, 'vorbei'); assert.equal((await run({ do: 'pause' })).status, 409);
+  assert.equal((await run({ do: 'laenger', mins: 60 })).json.event.phase, 'laeuft');
+});
+test('Extrapunkte vergeben, abziehen und zurücknehmen', async () => {
+  const g = (await call('GET', `/api/admin/events/${eid}`, { cookie: boss })).json.ranking.find((x) => x.name === 'Mia'), at = `/api/admin/events/${eid}/guests/${g.id}/punkte`, now = (x) => x.json.ranking.find((y) => y.id === g.id).points;
+  assert.equal((await call('POST', at, { cookie: guest, body: { points: 10 } })).status, 401);
+  const a = await call('POST', at, { cookie: boss, body: { points: 10, why: 'Bestes Kostüm' } }); assert.equal(now(a), g.points + 10);
+  assert.equal((await call('POST', at, { cookie: boss, body: { points: -999 } })).status, 409);
+  assert.equal(now(await call('POST', at, { cookie: boss, body: { points: -4 } })), g.points + 6);
+  assert.equal(now(await call('DELETE', `${at}/${a.json.list[0].id}`, { cookie: boss })), Math.max(0, g.points - 4));
+});
+test('Ein Handy ist zugleich Gast und Fotobox, und nur die Hauptverwaltung sieht alle Geräte', async () => {
+  const b = (await call('GET', `/api/admin/events/${eid}/box`, { cookie: boss })).json, r = await call('POST', '/api/box/login', { body: { code, pin: b.pin } }), both = `${guest}; ${r.cookie}`;
+  assert.equal((await call('GET', `/api/e/${code}/box`, { cookie: both })).status, 200);
+  assert.equal((await call('GET', `/api/e/${code}/state`, { cookie: both })).json.me.name, 'Mia');
+  assert.equal((await call('GET', `/api/e/${code}/box`, { cookie: guest })).status, 401);
+  assert.equal((await call('GET', '/api/admin/server/geraete', { cookie: guest })).status, 401);
+  const p = (await call('POST', '/api/tv/pair', { body: {} })).json, wait1 = (await call('GET', '/api/admin/server/geraete', { cookie: boss })).json.devices.find((d) => d.code === p.code);
+  assert.equal((await call('POST', `/api/admin/server/geraete/${wait1.id}/zuordnen`, { cookie: boss, body: { ev: eid } })).status, 200);
+  assert.ok((await call('GET', `/api/tv/pair/${p.poll}`)).json.tv);
+});
+
 test('Handbuch und Lizenzliste sind vollständig', async () => {
   const root = path.join(import.meta.dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')), files = [...docs.map((f) => `docs/${f}`), 'DRITTE.txt', 'public/lizenz/DRITTE.txt'], old = files.map(read);
   await import('../werkzeug/doku.mjs');
