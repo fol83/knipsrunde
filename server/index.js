@@ -858,7 +858,10 @@ app.delete('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => 
 });
 async function sweep() {
   for (const u of all('SELECT id FROM uploads WHERE created < ?', Date.now() - DAY)) if (!locks.has(u.id)) run('DELETE FROM uploads WHERE id = ?', u.id);
-  for (const f of await fsp.readdir(TMP)) if (!get('SELECT 1 x FROM uploads WHERE id = ?', f) && !locks.has(f) && (await fsp.stat(upFile(f))).mtimeMs < Date.now() - 3600e3) await fsp.rm(upFile(f), { force: true });
+  // Der Ordner der Übertragungen räumt sich selbst auf. Sein Datum sagt nichts darüber, ob gerade gesendet wird.
+  for (const f of await fsp.readdir(TMP)) if (f !== 'strom' && !get('SELECT 1 x FROM uploads WHERE id = ?', f) && !locks.has(f)) {
+    try { if ((await fsp.stat(upFile(f))).mtimeMs < Date.now() - 3600e3) await fsp.rm(upFile(f), { recursive: true, force: true }); } catch (e) { if (e.code !== 'ENOENT') console.error('Aufräumen:', e.message); }
+  }
 }
 
 app.post('/api/e/:code/media/:id/heart', event, guest, (req, res) => {
@@ -1261,7 +1264,8 @@ async function dailyCopy() {
   db.exec(`VACUUM INTO '${`${f}.neu`.replaceAll("'", "''")}'`); await fsp.rename(`${f}.neu`, f);
   for (const old of (await fsp.readdir(dir)).filter((x) => /^knipsrunde-\d{4}-\d\d-\d\d\.db$/.test(x)).sort().slice(0, -3)) await fsp.rm(path.join(dir, old), { force: true });
 }
-const hourly = async () => { await sweep(); await purge(); await dailyCopy(); };
+/** Jeder Schritt für sich: Klemmt einer, laufen Löschfristen und Sicherung trotzdem */
+const hourly = async () => { for (const step of [sweep, purge, dailyCopy]) try { await step(); } catch (e) { console.error('Aufräumen:', e); } };
 /* ---------- Admins einer Veranstaltung ---------- */
 /** Wer keine Veranstaltung mehr hat, braucht auch kein Konto mehr */
 /* Ein Gast wird mit einem Schalter zum Admin dieser Veranstaltung. Er braucht kein Passwort: Sein Handy ist ja schon als Gast bekannt. */

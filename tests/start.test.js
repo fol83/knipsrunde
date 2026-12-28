@@ -17,12 +17,19 @@ const call = async (method, url, { cookie, body } = {}) => {
 };
 
 before(async () => {
+  // Liegengebliebenes von gestern darf weder den Start noch die tägliche Sicherung aufhalten
+  const old = path.join(dir, 'tmp', 'rest'), past = new Date(Date.now() - 864e5); fs.mkdirSync(old, { recursive: true }); fs.writeFileSync(path.join(old, 'x'), 'x'); fs.utimesSync(old, past, past);
   srv = spawn('node', ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, DATA_DIR: dir, PORT, MIN_FREE_GB: 0.1, KARTEN_URL: 'aus' }, stdio: 'inherit' });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`${U}/api/health`)).ok) return; } catch { /* startet noch */ } await wait(250); }
   throw new Error('Der Server startet nicht.');
 });
 after(async () => { const end = new Promise((ok) => { srv.once('exit', ok); }); srv.kill(); await Promise.race([end, wait(5000)]); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
+test('Aufräumen kommt mit Ordnern zurecht, und die Sicherung entsteht', async () => {
+  for (let i = 0; i < 20 && !fs.existsSync(path.join(dir, 'sicherung')); i++) await wait(250);
+  assert.equal(fs.existsSync(path.join(dir, 'tmp', 'rest')), false); await wait(300);
+  assert.equal(fs.readdirSync(path.join(dir, 'sicherung')).filter((f) => f.endsWith('.db')).length, 1);
+});
 test('Passwort festlegen und Veranstaltung anlegen', async () => {
   const r = await call('POST', '/api/admin/setup', { body: { password: 'nur-fuer-den-test' } });
   assert.equal(r.status, 200); boss = r.cookie;
