@@ -1,3 +1,7 @@
+# 3.3.1
+
+- Behoben: Nach einer Übertragung an AirPlay oder Chromecast fielen die tägliche Sicherung der Datenbank und das automatische Löschen aus, bis die App neu startete
+
 # 3.3.0
 
 - Neu: „Geräte und Verbindungen“ unter „Server“. Alle Bildschirme, Fotoboxen und Gäste auf einer Karte, getrennt nach Heimnetz und Internet, mit Antwortzeit, Tempo und Hinweisen auf Probleme
