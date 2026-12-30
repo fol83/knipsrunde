@@ -108,7 +108,8 @@ function draw() {
   drawQueue();
   const t = (id, ic, label, n) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => { tab = id; scrollTo(0, 0); draw(); } }, icon(ic), label, badge(n));
   $('.dock').classList.toggle('three', Boolean(ev.trip));
-  fill($('.dock'), h('div', { class: 'tabs glass' }, ev.trip && t('reise', 'globe', T`Reise`), t('bilder', 'images', T`Bilder`), t('challenges', 'flag', T`Challenges`, openTasks().length)), h('button', { type: 'button', class: 'shutter', 'aria-label': T`Foto oder Video aufnehmen`, disabled: !ev.uploads, onclick: () => shoot() }, icon('camera'), h('span', {}, T`Knipsen`)));
+  const l = [ev.trip && t('reise', 'globe', T`Reise`), t('bilder', 'images', T`Bilder`), t('challenges', 'flag', T`Challenges`, openTasks().length)].filter(Boolean), mid = side === 'mitte', tabs = (x) => h('div', { class: 'tabs glass' }, x);
+  fill($('.dock'), tabs(mid ? l.slice(0, -1) : l), h('button', { type: 'button', class: 'shutter', 'aria-label': T`Foto oder Video aufnehmen`, disabled: !ev.uploads, onclick: () => shoot() }, icon('camera'), h('span', {}, T`Knipsen`)), mid && tabs(l.slice(-1)));
   fill($('main'), tab === 'bilder' ? pictures() : tab === 'reise' && ev.trip ? journal(S, { root, code, show, add: (day) => { task = null; wishDay = day; chosen = []; pickFrom('mediathek'); }, redraw: later }) : tasks());
 }
 function pictures() {
@@ -241,6 +242,7 @@ function thumb() {
   const el = h('div', { class: 'seg', role: 'group', 'aria-label': T`Knöpfe zum Aufnehmen` }, [T`Links`, T`Mitte`, T`Rechts`].map((label, i) => h('button', { type: 'button', 'aria-pressed': String(side === SIDES[i]), onclick: () => {
     document.documentElement.dataset.daumen = side = SIDES[i]; [...el.children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     try { localStorage.setItem('daumen', side); } catch { /* gilt dann bis zum Neuladen */ }
+    draw();
   } }, label)));
   return h('div', { class: 'thumb' }, h('span', { class: 'small soft' }, T`Knöpfe für den Daumen`), el);
 }

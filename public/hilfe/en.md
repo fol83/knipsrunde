@@ -784,7 +784,7 @@ Trademarks belong to their owners. There is no connection to them.
 2. Enter your name and, if needed, the code word.
 3. Take pictures in the app or choose some from your library.
 
-**Only one hand free?** Tap the camera button and choose Left or Right under “Buttons for your thumb”. All capture buttons then move to that side, “Centre” puts them back. You can also do this in the menu. It only applies to your phone, held upright.
+**Only one hand free?** Tap the camera button and choose Left or Right under “Buttons for your thumb”. All capture buttons then move to that side, with “Centre” the camera button sits in the middle of the bar. You can also do this in the menu. It only applies to your phone, held upright.
 
 **Notifications?** The first time, the app asks whether it may tell you about challenges and the party. You can change this at any time in the menu at the top right. On an iPhone it only works once the page is on the home screen.
 

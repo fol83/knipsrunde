@@ -48,7 +48,7 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 2. Saisis ton nom et, si nécessaire, le mot de code.
 3. Prends des photos dans l’application ou choisis-en dans ta galerie.
 
-**Une seule main libre ?** Touche le bouton de l’appareil photo et choisis Gauche ou Droite sous « Boutons pour le pouce ». « Centre » les remet en place. Ce réglage est aussi dans le menu et ne vaut que pour ton téléphone tenu à la verticale.
+**Une seule main libre ?** Touche le bouton de l’appareil photo et choisis Gauche ou Droite sous « Boutons pour le pouce ». Avec « Centre », le bouton de l’appareil photo est au milieu de la barre. Ce réglage est aussi dans le menu et ne vaut que pour ton téléphone tenu à la verticale.
 
 **Notifications ?** La première fois, l’application demande si elle peut te prévenir des défis et de la fête. Tu peux changer cela à tout moment dans le menu. Sur iPhone, la page doit d’abord être sur l’écran d’accueil.
 

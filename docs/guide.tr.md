@@ -152,7 +152,7 @@ Başkalarına ait bileşenler kendi lisanslarını korur. Tam liste, Knipsrunde 
 2. Adını ve gerekiyorsa parola sözcüğünü yaz.
 3. Uygulamada fotoğraf çek veya galerinden görüntü seç.
 
-**Yalnızca bir elin mi boş?** Kamera düğmesine dokun ve “Başparmak için düğmeler” altında Sol veya Sağ’ı seç. “Orta” eski düzene döndürür. Bu ayar menüde de var ve yalnızca dik tutulan kendi telefonunda geçerlidir.
+**Yalnızca bir elin mi boş?** Kamera düğmesine dokun ve “Başparmak için düğmeler” altında Sol veya Sağ’ı seç. “Orta” seçiliyken kamera düğmesi çubuğun ortasında durur. Bu ayar menüde de var ve yalnızca dik tutulan kendi telefonunda geçerlidir.
 
 **Bildirimler?** Uygulama ilk seferde görevler ve kutlama hakkında sana haber verip veremeyeceğini sorar. Bunu menüden istediğin zaman değiştirebilirsin. iPhone’da sayfanın önce ana ekranda olması gerekir.
 

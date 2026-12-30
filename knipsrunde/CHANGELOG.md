@@ -1,6 +1,10 @@
+# 3.4.1
+
+- „Knipsen“ liegt jetzt in der Mitte der Leiste, zwischen den Bildern und den Challenges. Links und rechts bleiben wählbar
+
 # 3.4.0
 
-- Neu: Mit einer Hand knipsen. Die Knöpfe zum Aufnehmen liegen auf Wunsch links oder rechts, dort, wo der Daumen sie erreicht. Umschalten nach dem Tippen auf „Knipsen“ oder im Menü, jedes Handy merkt sich seine Einstellung. Voreinstellung bleibt die bisherige Anordnung
+- Neu: Mit einer Hand knipsen. Die Knöpfe zum Aufnehmen liegen auf Wunsch links oder rechts, dort, wo der Daumen sie erreicht. Umschalten nach dem Tippen auf „Knipsen“ oder im Menü, jedes Handy merkt sich seine Einstellung
 
 # 3.3.1
 

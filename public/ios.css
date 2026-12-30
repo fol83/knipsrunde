@@ -274,6 +274,10 @@ canvas.globe { display: block; width: 100%; height: 100%; }
 
 /* Mit einer Hand knipsen: Knöpfe zum Aufnehmen auf der Seite des Daumens. Foto liegt unten, dort, wo eben noch „Knipsen“ war. */
 .thumb { display: none; } .thumbs { display: none; }
+[data-daumen=mitte] .dock { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } [data-daumen=mitte] .tabs { justify-self: start; max-width: 100%; } [data-daumen=mitte] .tabs:first-child { justify-self: end; }
+@media (max-width: 460px) { [data-daumen=mitte] .tabs { width: 100%; } [data-daumen=mitte] .tabs button { flex: 1 1 0; min-width: 0; padding: 4px 2px; } }
+@media (max-width: 460px) { [data-daumen=mitte] .three .tabs button { font-size: .6875rem; letter-spacing: -.01em; } } @media (max-width: 340px) { [data-daumen=mitte] .three .tabs button { font-size: .625rem; } }
+@media (max-width: 379px) { [data-daumen=mitte] .dock .shutter { padding: 0; width: 64px; justify-content: center; } [data-daumen=mitte] .dock .shutter span { display: none; } [data-daumen=mitte] .dock:not(.three) .tabs button { font-size: .6875rem; letter-spacing: -.01em; } }
 @media (max-width: 699px) and (orientation: portrait) {
   .thumb { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; } .thumbs { display: grid; } .thumbs .thumb > span { display: none; } .thumbs .seg { flex: 1; } .thumbs .seg button { flex: 1; }
   [data-daumen=links] .dock { justify-content: flex-start; } [data-daumen=links] .dock .shutter { order: -1; } [data-daumen=rechts] .dock { justify-content: flex-end; }
