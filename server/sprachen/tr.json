@@ -549,5 +549,12 @@
  "+{0} Punkte vom Gastgeber": "+{0} puan, ev sahibinden",
  "+{0} Punkte vom Gastgeber: {1}": "+{0} puan, ev sahibinden: {1}",
  "{0} Punkte vom Gastgeber": "{0} puan, ev sahibinden",
- "{0} Punkte vom Gastgeber: {1}": "{0} puan, ev sahibinden: {1}"
+ "{0} Punkte vom Gastgeber: {1}": "{0} puan, ev sahibinden: {1}",
+ "Knöpfe zum Aufnehmen": "Çekim düğmeleri",
+ "Knöpfe für den Daumen": "Başparmak için düğmeler",
+ "Links": "Sol",
+ "Mitte": "Orta",
+ "Rechts": "Sağ",
+ "Mit einer Hand knipsen": "Tek elle çek",
+ "Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.": "Çekim düğmelerini başparmağının kolayca ulaştığı yere koy."
 }

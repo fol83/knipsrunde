@@ -48,12 +48,15 @@ Başkalarına ait bileşenler kendi lisanslarını korur. Tam liste, Knipsrunde 
 2. Adını ve gerekiyorsa parola sözcüğünü yaz.
 3. Uygulamada fotoğraf çek veya galerinden görüntü seç.
 
+**Yalnızca bir elin mi boş?** Kamera düğmesine dokun ve “Başparmak için düğmeler” altında Sol veya Sağ’ı seç. “Orta” eski düzene döndürür. Bu ayar menüde de var ve yalnızca dik tutulan kendi telefonunda geçerlidir.
+
 **Bildirimler?** Uygulama ilk seferde görevler ve kutlama hakkında sana haber verip veremeyeceğini sorar. Bunu menüden istediğin zaman değiştirebilirsin. iPhone’da sayfanın önce ana ekranda olması gerekir.
 
 **Sayfa açılmıyor mu?** Kutlamanın Wi-Fi ağını sor ve mobil veriyi kısa süre kapat.
 
 ![Ad ve parola sözcüğüyle katılma](bilder/en/g-mitmachen.webp)
 ![Ortak galeri](bilder/en/g-galerie.webp)
+![Sol başparmak için düğmeler](bilder/en/g-daumen.webp)
 ![Metin ekle ve paylaş](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Görüntülerin

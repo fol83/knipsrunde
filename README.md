@@ -34,6 +34,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 |---|---|
 | Mitmachen | QR-Code oder Link, ohne App und Konto, auf Wunsch mit Codewort |
 | Knipsen und Hochladen | Fotos und Videos direkt aus der Kamera oder aus der Mediathek, mit Bildtext |
+| Mit einer Hand knipsen | Knöpfe zum Aufnehmen links, in der Mitte oder rechts, passend zum Daumen, jedes Handy für sich |
 | Gemeinsame Galerie | nach Aufnahmezeit sortiert, mit Herzen, Namen und Filter „Beliebt“ |
 | Rangliste | Punkte für Bilder und Challenges, eine Krone für die meisten Bilder |
 | Slideshow auf dem Handy | dieselben Bilder wie auf dem großen Bildschirm |

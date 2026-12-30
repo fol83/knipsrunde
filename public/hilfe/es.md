@@ -48,12 +48,15 @@ Los componentes de otros autores conservan sus propias licencias. La lista compl
 2. Escribe tu nombre y, si hace falta, la palabra clave.
 3. Haz fotos en la aplicación o elige algunas de tu galería.
 
+**¿Solo una mano libre?** Toca el botón de la cámara y elige Izquierda o Derecha en «Botones para el pulgar». «Centro» los devuelve a su sitio. También está en el menú y solo vale para tu móvil en vertical.
+
 **¿Notificaciones?** La primera vez, la aplicación pregunta si puede avisarte de los retos y de la fiesta. Puedes cambiarlo en cualquier momento en el menú. En el iPhone, la página tiene que estar antes en la pantalla de inicio.
 
 **¿No se abre la página?** Pregunta por el wifi de la fiesta y desactiva un momento los datos móviles.
 
 ![Participar con nombre y palabra clave](bilder/en/g-mitmachen.webp)
 ![La galería común](bilder/en/g-galerie.webp)
+![Botones para el pulgar izquierdo](bilder/en/g-daumen.webp)
 ![Añadir un texto y compartir](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Tus imágenes

@@ -229,10 +229,21 @@ function menu() {
     canInstall() && btn(T`Auf den Home-Bildschirm`, attempt(install), { ic: 'plus', cls: 'box wide' }),
     h('div', { class: 'stack' }, S.media.some((m) => m.st === 'ready') && h('a', { class: 'btn', href: `/e/${code}/live` }, icon('play'), T`Slideshow ansehen`), (S.event.download ? S.media.length : mine().length) > 0 && btn(T`Bilder herunterladen`, () => { d.close(); download(); }, { ic: 'download' })),
     h('form', { class: 'stack', onsubmit: attempt(async (e) => { e.preventDefault(); await api('POST', `${root}/join`, { name: name.value }); await load(); toast(T`Name geändert`); }) }, h('label', { class: 'f' }, T`Dein Name`, name), btn(T`Namen ändern`, null, { type: 'submit' })),
-    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), bell?.panel(), !S.me.manage && host, langPick(), h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
+    h('div', { class: 'stack' }, h('h3', {}, T`Später wiederkommen`), h('p', { class: 'soft' }, T`Auf diesem Handy genügt der Link oder QR-Code. Mit deinem persönlichen Link machst du auf einem anderen Gerät unter deinem Namen weiter. Gib ihn nicht weiter.`), btn(T`Persönlichen Link kopieren`, () => copy(S.link), { ic: 'copy' })), bell?.panel(), h('div', { class: 'stack thumbs' }, h('h3', {}, T`Mit einer Hand knipsen`), h('p', { class: 'soft' }, T`Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.`), thumb()), !S.me.manage && host, langPick(), h('a', { class: 'small soft', href: '/hilfe?gast' }, T`Hilfe`));
 }
 
 /* ---------- Aufnehmen ---------- */
+/** Auf welcher Seite die Knöpfe zum Aufnehmen liegen, damit ein Daumen genügt. Merkt sich dieses Gerät. */
+const SIDES = ['links', 'mitte', 'rechts'];
+let side = 'mitte'; try { const s = localStorage.getItem('daumen'); if (SIDES.includes(s)) side = s; } catch { /* dann gilt es nur bis zum Neuladen */ }
+document.documentElement.dataset.daumen = side;
+function thumb() {
+  const el = h('div', { class: 'seg', role: 'group', 'aria-label': T`Knöpfe zum Aufnehmen` }, [T`Links`, T`Mitte`, T`Rechts`].map((label, i) => h('button', { type: 'button', 'aria-pressed': String(side === SIDES[i]), onclick: () => {
+    document.documentElement.dataset.daumen = side = SIDES[i]; [...el.children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    try { localStorage.setItem('daumen', side); } catch { /* gilt dann bis zum Neuladen */ }
+  } }, label)));
+  return h('div', { class: 'thumb' }, h('span', { class: 'small soft' }, T`Knöpfe für den Daumen`), el);
+}
 let task = null, wishDay = null, chosen = [], fetching = null;
 function input(id, accept, cam) {
   const el = h('input', { type: 'file', id: `in-${id}`, accept, capture: cam ? 'environment' : null, multiple: !cam });
@@ -253,7 +264,7 @@ function pickFrom(id) {
 function shoot(ch = null) {
   task = ch; wishDay = null; chosen = [];
   const c = S.challenges.find((x) => x.id === ch);
-  const d = sheet(c ? c.title : T`Was darf es sein?`, c?.info && h('p', {}, c.info), picker(() => d.close()));
+  const d = sheet(c ? c.title : T`Was darf es sein?`, c?.info && h('p', {}, c.info), thumb(), picker(() => d.close()));
 }
 const picker = (after) => h('div', { class: 'pick' }, [['foto', 'camera', T`Foto`], ['video', 'video', T`Video`], ['mediathek', 'images', T`Aus der Mediathek`]].map(([id, ic, label]) => h('button', { type: 'button', onclick: () => { after(); pickFrom(id); } }, icon(ic), label)));
 /** Das Vorladen beginnt gleich nach der Auswahl. Unterwegs fragt die App bei großen Mengen vorher. */

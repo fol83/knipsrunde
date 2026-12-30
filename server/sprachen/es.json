@@ -549,5 +549,12 @@
  "+{0} Punkte vom Gastgeber": "+{0} puntos del anfitrión",
  "+{0} Punkte vom Gastgeber: {1}": "+{0} puntos del anfitrión: {1}",
  "{0} Punkte vom Gastgeber": "{0} puntos del anfitrión",
- "{0} Punkte vom Gastgeber: {1}": "{0} puntos del anfitrión: {1}"
+ "{0} Punkte vom Gastgeber: {1}": "{0} puntos del anfitrión: {1}",
+ "Knöpfe zum Aufnehmen": "Botones para capturar",
+ "Knöpfe für den Daumen": "Botones para el pulgar",
+ "Links": "Izquierda",
+ "Mitte": "Centro",
+ "Rechts": "Derecha",
+ "Mit einer Hand knipsen": "Fotografiar con una mano",
+ "Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.": "Coloca los botones donde tu pulgar llegue bien."
 }

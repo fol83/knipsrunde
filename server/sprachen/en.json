@@ -2423,5 +2423,9 @@
  "{0} Punkte vom Gastgeber": "{0} points from your host",
  "{0} Punkte vom Gastgeber: {1}": "{0} points from your host: {1}",
  "Server: {0}. Das Protokoll enthält keine Namen, Bilder oder Zugänge und bleibt auf deinem Server.": "Server: {0}. The log contains no names, pictures or logins and stays on your server.",
- "Gezählt wird seit dem Update auf Version {0}, höchstens sieben Tage.": "Counted since the update to version {0}, seven days at most."
+ "Gezählt wird seit dem Update auf Version {0}, höchstens sieben Tage.": "Counted since the update to version {0}, seven days at most.",
+ "Knöpfe zum Aufnehmen": "Capture buttons",
+ "Knöpfe für den Daumen": "Buttons for your thumb",
+ "Mit einer Hand knipsen": "Snap with one hand",
+ "Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.": "Put the capture buttons where your thumb reaches them easily."
 }

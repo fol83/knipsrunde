@@ -1,3 +1,7 @@
+# 3.4.0
+
+- Neu: Mit einer Hand knipsen. Die Knöpfe zum Aufnehmen liegen auf Wunsch links oder rechts, dort, wo der Daumen sie erreicht. Umschalten nach dem Tippen auf „Knipsen“ oder im Menü, jedes Handy merkt sich seine Einstellung. Voreinstellung bleibt die bisherige Anordnung
+
 # 3.3.1
 
 - Behoben: Nach einer Übertragung an AirPlay oder Chromecast fielen die tägliche Sicherung der Datenbank und das automatische Löschen aus, bis die App neu startete

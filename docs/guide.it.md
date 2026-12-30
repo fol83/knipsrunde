@@ -152,6 +152,8 @@ I componenti di altri autori mantengono le loro licenze. L’elenco completo si 
 2. Scrivi il tuo nome e, se serve, la parola d’ordine.
 3. Scatta nell’app o scegli immagini dalla tua galleria.
 
+**Hai solo una mano libera?** Tocca il pulsante della fotocamera e scegli Sinistra o Destra in «Pulsanti per il pollice». «Centro» li rimette a posto. Lo trovi anche nel menu e vale solo per il tuo telefono in verticale.
+
 **Notifiche?** La prima volta l’app chiede se può avvisarti delle sfide e della festa. Puoi cambiarlo in qualsiasi momento nel menu. Su iPhone la pagina deve prima essere sulla schermata Home.
 
 **La pagina non si apre?** Chiedi il Wi-Fi della festa e disattiva per un momento i dati mobili.
@@ -159,6 +161,7 @@ I componenti di altri autori mantengono le loro licenze. L’elenco completo si 
 <p>
 <a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Partecipare con nome e parola d’ordine" title="Partecipare con nome e parola d’ordine" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="La galleria comune" title="La galleria comune" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-daumen.webp"><img src="../public/hilfe/bilder/en/g-daumen.webp" alt="Pulsanti per il pollice sinistro" title="Pulsanti per il pollice sinistro" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Aggiungere un testo e condividere" title="Aggiungere un testo e condividere" width="230"></a>
 </p>
 

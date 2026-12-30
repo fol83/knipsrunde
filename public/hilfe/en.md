@@ -24,6 +24,7 @@ The question mark at the top right helps you on every page: it shows you around 
 |---|---|
 | Join in | QR code or link, no app or account, with a code word if you like |
 | Snap and upload | photos and videos straight from the camera or from the library, with a caption |
+| Snap with one hand | capture buttons on the left, in the centre or on the right to suit your thumb, set on each phone |
 | Shared gallery | sorted by time taken, with hearts, names and a “Popular” filter |
 | Ranking | points for pictures and challenges, a crown for the most pictures |
 | Slideshow on the phone | the same pictures as on the big screen |
@@ -783,12 +784,15 @@ Trademarks belong to their owners. There is no connection to them.
 2. Enter your name and, if needed, the code word.
 3. Take pictures in the app or choose some from your library.
 
+**Only one hand free?** Tap the camera button and choose Left or Right under “Buttons for your thumb”. All capture buttons then move to that side, “Centre” puts them back. You can also do this in the menu. It only applies to your phone, held upright.
+
 **Notifications?** The first time, the app asks whether it may tell you about challenges and the party. You can change this at any time in the menu at the top right. On an iPhone it only works once the page is on the home screen.
 
 **Page doesn’t open?** Ask for the party’s Wi-Fi and turn off mobile data for a moment.
 
 ![Enter your name and the code word](bilder/en/g-mitmachen.webp)
 ![The gallery, with the camera button at the bottom](bilder/en/g-galerie.webp)
+![Capture buttons for the left thumb](bilder/en/g-daumen.webp)
 ![Add a caption and share](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Your pictures

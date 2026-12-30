@@ -48,12 +48,15 @@ Elementy innych autorów zachowują własne licencje. Pełna lista jest pod adre
 2. Wpisz imię i w razie potrzeby hasło z zaproszenia.
 3. Rób zdjęcia w aplikacji albo wybierz je z galerii.
 
+**Masz wolną tylko jedną rękę?** Dotknij przycisku aparatu i w „Przyciski pod kciuk” wybierz Lewo lub Prawo. „Środek” przywraca poprzedni układ. Znajdziesz to też w menu. Dotyczy tylko twojego telefonu trzymanego pionowo.
+
 **Powiadomienia?** Za pierwszym razem aplikacja pyta, czy może informować cię o wyzwaniach i imprezie. W menu możesz to w każdej chwili zmienić. Na iPhonie strona musi najpierw znaleźć się na ekranie głównym.
 
 **Strona się nie otwiera?** Zapytaj o Wi-Fi imprezy i wyłącz na chwilę dane komórkowe.
 
 ![Dołączanie z imieniem i hasłem](bilder/en/g-mitmachen.webp)
 ![Wspólna galeria](bilder/en/g-galerie.webp)
+![Przyciski pod lewy kciuk](bilder/en/g-daumen.webp)
 ![Dodaj podpis i udostępnij](bilder/en/g-teilen.webp)
 
 ## [gast-bilder] Twoje zdjęcia

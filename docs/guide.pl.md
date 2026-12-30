@@ -152,6 +152,8 @@ Elementy innych autorów zachowują własne licencje. Pełna lista jest pod adre
 2. Wpisz imię i w razie potrzeby hasło z zaproszenia.
 3. Rób zdjęcia w aplikacji albo wybierz je z galerii.
 
+**Masz wolną tylko jedną rękę?** Dotknij przycisku aparatu i w „Przyciski pod kciuk” wybierz Lewo lub Prawo. „Środek” przywraca poprzedni układ. Znajdziesz to też w menu. Dotyczy tylko twojego telefonu trzymanego pionowo.
+
 **Powiadomienia?** Za pierwszym razem aplikacja pyta, czy może informować cię o wyzwaniach i imprezie. W menu możesz to w każdej chwili zmienić. Na iPhonie strona musi najpierw znaleźć się na ekranie głównym.
 
 **Strona się nie otwiera?** Zapytaj o Wi-Fi imprezy i wyłącz na chwilę dane komórkowe.
@@ -159,6 +161,7 @@ Elementy innych autorów zachowują własne licencje. Pełna lista jest pod adre
 <p>
 <a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Dołączanie z imieniem i hasłem" title="Dołączanie z imieniem i hasłem" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="Wspólna galeria" title="Wspólna galeria" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-daumen.webp"><img src="../public/hilfe/bilder/en/g-daumen.webp" alt="Przyciski pod lewy kciuk" title="Przyciski pod lewy kciuk" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Dodaj podpis i udostępnij" title="Dodaj podpis i udostępnij" width="230"></a>
 </p>
 

@@ -549,5 +549,12 @@
  "+{0} Punkte vom Gastgeber": "+{0} points de l’hôte",
  "+{0} Punkte vom Gastgeber: {1}": "+{0} points de l’hôte: {1}",
  "{0} Punkte vom Gastgeber": "{0} points de l’hôte",
- "{0} Punkte vom Gastgeber: {1}": "{0} points de l’hôte: {1}"
+ "{0} Punkte vom Gastgeber: {1}": "{0} points de l’hôte: {1}",
+ "Knöpfe zum Aufnehmen": "Boutons de prise de vue",
+ "Knöpfe für den Daumen": "Boutons pour le pouce",
+ "Links": "Gauche",
+ "Mitte": "Centre",
+ "Rechts": "Droite",
+ "Mit einer Hand knipsen": "Photographier d’une main",
+ "Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.": "Place les boutons là où ton pouce les atteint facilement."
 }

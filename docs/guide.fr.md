@@ -152,6 +152,8 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 2. Saisis ton nom et, si nécessaire, le mot de code.
 3. Prends des photos dans l’application ou choisis-en dans ta galerie.
 
+**Une seule main libre ?** Touche le bouton de l’appareil photo et choisis Gauche ou Droite sous « Boutons pour le pouce ». « Centre » les remet en place. Ce réglage est aussi dans le menu et ne vaut que pour ton téléphone tenu à la verticale.
+
 **Notifications ?** La première fois, l’application demande si elle peut te prévenir des défis et de la fête. Tu peux changer cela à tout moment dans le menu. Sur iPhone, la page doit d’abord être sur l’écran d’accueil.
 
 **La page ne s’ouvre pas ?** Demande le Wi-Fi de la fête et coupe un instant les données mobiles.
@@ -159,6 +161,7 @@ Les composants d’autres auteurs gardent leurs propres licences. La liste compl
 <p>
 <a href="../public/hilfe/bilder/en/g-mitmachen.webp"><img src="../public/hilfe/bilder/en/g-mitmachen.webp" alt="Rejoindre avec nom et mot de code" title="Rejoindre avec nom et mot de code" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-galerie.webp"><img src="../public/hilfe/bilder/en/g-galerie.webp" alt="La galerie commune" title="La galerie commune" width="230"></a>
+<a href="../public/hilfe/bilder/en/g-daumen.webp"><img src="../public/hilfe/bilder/en/g-daumen.webp" alt="Boutons pour le pouce gauche" title="Boutons pour le pouce gauche" width="230"></a>
 <a href="../public/hilfe/bilder/en/g-teilen.webp"><img src="../public/hilfe/bilder/en/g-teilen.webp" alt="Ajouter un texte et partager" title="Ajouter un texte et partager" width="230"></a>
 </p>
 

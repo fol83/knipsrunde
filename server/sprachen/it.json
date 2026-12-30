@@ -549,5 +549,12 @@
  "+{0} Punkte vom Gastgeber": "+{0} punti dall’organizzatore",
  "+{0} Punkte vom Gastgeber: {1}": "+{0} punti dall’organizzatore: {1}",
  "{0} Punkte vom Gastgeber": "{0} punti dall’organizzatore",
- "{0} Punkte vom Gastgeber: {1}": "{0} punti dall’organizzatore: {1}"
+ "{0} Punkte vom Gastgeber: {1}": "{0} punti dall’organizzatore: {1}",
+ "Knöpfe zum Aufnehmen": "Pulsanti di scatto",
+ "Knöpfe für den Daumen": "Pulsanti per il pollice",
+ "Links": "Sinistra",
+ "Mitte": "Centro",
+ "Rechts": "Destra",
+ "Mit einer Hand knipsen": "Scattare con una mano",
+ "Lege die Knöpfe zum Aufnehmen dorthin, wo dein Daumen sie gut erreicht.": "Metti i pulsanti dove il tuo pollice arriva bene."
 }

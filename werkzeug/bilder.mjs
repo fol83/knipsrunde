@@ -54,6 +54,7 @@ try {
   await step('g-teilen', async () => { await G.setInputFiles('#in-mediathek', [path.join(HERE, 'bilder/selfie.jpg')]); await sleep(1800); await shot(G, 'g-teilen'); await G.locator('dialog[open] .btn.main, .review .btn.main').first().click(); await sleep(2500); });
   await step('g-bild', async () => { await G.locator('.cell').nth(0).click(); await sleep(1500); await shot(G, 'g-bild'); await G.keyboard.press('Escape'); await sleep(500); });
   await step('g-challenges', async () => { await G.locator('.dock button, .dock a').filter({ hasText: 'Challenges' }).first().click(); await shot(G, 'g-challenges', { wait: 1200 }); });
+  await step('g-daumen', async () => { await G.goto('about:blank'); await G.goto(`${U}/e/${code}`); await G.waitForSelector('.dock'); await sleep(1200); await G.locator('.shutter').click(); await G.locator('.sheet .thumb button').first().click(); await shot(G, 'g-daumen'); await G.locator('.sheet .thumb button').nth(1).click(); });
   await step('g-menue', async () => { await G.goto('about:blank'); await G.goto(`${U}/e/${code}`); await sleep(1200); await G.locator('header button, .top button').last().click(); await shot(G, 'g-menue', { wait: 900 }); });
   /* Verwaltung */
   const go = async (h, w = 1300) => { await p.goto('about:blank'); await p.goto(`${U}/admin#/${h}`); await sleep(w); }, tab = (x, w) => go(`e/${e.id}/${x}`, w);

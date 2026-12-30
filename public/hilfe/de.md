@@ -24,6 +24,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 |---|---|
 | Mitmachen | QR-Code oder Link, ohne App und Konto, auf Wunsch mit Codewort |
 | Knipsen und Hochladen | Fotos und Videos direkt aus der Kamera oder aus der Mediathek, mit Bildtext |
+| Mit einer Hand knipsen | Knöpfe zum Aufnehmen links, in der Mitte oder rechts, passend zum Daumen, jedes Handy für sich |
 | Gemeinsame Galerie | nach Aufnahmezeit sortiert, mit Herzen, Namen und Filter „Beliebt“ |
 | Rangliste | Punkte für Bilder und Challenges, eine Krone für die meisten Bilder |
 | Slideshow auf dem Handy | dieselben Bilder wie auf dem großen Bildschirm |
@@ -783,12 +784,15 @@ Genannte Marken gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.
 2. Trage deinen Namen ein, wenn nötig auch das Codewort.
 3. Knipse direkt in der App oder wähle Bilder aus deiner Mediathek.
 
+**Nur eine Hand frei?** Tippe auf „Knipsen“ und wähle unter „Knöpfe für den Daumen“ Links oder Rechts. Alle Knöpfe zum Aufnehmen rücken dann auf diese Seite, „Mitte“ stellt es zurück. Das geht auch im Menü und gilt nur für dein Handy, wenn du es hochkant hältst.
+
 **Benachrichtigungen?** Beim ersten Mal fragt die App, ob sie dir zu Challenges und zur Feier Bescheid sagen darf. Im Menü oben rechts änderst du das jederzeit. Am iPhone geht es erst, wenn die Seite auf dem Home-Bildschirm liegt.
 
 **Seite öffnet sich nicht?** Frage nach dem WLAN der Feier und schalte mobile Daten kurz aus.
 
 ![Name und Codewort eintragen](bilder/de/g-mitmachen.webp)
 ![Die Galerie, unten geht es zum Knipsen](bilder/de/g-galerie.webp)
+![Knöpfe zum Aufnehmen für den linken Daumen](bilder/de/g-daumen.webp)
 ![Text dazu und teilen](bilder/de/g-teilen.webp)
 
 ## [gast-bilder] Deine Bilder

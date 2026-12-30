@@ -271,3 +271,15 @@ canvas.globe { display: block; width: 100%; height: 100%; }
 /* Sehr große Bildschirme ohne Skalierung: alles eine Stufe größer, damit es aus normalem Abstand lesbar bleibt */
 @media (min-width: 2400px) { .adm #app:has(> .side), body:has(> #app > .guest) #app, .sheet { zoom: 1.25; } .side { height: calc(100dvh / 1.25); } .sheet { max-height: calc((100dvh - 40px) / 1.25); } }
 @media (min-width: 3400px) { .adm #app:has(> .side), body:has(> #app > .guest) #app, .sheet { zoom: 1.75; } .side { height: calc(100dvh / 1.75); } .sheet { max-height: calc((100dvh - 40px) / 1.75); } }
+
+/* Mit einer Hand knipsen: Knöpfe zum Aufnehmen auf der Seite des Daumens. Foto liegt unten, dort, wo eben noch „Knipsen“ war. */
+.thumb { display: none; } .thumbs { display: none; }
+@media (max-width: 699px) and (orientation: portrait) {
+  .thumb { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; } .thumbs { display: grid; } .thumbs .thumb > span { display: none; } .thumbs .seg { flex: 1; } .thumbs .seg button { flex: 1; }
+  [data-daumen=links] .dock { justify-content: flex-start; } [data-daumen=links] .dock .shutter { order: -1; } [data-daumen=rechts] .dock { justify-content: flex-end; }
+  :is([data-daumen=links], [data-daumen=rechts]) .pick { grid-template-columns: minmax(0, 1fr); }
+  :is([data-daumen=links], [data-daumen=rechts]) .pick button { grid-column: auto; min-height: 68px; padding: 0 24px; display: flex; align-items: center; justify-content: flex-start; gap: 14px; font-size: 1.0625rem; }
+  :is([data-daumen=links], [data-daumen=rechts]) .pick button:nth-child(1) { order: 3; } :is([data-daumen=links], [data-daumen=rechts]) .pick button:nth-child(2) { order: 2; }
+  [data-daumen=rechts] .pick button { flex-direction: row-reverse; }
+  [data-daumen=links] .sheet:has(.pick) header { flex-direction: row-reverse; justify-content: flex-end; }
+}
