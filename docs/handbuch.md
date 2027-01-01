@@ -43,6 +43,7 @@ Dieses Handbuch steht auch in der App unter „Hilfe“, dort mit Suche, geführ
   - [Welche Geräte passen?](#hardware)
   - [Raspberry Pi 5 einrichten](#raspi)
   - [Erinnerungsfilm und Download](#film)
+  - [Bericht der Feier](#bericht)
   - [Fotobuch drucken lassen](#fotobuch)
   - [Reise mit Tagebuch](#reise)
 - **Zugang und Netzwerk**
@@ -138,6 +139,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Funktion | Was sie macht |
 |---|---|
 | Erinnerungsfilm | fertiger Film aus allen Bildern oder nur den Favoriten |
+| Bericht | Verlauf, Blickwinkel, Auszeichnungen und Vergleich, auch als PDF und Tabelle |
 | Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |
 | Archiv | Originale übersichtlich nach Jahr und Veranstaltung auf deinem Server |
@@ -208,6 +210,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 
 **Tempo**
 
+- **Seit 3.5** lädt die App alle Bausteine gleichzeitig statt nacheinander, und große Galerien öffnen sich in der Verwaltung sofort.
 - Beim Laden der App fließt nur noch etwa ein Achtel der Datenmenge, Ansichtsbilder sind rund neunmal so schnell berechnet.
 
 **Hilfe**
@@ -398,9 +401,10 @@ Am Beispiel von Mias 30. Geburtstag. Namen, Adresse und Bilder sind erfunden.
 
 <a name="tour-danach"></a>
 ### Nach der Feier
-1. Mit einem Tipp entsteht aus allen Bildern ein Film. Deine Gäste sehen ihn erst, wenn du ihn freigibst.
-2. Wähle die schönsten Bilder aus und sieh dir das Fotobuch als Entwurf an. Drucken lässt du es, wo du möchtest.
-3. Lade zum Schluss alle Originale herunter und bewahre sie an einem zweiten Ort auf.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Mit einem Tipp entsteht aus allen Bildern ein Film. Deine Gäste sehen ihn erst, wenn du ihn freigibst.
+3. Wähle die schönsten Bilder aus und sieh dir das Fotobuch als Entwurf an. Drucken lässt du es, wo du möchtest.
+4. Lade zum Schluss alle Originale herunter und bewahre sie an einem zweiten Ort auf.
 
 <a name="tour-team"></a>
 ### Hilfe holen
@@ -709,6 +713,19 @@ Der Film fügt Fotos und Videos in der richtigen Reihenfolge zusammen. Du bestim
 **Übergänge:** Wähle einen festen Übergang oder „Zufällig“. „Ohne, harter Schnitt“ ist am schnellsten fertig.
 
 Unter „Bilder herunterladen“ bekommst du alles als ZIP oder nur eine Auswahl.
+
+<a name="bericht"></a>
+### Bericht der Feier
+Unter „Bilder“, „Bericht“ siehst du, wie deine Feier oder Reise lief. Er entsteht von selbst und wächst schon während der Feier mit.
+
+- **So lief es:** Bilder im Lauf des Abends, mit dem Höhepunkt. Tippe einen Balken an, um die Zahl zu sehen.
+- **Blickwinkel:** derselbe Moment, innerhalb von zwei Minuten von mindestens drei Gästen geknipst.
+- **Auszeichnungen:** zum Vorlesen, zum Beispiel „Nachteule“ oder „Eisbrecher“. Bei Gleichstand entfällt eine Auszeichnung.
+- **Dazu:** die beliebtesten Bilder, Challenges, Orte einer Reise, Übertragenes und der Vergleich mit deinen letzten Feiern.
+
+„Drucken oder als PDF“ öffnet das Druckfenster, dort speicherst du den Bericht als PDF. Gäste und Bilder bekommst du auch als Tabelle für Excel.
+
+> Über einzelne Gäste steht im Bericht nur, was alle in der Galerie sehen. Ihn öffnen können nur Admins der Veranstaltung. Hast du schon Datenschutzhinweise hinterlegt, lass sie dir unter „Server“ neu erstellen. Der Vorschlag erwähnt den Bericht jetzt.
 
 <a name="fotobuch"></a>
 ### Fotobuch drucken lassen

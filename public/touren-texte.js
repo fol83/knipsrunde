@@ -49,7 +49,8 @@ export const tours = (T) => ({
     { go: 'reisen', text: T`Lade alle Mitreisenden ein. Jeder ergänzt Tag für Tag Bilder, Orte und Notizen, eine Landkarte zeigt die Route.` },
     { go: 'reisen', text: T`Am Ende habt ihr ein gemeinsames Reisebuch, das ihr als PDF sichern oder drucken könnt.` },
   ] },
-  danach: { ic: 'book', name: T`Nach der Feier`, info: T`Film, Fotobuch und Sicherung`, steps: [
+  danach: { ic: 'book', name: T`Nach der Feier`, info: T`Film, Bericht, Fotobuch und Sicherung`, steps: [
+    { go: 'e/*/bericht', hit: 'bericht', text: T`Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.` },
     { go: 'e/*/film', hit: 'film', text: T`Mit einem Tipp entsteht aus allen Bildern ein Film. Deine Gäste sehen ihn erst, wenn du ihn freigibst.` },
     { go: 'e/*/fotobuch', hit: 'fotobuch', text: T`Wähle die schönsten Bilder aus und sieh dir das Fotobuch als Entwurf an. Drucken lässt du es, wo du möchtest.` },
     { go: 'e/*/start', hit: 'laden', text: T`Lade zum Schluss alle Originale herunter und bewahre sie an einem zweiten Ort auf.` },

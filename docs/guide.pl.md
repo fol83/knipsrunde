@@ -108,9 +108,10 @@ Panel zarządzania jest po niemiecku i angielsku. Przewodniki prowadzą cię po 
 
 <a name="tour-danach"></a>
 ### Po imprezie
-1. Jednym dotknięciem ze wszystkich zdjęć powstaje film. Goście zobaczą go dopiero, gdy go udostępnisz.
-2. Wybierz najładniejsze zdjęcia i obejrzyj projekt fotoksiążki. Wydrukujesz ją, gdzie chcesz.
-3. Na koniec pobierz wszystkie oryginały i przechowuj je w drugim miejscu.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Jednym dotknięciem ze wszystkich zdjęć powstaje film. Goście zobaczą go dopiero, gdy go udostępnisz.
+3. Wybierz najładniejsze zdjęcia i obejrzyj projekt fotoksiążki. Wydrukujesz ją, gdzie chcesz.
+4. Na koniec pobierz wszystkie oryginały i przechowuj je w drugim miejscu.
 
 <a name="tour-team"></a>
 ### Poproś o pomoc

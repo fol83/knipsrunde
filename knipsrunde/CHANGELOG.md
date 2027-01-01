@@ -1,3 +1,15 @@
+# 3.5.0
+
+- Neu: Bericht für jede Veranstaltung und Reise, unter „Bilder“. Verlauf mit Höhepunkt, beliebteste Bilder, Challenges, Vergleich mit früheren Feiern, zum Drucken, als PDF und als Tabelle für Excel
+- Neu: Blickwinkel. Der Bericht findet Momente, die mehrere Gäste gleichzeitig geknipst haben, und zeigt sie nebeneinander
+- Neu: Auszeichnungen zum Vorlesen, zum Beispiel „Nachteule“ und „Eisbrecher“
+- Schneller: Die App lädt ihre Bausteine gleichzeitig statt nacheinander. Landkarte und Editor laden erst, wenn sie gebraucht werden
+- Schneller: Große Galerien in der Verwaltung öffnen sich sofort. Gezeigt werden 120 Bilder, weitere auf Knopfdruck
+- Schneller: Herzen und Beitritte warten nicht mehr auf die Festplatte. Hochgeladene Bilder sind weiterhin sofort gesichert
+- Gäste-App: kompakterer Kopf, alle Filter passen nebeneinander
+- Übersicht: Nach der Feier stehen Bericht und Film oben, die Laufzeit weiter unten
+- Vorlage für Datenschutzhinweise erwähnt den Bericht. Bereits gespeicherte Texte ändern sich nicht
+
 # 3.4.1
 
 - „Knipsen“ liegt jetzt in der Mitte der Leiste, zwischen den Bildern und den Challenges. Links und rechts bleiben wählbar

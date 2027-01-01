@@ -7,6 +7,7 @@ db.exec(`
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
+PRAGMA synchronous = NORMAL;
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
@@ -133,6 +134,12 @@ const prep = (sql) => cache.get(sql) || cache.set(sql, db.prepare(sql)).get(sql)
 export const get = (sql, ...a) => prep(sql).get(...a);
 export const all = (sql, ...a) => prep(sql).all(...a);
 export const run = (sql, ...a) => prep(sql).run(...a);
+
+/** Herzen und Ähnliches schreibt SQLite gebündelt auf die Platte, sonst wartet auf einem NAS jede Anfrage auf die Festplatte. Was hier läuft, ist sofort sicher, auch bei Stromausfall. */
+export function durable(fn) {
+  db.exec('PRAGMA synchronous = FULL; BEGIN');
+  try { const x = fn(); db.exec('COMMIT'); return x; } catch (e) { db.exec('ROLLBACK'); throw e; } finally { db.exec('PRAGMA synchronous = NORMAL'); }
+}
 
 /** Teil-Update: nur Spalten aus `cols` werden übernommen. */
 export function patch(table, id, values, cols) {

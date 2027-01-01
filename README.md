@@ -73,6 +73,7 @@ Danach habe ich ausprobiert und weitergewünscht. So kamen Challenges, Fotobox, 
 
 | Funktion | Was sie macht |
 |---|---|
+| Bericht | Verlauf, Blickwinkel, Auszeichnungen und Vergleich, auch als PDF und Tabelle |
 | Erinnerungsfilm | fertiger Film aus allen Bildern oder nur den Favoriten |
 | Fotobuch | automatischer Entwurf oder selbst gestaltet, als PDF, dazu alle Bilder in voller Größe |
 | Reisetagebuch | Bilder, Orte und Notizen Tag für Tag, mit Landkarte und Reisebuch |

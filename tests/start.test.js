@@ -92,6 +92,25 @@ test('Diagnose zählt nur Meldungen der laufenden Version', async () => {
   assert.ok(all.includes('neue Version')); assert.ok(!all.includes('alte Version') && !all.includes('ohne Version'));
   assert.equal(d.liste.find((x) => x.text === 'neue Version').v, d.version); assert.equal(d.liste.find((x) => x.text === 'neue Version').ev.id, eid);
 });
+test('Bericht: Verlauf, Blickwinkel und Tabellen', async () => {
+  const at = `/api/admin/events/${eid}/bericht`; assert.equal((await call('GET', at, { cookie: guest })).status, 401);
+  const r = (await call('GET', at, { cookie: boss })).json; assert.equal(r.media, 1); assert.equal(r.active, 1); assert.equal(r.curve.peak.n, 1); assert.deepEqual(r.moments, []);
+  // Drei Leute innerhalb von zwei Minuten sind ein Moment, dieselbe Person dreimal nicht
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'knipsrunde-b-')); const { curve, moments, table } = await import('../server/bericht.js'), { run } = await import('../server/db.js'), shot = (g, s, hearts = 0) => ({ id: `${g}-${s}`, g, name: `G${g}`, taken: 1e12 + s * 1000, hearts, type: 'photo' });
+  const [m, ...rest] = moments([shot(1, 0), shot(1, 10, 2), shot(2, 60), shot(3, 110), shot(4, 900), shot(4, 910), shot(4, 920)]);
+  assert.equal(rest.length, 0); assert.equal(m.people, 3); assert.deepEqual(m.pics.map((p) => p.id), ['1-10', '2-60', '3-110']);
+  const c = curve([shot(1, 0), shot(2, 30), shot(3, 7200)], { starts: 1e12, ends: 1e12 + 72e5 }); assert.equal(c.bars.reduce((a, b) => a + b.n, 0), 3); assert.ok(c.bars.length <= 49);
+  // Namen von Gästen dürfen in Excel keine Formel werden
+  run("INSERT INTO events (id, code, tv, name, starts, ends, created) VALUES (1, 'A', 'B', 'F', 1, 2, 1)");
+  assert.match(table({ id: 1 }, 'gaeste', [{ id: 9, name: '=1+1', hearts: 0, extra: 0, points: 0 }], (k) => k, 'de'), /;?'=1\+1;/);
+  const csv = await fetch(`${U}${at}/bilder.csv`, { headers: { cookie: boss, 'accept-language': 'de' } }); assert.equal(csv.status, 200); assert.match(await csv.text(), /Mia;Foto/); assert.equal((await call('GET', `${at}/anderes.csv`, { cookie: boss })).status, 404);
+});
+test('Seiten nennen alle ihre Bausteine im Voraus, und es gibt sie wirklich', async () => {
+  for (const [url, cookie] of [['/admin', boss], [`/e/${code}`, guest], ['/tv'], ['/box']]) {
+    const t = await (await fetch(U + url, { headers: cookie ? { cookie } : {} })).text(), l = [...t.matchAll(/modulepreload" href="([^"]+)"/g)].map((x) => x[1]); assert.ok(l.length > 2, url); assert.ok(l.includes('/sprache.js'));
+    assert.equal(t.includes('name="dabei"'), Boolean(cookie)); for (const x of l) assert.equal((await fetch(U + x)).status, 200, x);
+  }
+});
 test('Handbuch und Lizenzliste sind vollständig', async () => {
   const root = path.join(import.meta.dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), docs = fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')), files = [...docs.map((f) => `docs/${f}`), 'DRITTE.txt', 'public/lizenz/DRITTE.txt'], old = files.map(read);
   await import('../werkzeug/doku.mjs');

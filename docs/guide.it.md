@@ -108,9 +108,10 @@ L’area di gestione è in tedesco e in inglese. I tour guidati ti accompagnano 
 
 <a name="tour-danach"></a>
 ### Dopo la festa
-1. Con un tocco tutte le immagini diventano un film. I tuoi ospiti lo vedono solo quando lo pubblichi.
-2. Scegli le immagini più belle e guarda la bozza del fotolibro. Lo fai stampare dove vuoi.
-3. Alla fine scarica tutti gli originali e conservali in un secondo posto.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Con un tocco tutte le immagini diventano un film. I tuoi ospiti lo vedono solo quando lo pubblichi.
+3. Scegli le immagini più belle e guarda la bozza del fotolibro. Lo fai stampare dove vuoi.
+4. Alla fine scarica tutti gli originali e conservali in un secondo posto.
 
 <a name="tour-team"></a>
 ### Farsi aiutare

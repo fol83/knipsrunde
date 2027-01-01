@@ -2,7 +2,8 @@ import { digest, flush, measure, note, clean, report as diagnose, setExtra, time
 import { MOST, endless, MASTER, piece, playlist, reel, reelFile, steer, streaming, running } from './strom.js';
 import * as schirm from './bildschirme.js';
 import { airplayReady } from './airplay.js';
-import { shrink, small } from './kompakt.js';
+import { ready, shrink, small } from './kompakt.js';
+import { report as partyReport, table } from './bericht.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -19,7 +20,7 @@ import { ADMIN_PASSWORD, DATA, FIXED_URL, INTERN, LOCKED_URL, MAX_UPLOAD, MIN_FR
 import os from 'node:os';
 import * as ha from './ha.js';
 import * as aussen from './aussen.js';
-import { all, db, get, patch, run } from './db.js';
+import { all, db, durable, get, patch, run } from './db.js';
 import { answer, boxCount, clientById, clients, countAll, kick, nowPlaying, online, plain, report, send, setExtraScreens, setOnMove, subscribe, tell, tvCount } from './live.js';
 import { dropArchive, ensureDirs, filmFile, internDir, migrate, niceName, prefix, slug, tidy, when } from './archive.js';
 import { bestOf, twin } from './aehnlich.js';
@@ -835,13 +836,11 @@ app.put('/api/e/:code/upload/:id', event, guest, upload, async (req, res) => {
     m.file = niceName(ev, m, get('SELECT name FROM guests WHERE id = ?', up.guest_id).name, m.ext);
     ensureDirs(ev);
     fs.renameSync(f, fileOf(m, 'orig'));
-    db.exec('BEGIN');
-    try {
+    durable(() => {
       run(`INSERT INTO media (id, event_id, guest_id, challenge_id, bonus, type, ext, size, caption, approved, taken, created, file, dated, hash) VALUES (?, ?, ?, (SELECT id FROM challenges WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
         m.id, up.event_id, up.guest_id, up.challenge_id, up.bonus, kind.type, kind.ext, up.size, up.caption, ev.moderation ? 0 : 1, taken, Date.now(), m.file, hash);
       run('DELETE FROM uploads WHERE id = ?', up.id);
-      db.exec('COMMIT');
-    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    });
     setGeo(m.id, { ...geo, day: geo.day || up.day }, taken);
     pushMedia(m.id);
     enqueue(m);
@@ -1797,6 +1796,16 @@ app.delete('/api/admin/events/:eid/prints/:pid', (req, res) => {
   res.json(printState(req.ev));
 });
 
+/* ---------- Bericht ---------- */
+app.get('/api/admin/events/:eid/bericht', (req, res) => {
+  const { ev } = req, box = boxOf(ev)?.guest ?? 0, near = all('SELECT * FROM events WHERE trip = ? AND id != ? AND starts < ? ORDER BY starts DESC LIMIT 40', ev.trip, ev.id, Date.now()).filter((e) => mayEvent(req, e.id)).slice(0, 5).map((e) => ({ ...e, boxId: boxOf(e)?.guest ?? 0 }));
+  res.set('Cache-Control', 'no-store').json(cached(`bericht:${ev.id}:${adminId(req)}`, () => partyReport(ev, { box, ranking: ranking(ev.id), usage: usageOf(ev.id), near })));
+});
+app.get('/api/admin/events/:eid/bericht/:part.csv', (req, res) => {
+  const { ev } = req, part = req.params.part, l = langOf(req); if (!['gaeste', 'bilder'].includes(part)) throw new Err(404, 'Nicht gefunden');
+  res.attachment(`${prefix(ev)}_${part === 'gaeste' ? slug(say(l, 'Gäste')) : slug(say(l, 'Bilder'))}.csv`).set('Cache-Control', 'no-store').type('text/csv').send(table(ev, part, ranking(ev.id), (k) => say(l, k), l));
+});
+
 /* ---------- Erinnerungsfilm ---------- */
 const films = new Map();
 app.post('/api/admin/events/:eid/film', (req, res) => {
@@ -1822,9 +1831,24 @@ app.post('/api/admin/events/:eid/film', (req, res) => {
 let stamp = { at: 0, v: '' };
 const version = () => { if (Date.now() - stamp.at > 3000) stamp = { at: Date.now(), v: files() }; return stamp.v; };
 const files = () => sha(fs.readdirSync(PUB).filter((f) => /\.(js|css)$/.test(f)).map((f) => { const s = fs.statSync(path.join(PUB, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join()).slice(0, 12);
+/* Ohne Hinweis entdeckt der Browser jede Datei erst, wenn er die vorige gelesen hat. Mit der Liste aller Bausteine lädt er sie auf einmal. */
+const parts = { v: '', by: new Map() };
+function chain(entry) {
+  if (parts.v !== version()) { parts.v = version(); parts.by.clear(); }
+  const hit = parts.by.get(entry); if (hit) return hit;
+  const seen = new Set(), walk = (file) => {
+    let t; try { t = fs.readFileSync(path.join(PUB, file), 'utf8'); } catch { return; }
+    for (const [, x] of t.matchAll(/^(?:import|export)\b[^;]*?from '([^']+)';/gm)) { const to = x.startsWith('/') ? x.slice(1) : x.startsWith('./') ? path.posix.join(path.posix.dirname(file), x) : x.replace(/^(\.\.\/)+/, ''); if (!seen.has(to)) { seen.add(to); walk(to); } }
+  };
+  walk(entry); parts.by.set(entry, [...seen]); return parts.by.get(entry);
+}
 const page = (f) => (req, res) => {
   const v = version();
   let t = fs.readFileSync(path.join(PUB, f), 'utf8').replace(/(src|href)="\/([\w-]+\.(?:js|css))"/g, `$1="/v/${v}/$2"`);
+  const entry = /src="\/v\/[^/]+\/([\w-]+\.js)"/.exec(t)?.[1], code = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // Wer schon angemeldet ist, holt die Daten gleichzeitig mit der Oberfläche
+  const known = f === 'admin.html' ? Boolean(req.ha || cookies(req).kr_admin) : f === 'guest.html' && Boolean(cookies(req)[`kr_${code}`]);
+  if (entry) t = t.replace('</head>', () => `${known ? `<meta name="dabei" content="1">${(f === 'admin.html' ? ['/api/admin/me'] : [`/api/e/${code}`, `/api/e/${code}/state`]).map((x) => `<link rel="preload" as="fetch" crossorigin href="${x}">`).join('')}` : ''}${chain(entry).map((x) => `<link rel="modulepreload" href="/${/^[\w-]+\.js$/.test(x) && x !== 'sprache.js' ? `v/${v}/` : ''}${x}">`).join('')}</head>`);
   // In Home Assistant liegt die Seite unter einem eigenen Pfad
   if (req.ha) t = t.replace(/(src|href)="\//g, `$1="${req.ha.path}/`).replace('</head>', `<meta name="pfad" content="${req.ha.path}"><meta name="direkt" content="${ha.direct()}"></head>`);
   res.set('Cache-Control', 'no-store').type('html').send(t);
@@ -1889,10 +1913,13 @@ const words = (l) => JSON.parse(fs.readFileSync(new URL(`./sprachen/${l}.json`, 
 const LANGS = ['de', 'en', ...fs.readdirSync(new URL('./sprachen/', import.meta.url)).map((f) => f.replace('.json', '')).filter((l) => l !== 'en')];
 const english = words('en');
 const DICT = new Map(LANGS.map((l) => [l, `export const lang = '${l}', dict = ${JSON.stringify(l === 'de' ? {} : l === 'en' ? english : { ...english, ...words(l) })};`]));
-app.get('/sprache.js', (req, res) => {
+function langOf(req) {
   const own = cookies(req).sprache, wanted = DICT.has(own) ? [own] : req.get('accept-language') ? req.acceptsLanguages() : ['de']; // Selbst gewählt geht vor Gerät
-  const l = wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
-  res.set({ 'Cache-Control': 'private, no-store', Vary: 'Accept-Language' }).type('text/javascript').send(DICT.get(l));
+  return wanted.map((x) => x.toLowerCase().split('-')[0]).find((x) => DICT.has(x)) || (wanted[0] === '*' ? 'de' : 'en');
+}
+app.get('/sprache.js', (req, res) => {
+  const l = langOf(req);
+  res.set({ 'Cache-Control': 'private, no-cache', Vary: 'Accept-Language, Cookie' }); ready(req, res, `sprache:${l}`, DICT.get(l), 'js');
 });
 app.get('/api/ueber', (_req, res) => res.json({ ...ABOUT, name: kv('name') || '', impressum: Boolean(kv('impressum')), datenschutz: Boolean(kv('datenschutz')) }));
 app.get('/api/rechtliches', (_req, res) => res.set('Cache-Control', 'no-store').json({ impressum: kv('impressum') || '', datenschutz: kv('datenschutz') || '' }));

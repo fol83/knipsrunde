@@ -43,6 +43,7 @@ This manual is also in the app under “Help”, with search, guided tours and p
   - [Which devices are suitable?](#hardware)
   - [Set up a Raspberry Pi 5](#raspi)
   - [Memory film and download](#film)
+  - [The party report](#bericht)
   - [Order a printed photo book](#fotobuch)
   - [Trip with diary](#reise)
 - **Access and network**
@@ -138,6 +139,7 @@ The question mark at the top right helps you on every page: it shows you around 
 | Feature | What it does |
 |---|---|
 | Memory film | a finished film from all pictures or just the favourites |
+| Report | timeline, angles, awards and comparison, also as PDF and tables |
 | Photo book | automatic draft or your own design, as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
 | Archive | originals neatly sorted by year and event on your server |
@@ -208,6 +210,7 @@ The question mark at the top right helps you on every page: it shows you around 
 
 **Speed**
 
+- **Since 3.5** the app loads all its parts at once instead of one after another, and large galleries open instantly in the admin area.
 - Loading the app takes only about an eighth of the data, and preview pictures are ready around nine times as fast.
 
 **Help**
@@ -398,9 +401,10 @@ Using Mia’s 30th birthday as an example. Names, address and pictures are made 
 
 <a name="tour-danach"></a>
 ### After the party
-1. One tap turns all pictures into a film. Your guests only see it once you release it.
-2. Pick the best pictures and view the photo book as a draft. You can have it printed wherever you like.
-3. Finally, download all originals and keep them in a second place.
+1. The report shows how the party went: the peak, shared moments and awards to read out.
+2. One tap turns all pictures into a film. Your guests only see it once you release it.
+3. Pick the best pictures and view the photo book as a draft. You can have it printed wherever you like.
+4. Finally, download all originals and keep them in a second place.
 
 <a name="tour-team"></a>
 ### Get help
@@ -709,6 +713,19 @@ The film joins photos and videos in the right order. You choose the time per pic
 **Transitions:** Choose a fixed transition or “Random”. “None, hard cut” is ready fastest.
 
 “Download photos” gives you everything as a ZIP or just a selection.
+
+<a name="bericht"></a>
+### The party report
+Under “Photos”, “Report” you can see how your party or trip went. It writes itself and grows while the party is still on.
+
+- **How it went:** photos over the evening, with the peak. Tap a bar to see its number.
+- **Angles:** the same moment, captured by at least three guests within two minutes.
+- **Awards:** to read out, such as “Night owl” or “Icebreaker”. If there is a tie, that award is left out.
+- **Also included:** the most loved photos, challenges, the places of a trip, data transferred and a comparison with your latest parties.
+
+“Print or save as PDF” opens the print window, where you can save the report as a PDF. Guests and photos are also available as tables for Excel.
+
+> About individual guests, the report only shows what everyone sees in the gallery. Only admins of the event can open it. If you already have a privacy notice, create it again under “Server”. The suggested text now mentions the report.
 
 <a name="fotobuch"></a>
 ### Order a printed photo book

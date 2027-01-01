@@ -1,8 +1,6 @@
 // Verwaltung: Anmeldung und Konto (Benutzername, Passwort, Passkeys, Geräte)
 import { strength } from './staerke.js';
 import { homeNav, shell } from './rahmen.js';
-import { printerSheet } from './fotobox.js';
-import { piSheet } from './raspi.js';
 import { T } from './i18n.js';
 import { $, api, ApiError, ask, attempt, btn, day, dayTime, fill, h, icon, iconBtn, langPick, plural, sheet, toast } from './common.js';
 import { reachPanel } from './erreichbar.js';
@@ -156,11 +154,11 @@ export async function accountView(app, part, ME, logout) {
     });
     const line = (ic, n, v, act) => h('div', { class: 'rank' }, icon(ic), h('div', { class: 'grow' }, h('b', {}, n), h('p', { class: 'small soft link' }, v)), act);
     refresh = attempt(async () => {
-      const s = await api('GET', '/api/admin/server'), printer = attempt(async () => { const p = await api('GET', '/api/admin/drucker'); printerSheet(p.config, p.status, refresh); });
+      const s = await api('GET', '/api/admin/server'), printer = attempt(async () => { const [p, { printerSheet }] = await Promise.all([api('GET', '/api/admin/drucker'), import('./fotobox.js')]); printerSheet(p.config, p.status, refresh); });
       fill(state, h('h2', {}, T`Auf einen Blick`), h('div', {}, line('images', T`Bilder und Videos`, T`${gb(s.used)} GB in ${plural(s.events, T`Veranstaltung`, T`Veranstaltungen`)}`), h('div', { class: 'rank' }, icon('server'), h('div', { class: 'grow' }, h('b', {}, T`Speicherplatz`), h('p', { class: 'small soft' }, T`${gb(s.free)} von ${gb(s.total)} GB frei`), h('div', { class: 'meter' }, h('i', { style: `width:${Math.round((1 - s.free / s.total) * 100)}%` })))),
         line('globe', T`Adresse für Gäste`, s.address || (s.soon ? T`${s.soon}, wird gerade freigeschaltet` : T`Nur im Heimnetz`), btn(s.address ? T`Ändern` : s.soon ? T`Anzeigen` : T`Einrichten`, () => { out.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('button, input', out)?.focus({ preventScroll: true }); }, { cls: 'small' })),
         line('printer', T`Fotodrucker`, s.printer ? T`Eingerichtet` : T`Noch keiner eingerichtet`, btn(s.printer ? T`Ändern` : T`Einrichten`, printer, { cls: 'small' })),
-        line('tv', T`Raspberry Pi 5`, T`Als Anzeige am Bildschirm oder als eigener Server`, btn(T`Einrichten`, () => piSheet(s.address), { cls: 'small' })),
+        line('tv', T`Raspberry Pi 5`, T`Als Anzeige am Bildschirm oder als eigener Server`, btn(T`Einrichten`, async () => (await import('./raspi.js')).piSheet(s.address), { cls: 'small' })),
         line('check', T`Einrichtungs-Assistent`, T`Führt dich durch Name, Zugang, Passkeys, Schutz und Rechtliches.`, h('a', { class: 'btn small', href: '#/einrichtung', 'data-tour': 'assistent' }, T`Öffnen`))));
     });
     await Promise.all([refresh(), showDiag(), attempt(topo.load)(), reach.load().catch((e) => { fill(out, h('h2', {}, T`Von unterwegs erreichbar`), h('p', { class: 'note' }, e.message)); })]);

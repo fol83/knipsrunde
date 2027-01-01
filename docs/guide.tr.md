@@ -108,9 +108,10 @@ Yönetim bölümü Almanca ve İngilizcedir. Rehberli turlar sana Türkçe yol g
 
 <a name="tour-danach"></a>
 ### Kutlamadan sonra
-1. Tek dokunuşla tüm görüntülerden bir film oluşur. Misafirlerin onu ancak sen yayımlayınca görür.
-2. En güzel görüntüleri seç ve fotoğraf kitabını taslak olarak gör. İstediğin yerde bastırırsın.
-3. Son olarak tüm orijinalleri indir ve ikinci bir yerde sakla.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Tek dokunuşla tüm görüntülerden bir film oluşur. Misafirlerin onu ancak sen yayımlayınca görür.
+3. En güzel görüntüleri seç ve fotoğraf kitabını taslak olarak gör. İstediğin yerde bastırırsın.
+4. Son olarak tüm orijinalleri indir ve ikinci bir yerde sakla.
 
 <a name="tour-team"></a>
 ### Yardım al

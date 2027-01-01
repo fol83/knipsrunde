@@ -108,9 +108,10 @@ El área de administración está en alemán e inglés. Las visitas guiadas te a
 
 <a name="tour-danach"></a>
 ### Después de la fiesta
-1. Con un toque, todas las imágenes se convierten en una película. Tus invitados solo la ven cuando la publicas.
-2. Elige las mejores imágenes y mira el álbum como borrador. Lo imprimes donde quieras.
-3. Para terminar, descarga todos los originales y guárdalos en un segundo lugar.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Con un toque, todas las imágenes se convierten en una película. Tus invitados solo la ven cuando la publicas.
+3. Elige las mejores imágenes y mira el álbum como borrador. Lo imprimes donde quieras.
+4. Para terminar, descarga todos los originales y guárdalos en un segundo lugar.
 
 <a name="tour-team"></a>
 ### Pedir ayuda

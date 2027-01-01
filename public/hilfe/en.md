@@ -64,6 +64,7 @@ The question mark at the top right helps you on every page: it shows you around 
 | Feature | What it does |
 |---|---|
 | Memory film | a finished film from all pictures or just the favourites |
+| Report | timeline, angles, awards and comparison, also as PDF and tables |
 | Photo book | automatic draft or your own design, as PDF, plus all pictures in full size |
 | Travel diary | pictures, places and notes day by day, with map and travel book |
 | Archive | originals neatly sorted by year and event on your server |
@@ -133,6 +134,7 @@ The question mark at the top right helps you on every page: it shows you around 
 
 **Speed**
 
+- **Since 3.5** the app loads all its parts at once instead of one after another, and large galleries open instantly in the admin area.
 - Loading the app takes only about an eighth of the data, and preview pictures are ready around nine times as fast.
 
 **Help**
@@ -506,6 +508,18 @@ The film joins photos and videos in the right order. You choose the time per pic
 **Transitions:** Choose a fixed transition or “Random”. “None, hard cut” is ready fastest.
 
 “Download photos” gives you everything as a ZIP or just a selection.
+
+## [bericht] The party report
+Under “Photos”, “Report” you can see how your party or trip went. It writes itself and grows while the party is still on.
+
+- **How it went:** photos over the evening, with the peak. Tap a bar to see its number.
+- **Angles:** the same moment, captured by at least three guests within two minutes.
+- **Awards:** to read out, such as “Night owl” or “Icebreaker”. If there is a tie, that award is left out.
+- **Also included:** the most loved photos, challenges, the places of a trip, data transferred and a comparison with your latest parties.
+
+“Print or save as PDF” opens the print window, where you can save the report as a PDF. Guests and photos are also available as tables for Excel.
+
+> About individual guests, the report only shows what everyone sees in the gallery. Only admins of the event can open it. If you already have a privacy notice, create it again under “Server”. The suggested text now mentions the report.
 
 ## [fotobuch] Order a printed photo book
 Under “Pictures”, “Photo book” you choose your best pictures, see a draft and save it as a PDF. Where you print it is up to you.

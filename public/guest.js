@@ -1,13 +1,12 @@
-import { T } from './i18n.js';
+import { locale, T } from './i18n.js';
 import { $, alike, langPick, api, ApiError, ask, attempt, avatar, btn, byShots, castButton, crown, topShots, clock, copy, day, dayTime, fill, h, role, icon, iconBtn, live, plural, serverClock, sheet, stack, taskPhase, time, toast, viewer, legal } from './common.js';
 import { downloads } from './download.js';
 import { setLook } from './looks.js';
-import { journal } from './tagebuch.js';
 import { pushFor } from './push.js';
 import { roaming, ways } from './weg.js';
 import { canInstall, dismiss, dismissed, install, installed, onInstallChange } from './install.js';
 
-const code = location.pathname.split('/')[2].toUpperCase();
+const code = location.pathname.split('/')[2].toUpperCase().replace(/[^A-Z0-9]/g, '');
 const root = `/api/e/${code}`;
 const app = $('#app');
 let bell, S, hearts, tab = 'bilder', filter = 'alle', open = null, limitShown = 90;
@@ -18,6 +17,8 @@ const when = (ev) => (new Date(ev.starts).toDateString() === new Date(ev.ends).t
 /* ---------- Eintritt ---------- */
 async function boot() {
   let r;
+  // Ist das Gerät schon bekannt, kommen Begrüßung und Bilder gleichzeitig
+  const early = !boot.done && $('meta[name=dabei]') ? api('GET', `${root}/state`).catch(() => null) : null; boot.done = true;
   try { r = await api('GET', root); } catch (e) {
     fill(app, h('div', { class: 'welcome' }, h('h1', {}, e.status === 404 ? T`Nicht gefunden` : T`Keine Verbindung`), h('div', { class: 'stack' }, h('p', {}, e.message), btn(T`Noch einmal versuchen`, () => location.reload(), { cls: 'main wide' }))));
     return;
@@ -28,13 +29,13 @@ async function boot() {
   // Der Browser wurde geleert, während die App noch offen war: Der persönliche Link steckt noch im Speicher der Seite
   if (!r.joined && S?.link && !r.name && !boot.tried) { boot.tried = true; location.replace(`/e/${code}?g=${encodeURIComponent(S.link.split('/').pop())}`); return; }
   if (!r.joined) return join(r.event, r.word, r.name, r.self);
-  await load(); bell = pushFor({ code, root, key: S.pushKey }); bell.renew(); bell.ask(); ways(code, () => ({ weg: S.weg, key: S.link.split('/').pop() }), () => busy > 0 || jobs.length > 0);
+  await load(early); bell = pushFor({ code, root, key: S.pushKey }); bell.renew(); bell.ask(); ways(code, () => ({ weg: S.weg, key: S.link.split('/').pop() }), () => busy > 0 || jobs.length > 0);
   live(`${root}/live`, {
     media(m) { const i = S.media.findIndex((x) => x.id === m.id); if (i < 0) { S.media.push(m); S.media.sort((a, b) => b.at - a.at); } else S.media[i] = m; open?.refresh?.(m); later(); },
     gone({ id }) { S.media = S.media.filter((m) => m.id !== id); later(); },
     hearts({ id, hearts: n }) { const m = S.media.find((x) => x.id === id); if (m) { m.hearts = n; open?.refresh?.(m); later(); } },
     ranking(x) { const was = topShots(S.ranking).has(S.me.id); S.ranking = x; if (!was && topShots(x).has(S.me.id)) { toast(T`Du hast die Krone! Keiner hat mehr Bilder gemacht.`); navigator.vibrate?.([60, 40, 60]); } later(); }, challenges(x) { S.challenges = x; later(); },
-    event(x) { S.event = x; setColor(x); if (x.age > S.me.age) return location.reload(); later(); }, punkte({ n, why }) { toast(n > 0 ? why ? T`+${n} Punkte vom Gastgeber: ${why}` : T`+${n} Punkte vom Gastgeber` : why ? T`${n} Punkte vom Gastgeber: ${why}` : T`${n} Punkte vom Gastgeber`); if (n > 0) navigator.vibrate?.([60, 40, 60]); }, doppelt() { toast(T`Dieses Bild war schon da und erscheint nur einmal.`); },
+    async event(x) { if (x.trip) await travel(); S.event = x; setColor(x); if (x.age > S.me.age) return location.reload(); later(); }, punkte({ n, why }) { toast(n > 0 ? why ? T`+${n} Punkte vom Gastgeber: ${why}` : T`+${n} Punkte vom Gastgeber` : why ? T`${n} Punkte vom Gastgeber: ${why}` : T`${n} Punkte vom Gastgeber`); if (n > 0) navigator.vibrate?.([60, 40, 60]); }, doppelt() { toast(T`Dieses Bild war schon da und erscheint nur einmal.`); },
     blitz(c) { toast(T`Jetzt knipsen: ${c.title}`); navigator.vibrate?.([80, 60, 80]); },
     reise(t) { S.trip = t; later(); }, rolle({ on }) { load().then(() => toast(on ? T`Du bist jetzt Admin dieser Veranstaltung. Oben steht „Verwalten“.` : T`Du bist kein Admin mehr.`)).catch(lost); },
   }, () => load().catch(lost));
@@ -80,7 +81,15 @@ function appLinks(ev, token) {
 onInstallChange(() => S && draw());
 // Kommt die App wieder nach vorn, wird kurz geprüft, ob das Gerät noch bekannt ist
 document.addEventListener('visibilitychange', async () => { if (document.hidden || !S || boot.busy) return; boot.busy = true; try { const r = await api('GET', root); if (!r.joined && !r.expired) await boot(); } catch { /* kein Netz */ } boot.busy = false; });
-async function load() { const first = !S?.event; S = await api('GET', `${root}/state`); if (first && S.event.trip) tab = 'reise'; appLinks(S.event, S.link.split('/').pop()); serverClock.set(S.now); hearts = new Set(S.hearts); draw(); }
+/** Tagebuch und Landkarte braucht nur, wer verreist */
+let journal = null;
+async function load(early) { const first = !S?.event, now = await early || await api('GET', `${root}/state`); if (now.event.trip) await travel(); S = now; if (first && S.event.trip) tab = 'reise'; appLinks(S.event, S.link.split('/').pop()); serverClock.set(S.now); hearts = new Set(S.hearts); draw(); }
+
+async function travel() {
+  if (journal) return;
+  if (!$('link[href*="leaflet.css"]')) document.head.prepend(h('link', { rel: 'stylesheet', href: '/karte/leaflet.css' }));
+  ({ journal } = await import('./tagebuch.js'));
+}
 
 /* ---------- Zeichnen ---------- */
 let pending;
@@ -122,7 +131,7 @@ function pictures() {
     S.event.film && h('div', { class: 'pad' }, btn(T`Erinnerungsfilm ansehen`, film, { ic: 'film', cls: 'box wide' })),
     canInstall() && !dismissed() && mine().length > 0 && h('div', { class: 'appcard' }, h('img', { src: `/icons/${S.event.icon}-192.png`, alt: '' }), h('div', { class: 'grow' }, h('b', {}, T`Als App behalten`), h('p', { class: 'small soft' }, T`Mit einem Tipp wieder hier.`)), btn(T`So geht’s`, attempt(install), { cls: 'small' }), iconBtn('close', T`Ausblenden`, () => { dismiss(); draw(); })),
     S.event.paused ? h('div', { class: 'pad' }, h('div', { class: 'note' }, h('b', {}, T`Kurze Pause`), h('p', { class: 'small' }, T`Knipsen geht gleich weiter. Was du schon ausgewählt hast, wird dann hochgeladen.`))) : !S.event.uploads && h('p', { class: 'pad soft' }, S.event.phase === 'geplant' ? T`Knipsen geht los, sobald die Veranstaltung beginnt.` : T`Hochladen ist geschlossen. Anschauen und Herunterladen geht weiter.`),
-    all.length > 0 && h('div', { class: 'seg glass chips' }, chip('alle', T`Alle ${all.length}`), chip('beliebt', T`Beliebt`), chip('mir', T`Von mir`), all.some((m) => m.type === 'video') && chip('videos', T`Videos`)),
+    all.length > 0 && h('div', { class: 'seg glass chips' }, chip('alle', T`Alle ${all.length.toLocaleString(locale)}`), chip('beliebt', T`Beliebt`), chip('mir', T`Von mir`), all.some((m) => m.type === 'video') && chip('videos', T`Videos`)),
     list.length ? h('div', { class: 'grid' }, (current = piles.flat(), piles).slice(0, limitShown).map((p) => cell(p[0], p.length)))
       : h('div', { class: 'empty' }, h('h2', {}, all.length ? T`Hier ist noch nichts` : T`Noch kein einziges Bild`), h('p', { class: 'soft' }, all.length ? T`Tippe auf ein Bild und gib ihm ein Herz, oder knipse selbst eins.` : S.event.uploads ? T`Drück unten auf den Auslöser. Das erste Bild gehört dir.` : T`Sobald jemand knipst, erscheinen die Bilder hier.`)),
     S.adult > 0 && filter === 'alle' && h('div', { class: 'pad' }, h('div', { class: 'note row' }, h('span', { class: 'agebadge' }, 18), h('p', { class: 'grow' }, T`Erst ab 18: ${plural(S.adult, T`Bild`, T`Bilder`)}`), btn(T`Ansehen`, grownUp, { cls: 'small' }))),
@@ -146,7 +155,7 @@ function cell(m, n = 1) {
 function makeCell(m, onclick, n = 1) {
   const wait = m.st === 'processing' ? T`Wird vorbereitet` : m.st === 'failed' ? T`Nicht lesbar` : m.hid ? T`Ausgeblendet` : m.soft ? T`Unscharf, wartet auf Freigabe` : !m.ok ? T`Wartet auf Freigabe` : null;
   return h('button', { class: `cell ${n > 1 ? 'pile' : ''}`, type: 'button', onclick, 'aria-label': T`${m.type === 'video' ? T`Video` : T`Foto`} von ${m.name}${m.cap ? `: ${m.cap}` : ''}` },
-    m.st === 'ready' && h('img', { src: `/m/${m.id}/thumb`, alt: '', loading: 'lazy' }), m.type === 'video' && m.st === 'ready' && h('span', { class: 'tag' }, clock(m.dur)),
+    m.st === 'ready' && h('img', { src: `/m/${m.id}/thumb`, alt: '', loading: 'lazy', decoding: 'async' }), m.type === 'video' && m.st === 'ready' && h('span', { class: 'tag' }, clock(m.dur)),
     n > 1 && h('span', { class: 'tag many', 'aria-label': T`${n} ähnliche Bilder` }, icon('images'), n), m.adult && h('span', { class: 'tag agetag' }, '18'),
     m.hearts > 0 && h('span', { class: 'tag r' }, `♥ ${m.hearts}`), h('span', { class: 'who' }, m.name), wait && h('span', { class: 'wait' }, wait));
 }

@@ -108,9 +108,10 @@ Het beheer is er in het Duits en Engels. De rondleidingen helpen je in het Neder
 
 <a name="tour-danach"></a>
 ### Na het feest
-1. Met één tik worden alle beelden een film. Je gasten zien hem pas als jij hem vrijgeeft.
-2. Kies de mooiste beelden en bekijk het fotoboek als ontwerp. Je laat het drukken waar je wilt.
-3. Download tot slot alle originelen en bewaar ze op een tweede plek.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Met één tik worden alle beelden een film. Je gasten zien hem pas als jij hem vrijgeeft.
+3. Kies de mooiste beelden en bekijk het fotoboek als ontwerp. Je laat het drukken waar je wilt.
+4. Download tot slot alle originelen en bewaar ze op een tweede plek.
 
 <a name="tour-team"></a>
 ### Hulp krijgen

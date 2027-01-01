@@ -108,9 +108,10 @@ L’espace d’administration existe en allemand et en anglais. Les visites guid
 
 <a name="tour-danach"></a>
 ### Après la fête
-1. Une touche transforme toutes les images en film. Tes invités ne le voient que lorsque tu le publies.
-2. Choisis les plus belles images et regarde le livre photo sous forme d’ébauche. Tu le fais imprimer où tu veux.
-3. Pour finir, télécharge tous les originaux et garde-les à un second endroit.
+1. Der Bericht zeigt, wie die Feier lief: Höhepunkt, gemeinsame Momente und Auszeichnungen zum Vorlesen.
+2. Une touche transforme toutes les images en film. Tes invités ne le voient que lorsque tu le publies.
+3. Choisis les plus belles images et regarde le livre photo sous forme d’ébauche. Tu le fais imprimer où tu veux.
+4. Pour finir, télécharge tous les originaux et garde-les à un second endroit.
 
 <a name="tour-team"></a>
 ### Se faire aider
